@@ -1,0 +1,137 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { BellRing } from 'lucide-react';
+import { useDados } from '../lib/dados.jsx';
+import { correcaoDe, entregaDe, media, porTema, proximasAulas, publicadasDa, situacao } from '../lib/consultas.js';
+import { mostrarNota } from '../lib/correcao.js';
+import { diaLongo, hora, inicioDaSemana, prazo, quando } from '../lib/datas.js';
+import { BotaoChamada, CartaoAula, ConteudoPub, IconePub, LinkAgenda, NaoAchei, Selo, Topo, Vazio, formatoDe } from '../ui/Pecas.jsx';
+import { NavegarSemana, Semana } from '../professor/Agenda.jsx';
+
+export function useAluno() {
+  const { e } = useDados();
+  const aluno = e.alunos.find((a) => a.id === e.alunoAtual);
+  return { aluno, turma: e.turmas.find((t) => t.id === aluno.turmaId), pubs: publicadasDa(e, aluno.turmaId) };
+}
+
+function ItemCorrigida({ pub }) {
+  const { e } = useDados();
+  const { aluno } = useAluno();
+  const c = correcaoDe(e, entregaDe(e, pub.id, aluno.id).id);
+  return (
+    <li>
+      <IconePub pub={pub} />
+      <div className="meio"><Link to={`/aluno/atividade/${pub.id}`}>{pub.titulo}</Link><p className="suave menor">{c.nota === null ? 'Sem nota' : `Nota ${mostrarNota(c.nota)}`}</p></div>
+      {!c.vista && <Selo cor="verde">Nova</Selo>}
+    </li>
+  );
+}
+
+export function InicioAluno() {
+  const { e } = useDados();
+  const { aluno, turma, pubs } = useAluno();
+  const agora = Date.now();
+  const atividades = pubs.filter((p) => p.tipo === 'atividade').map((p) => ({ p, s: situacao(e, p, aluno.id, agora) }));
+  const fazer = atividades.filter((x) => x.s === 'pendente' || x.s === 'atrasada').sort((a, b) => a.p.prazo - b.p.prazo);
+  const esperando = atividades.filter((x) => x.s === 'entregue');
+  const corrigidas = atividades.filter((x) => x.s === 'corrigida').sort((a, b) => b.p.criadaEm - a.p.criadaEm);
+  const lembrar = fazer.filter((x) => e.lembretes.some((l) => l.pubId === x.p.id && l.alunoId === aluno.id));
+  const aula = proximasAulas(e, agora, turma.id)[0];
+  return (
+    <div className="estreito">
+      <Topo titulo={`Oi, ${aluno.nome}`} sub={turma.nome} />
+      {lembrar.length > 0 && <p className="recado" style={{ marginBottom: 20 }}><BellRing size={20} aria-hidden="true" /><span>{e.ajustes.comoChamam} lembrou você de entregar “{lembrar[0].p.titulo}”.</span></p>}
+      {aula && <section className="bloco" aria-label="Próxima aula"><CartaoAula aula={aula} turma={turma} texto="Entrar na chamada" /></section>}
+      <section className="bloco">
+        <h2>Para fazer</h2>
+        {!fazer.length && <Vazio titulo="Nada pendente">Você está em dia com as atividades.</Vazio>}
+        <div className="form" style={{ gap: 12 }}>
+          {fazer.map(({ p, s }) => (
+            <div className="cartao" key={p.id}>
+              <Selo cor={s === 'atrasada' ? 'vermelho' : 'sol'}>{s === 'atrasada' ? 'Atrasada' : 'Pendente'}</Selo>
+              <h3 style={{ marginTop: 10 }}>{p.titulo}</h3>
+              {p.prazo && <p className="suave menor">{s === 'atrasada' ? 'Era para' : 'Entrega até'} {prazo(p.prazo)}</p>}
+              <Link className="btn forte cheio" style={{ marginTop: 14 }} to={`/aluno/atividade/${p.id}`} aria-label={`Responder ${p.titulo}`}>{e.rascunhos[`${p.id}_${aluno.id}`] ? 'Continuar resposta' : 'Responder'}</Link>
+            </div>
+          ))}
+        </div>
+      </section>
+      {esperando.length > 0 && (
+        <section className="bloco">
+          <h2>Esperando correção</h2>
+          <ul className="lista">{esperando.map(({ p }) => <li key={p.id}><IconePub pub={p} /><div className="meio"><Link to={`/aluno/atividade/${p.id}`}>{p.titulo}</Link><p className="suave menor">Entregue {quando(entregaDe(e, p.id, aluno.id).enviadaEm)}</p></div><Selo>Entregue</Selo></li>)}</ul>
+        </section>
+      )}
+      {corrigidas.length > 0 && <section className="bloco"><h2>Corrigidas</h2><ul className="lista">{corrigidas.slice(0, 5).map(({ p }) => <ItemCorrigida key={p.id} pub={p} />)}</ul></section>}
+    </div>
+  );
+}
+
+export function MateriaisAluno() {
+  const { aluno, pubs } = useAluno();
+  const materiais = pubs.filter((p) => p.tipo === 'material');
+  return (
+    <div className="estreito">
+      <Topo titulo="Materiais" />
+      {!materiais.length && <Vazio titulo="Nenhum material ainda">Quando houver algo para estudar, aparece aqui.</Vazio>}
+      {porTema(materiais).map(([tema, itens]) => (
+        <section className="bloco" key={tema}>
+          <h2>{tema}</h2>
+          <ul className="lista">{itens.map((p) => <li key={p.id}><IconePub pub={p} /><div className="meio"><Link to={`/aluno/materiais/${p.id}`}>{p.titulo}</Link><p className="suave menor">{formatoDe(p)}{p.vistoPor.includes(aluno.id) && ' · visto'}</p></div></li>)}</ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export function MaterialAluno() {
+  const { acoes } = useDados();
+  const { id } = useParams();
+  const { aluno, pubs } = useAluno();
+  const pub = pubs.find((p) => p.id === id && p.tipo === 'material');
+  const novo = pub && !pub.vistoPor.includes(aluno.id);
+  useEffect(() => { if (novo) acoes.marcarVisto(id, aluno.id); }, [novo, id, aluno.id, acoes]);
+  if (!pub) return <NaoAchei para="/aluno" />;
+  return <div className="estreito"><Topo titulo={pub.titulo} sub={pub.tema} voltar="/aluno/materiais" /><ConteudoPub pub={pub} /></div>;
+}
+
+export function AgendaAluno() {
+  const { e } = useDados();
+  const { turma, pubs } = useAluno();
+  const [semana, setSemana] = useState(() => inicioDaSemana(Date.now()));
+  const [escolhida, setEscolhida] = useState(null);
+  const aulas = e.aulas.filter((a) => a.turmaId === turma.id);
+  const aula = aulas.find((a) => a.id === escolhida);
+  return (
+    <>
+      <Topo titulo="Agenda" sub={turma.nome} />
+      <NavegarSemana inicio={semana} aoMudar={setSemana} />
+      <Semana inicio={semana} aulas={aulas} entregas={pubs.filter((p) => p.prazo)} turmas={e.turmas} escolhida={escolhida} aoEscolher={setEscolhida} linkEntrega={(p) => `/aluno/atividade/${p.id}`} />
+      {aula ? (
+        <section className="cartao estreito" style={{ marginTop: 20 }} aria-label="Aula escolhida">
+          <h2>{diaLongo(aula.inicio)}, {hora(aula.inicio)}</h2>
+          <p className="suave">{aula.minutos} minutos{aula.assunto && ` · ${aula.assunto}`}</p>
+          <div className="form" style={{ gap: 8, marginTop: 14 }}><BotaoChamada aula={aula} texto="Entrar na chamada" /><LinkAgenda aula={aula} turma={turma} className="btn cheio" /></div>
+        </section>
+      ) : <p className="suave" style={{ marginTop: 14 }}>Toque em uma aula para entrar na chamada ou pôr na sua agenda.</p>}
+    </>
+  );
+}
+
+export function NotasAluno() {
+  const { e } = useDados();
+  const { aluno, pubs } = useAluno();
+  const corrigidas = pubs.filter((p) => p.tipo === 'atividade' && situacao(e, p, aluno.id, Date.now()) === 'corrigida').sort((a, b) => b.criadaEm - a.criadaEm);
+  const m = media(e, aluno.id);
+  return (
+    <div className="estreito">
+      <Topo titulo="Notas" sub="Só você vê as suas notas" />
+      {corrigidas.length ? (
+        <>
+          {m !== null && <p style={{ marginBottom: 16 }}>Sua média é <b className="numeros">{mostrarNota(Math.round(m * 10) / 10)}</b>.</p>}
+          <ul className="lista">{corrigidas.map((p) => <ItemCorrigida key={p.id} pub={p} />)}</ul>
+        </>
+      ) : <Vazio titulo="Nenhuma nota ainda">Ela aparece aqui quando a primeira atividade for corrigida.</Vazio>}
+    </div>
+  );
+}

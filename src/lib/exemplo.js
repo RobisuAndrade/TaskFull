@@ -1,0 +1,91 @@
+// Dados de exemplo. As datas são calculadas a partir de hoje, então a demonstração não envelhece.
+import { DIA, proximoDiaSemana, somaDias, deCampos, paraCampoData } from './datas.js';
+
+export const VERSAO = 1;
+
+export function criarExemplo(agora = Date.now()) {
+  const aulaA2 = proximoDiaSemana(agora, 2, '19:00', 2);
+  const aulaB1 = proximoDiaSemana(agora, 4, '20:00', 2);
+  const vespera = deCampos(paraCampoData(somaDias(aulaA2, -1)), '23:59');
+  const aluno = (id, nome, turmaId) => ({ id, nome, email: `${id}@exemplo.com`, turmaId });
+  const alunos = [
+    aluno('ana', 'Ana', 'a2'), aluno('bruno', 'Bruno', 'a2'), aluno('carla', 'Carla', 'a2'),
+    aluno('diego', 'Diego', 'a2'), aluno('elisa', 'Elisa', 'a2'), aluno('fabio', 'Fábio', 'a2'),
+    aluno('gabi', 'Gabi', 'b1'), aluno('hugo', 'Hugo', 'b1'), aluno('iris', 'Íris', 'b1'), aluno('joao', 'João', 'b1'),
+  ];
+  const doA2 = ['ana', 'bruno', 'carla', 'diego', 'elisa', 'fabio'];
+  const doB1 = ['gabi', 'hugo', 'iris', 'joao'];
+  const pub = (id, turmaId, tema, tipo, titulo, diasAtras, resto) => ({
+    id, turmaId, tema, tipo, titulo, texto: '', anexos: [], link: '', respostas: [], prazo: null,
+    status: 'publicada', vistoPor: [], criadaEm: agora - diasAtras * DIA, ...resto,
+  });
+
+  const publicacoes = [
+    pub('fin', 'a2', 'Tema 3: El pasado', 'atividade', 'Mi fin de semana', 2, {
+      texto: 'Cuenta qué hiciste el fin de semana. Usa al menos cinco verbos en pasado.',
+      anexos: ['Verbos en pretérito indefinido.pdf'], respostas: ['texto', 'audio'], prazo: vespera,
+    }),
+    pub('verbos', 'a2', 'Tema 3: El pasado', 'material', 'Verbos en pretérito indefinido', 4, {
+      texto: 'Usamos el pretérito indefinido para acciones terminadas en el pasado.\n\nHablar: yo hablé, tú hablaste, él habló\nComer: yo comí, tú comiste, él comió\nIr: yo fui, tú fuiste, él fue\nPreparar: yo preparé, tú preparaste, él preparó',
+      anexos: ['Verbos en pretérito indefinido.pdf'], vistoPor: ['ana', 'bruno', 'carla', 'diego', 'fabio'],
+    }),
+    pub('historia', 'a2', 'Tema 3: El pasado', 'material', 'Cómo contar una historia', 5, {
+      formato: 'video', texto: 'Para ordenar una historia: primero, después, luego, al final.\n\nPrimero me levanté tarde. Después desayuné con mi familia. Al final vimos una película.',
+      vistoPor: ['ana', 'bruno', 'carla'],
+    }),
+    pub('casa', 'a2', 'Tema 2: La rutina', 'material', 'Vocabulario de la casa', 12, {
+      texto: 'La cocina, el baño, el dormitorio, el salón, la ventana, la puerta, la mesa, la silla.',
+      anexos: ['Vocabulario de la casa.pdf'], vistoPor: doA2,
+    }),
+    pub('dia', 'a2', 'Tema 2: La rutina', 'atividade', 'Mi día a día', 13, {
+      texto: 'Graba un audio contando tu rutina de la mañana.', respostas: ['texto', 'audio'], prazo: agora - 8 * DIA,
+    }),
+    pub('opinion', 'b1', 'Dar opiniones', 'atividade', 'Una opinión', 9, {
+      texto: '¿Es mejor vivir en el campo o en la ciudad? Explica tu opinión.', respostas: ['texto'], prazo: agora - 4 * DIA,
+    }),
+    pub('conectores', 'b1', 'Dar opiniones', 'material', 'Conectores para debatir', 10, {
+      texto: 'Sin embargo, además, por un lado, por otro lado, en cambio, por eso.', vistoPor: ['gabi', 'hugo', 'iris'],
+    }),
+  ];
+
+  const entregas = [];
+  const correcoes = {};
+  const entregar = (pubId, alunoId, texto, enviadaEm, comAudio, correcao) => {
+    const id = `${pubId}_${alunoId}`;
+    entregas.push({ id, pubId, alunoId, texto, arquivo: '', audio: comAudio ? { exemplo: true, dur: 14 } : null, enviadaEm });
+    if (correcao) correcoes[id] = { marcas: [], notasAudio: [], comentarioAudio: null, comentario: '', nota: null, vista: true, devolvidaEm: enviadaEm + DIA / 2, ...correcao };
+  };
+
+  entregar('fin', 'bruno', 'Ayer yo fue al mercado con mi hermana. Compramos frutas y pan. Después yo preparó la cena y vimos una película.', agora - 2 * 3_600_000, true);
+  entregar('fin', 'carla', 'El sábado yo visité a mis abuelos. Comimos paella y mi abuela conté historias muy divertidas.', agora - DIA, true);
+  entregar('fin', 'diego', 'El domingo jugué al fútbol con mis amigos. Yo gané dos veces y después nosotros bebió jugo de naranja.', agora - DIA - 3_600_000, false);
+  entregar('fin', 'ana', 'El sábado fui a la playa. Nadé mucho y comí un helado.', agora - 1.5 * DIA, false, { comentario: '¡Excelente, Ana! Os verbos estão todos certos.', nota: 10 });
+  const notasDia = { ana: 9.5, bruno: 9, carla: 8, diego: 7.5, elisa: 9, fabio: 7 };
+  for (const id of doA2) {
+    entregar('dia', id, 'Me despierto en las siete. Tomo café y voy a trabajar en autobús.', agora - 9 * DIA, true, {
+      marcas: [{ ini: 4, fim: 4, novo: 'a' }],
+      notasAudio: [{ t: 5, texto: '“siete”: som de S, sem chiar' }],
+      comentario: 'Muito bom! Para falar as horas usamos “a las”.', nota: notasDia[id], vista: id !== 'elisa',
+    });
+  }
+  const notasB1 = { gabi: 9, hugo: 8.5, iris: 9.5, joao: 8 };
+  for (const id of doB1) entregar('opinion', id, 'En mi opinión es mejor vivir en el campo porque hay menos ruido. Sin embargo, en la ciudad hay más trabajo.', agora - 5 * DIA, false, { comentario: 'Bons argumentos e bom uso de “sin embargo”.', nota: notasB1[id] });
+
+  const aulas = [];
+  for (let i = -1; i < 4; i++) {
+    aulas.push({ id: `aula-a2-${i + 1}`, turmaId: 'a2', inicio: somaDias(aulaA2, i * 7), minutos: 60, assunto: i === 0 ? 'Contar o fim de semana' : '', meet: 'exemplo' });
+    aulas.push({ id: `aula-b1-${i + 1}`, turmaId: 'b1', inicio: somaDias(aulaB1, i * 7), minutos: 60, assunto: i === 0 ? 'Debate: campo ou cidade' : '', meet: 'exemplo' });
+  }
+
+  return {
+    versao: VERSAO,
+    ajustes: { nome: 'Lucía', comoChamam: 'Profe Lucía', email: 'lucia@exemplo.com', espaco: 'TaskFull', idioma: 'es-ES', cor: 'azul' },
+    alunoAtual: 'elisa',
+    turmas: [
+      { id: 'a2', nome: 'Espanhol A2', dia: 2, horario: '19:00', codigo: 'A2-7K4' },
+      { id: 'b1', nome: 'Conversação B1', dia: 4, horario: '20:00', codigo: 'B1-M9P' },
+    ],
+    alunos, publicacoes, entregas, correcoes, aulas,
+    rascunhos: {}, lembretes: [],
+  };
+}

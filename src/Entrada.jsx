@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useDados } from './lib/dados.jsx';
+import { DIAS_SEMANA, horaCurta } from './lib/datas.js';
+import { Campo } from './ui/Pecas.jsx';
+
+const ehEmail = (t) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
+const AvisoSenha = () => <p className="suave menor">Demonstração: a senha não é guardada nem conferida. Não use uma senha sua de verdade.</p>;
+
+export function Entrar() {
+  const { e, acoes } = useDados();
+  const navegar = useNavigate();
+  const [email, setEmail] = useState('');
+  const [erro, setErro] = useState('');
+  const elisa = e.alunos.find((a) => a.id === e.alunoAtual) ?? e.alunos[0];
+  const entrar = (ev) => {
+    ev.preventDefault();
+    const m = email.trim().toLowerCase();
+    if (m === e.ajustes.email.toLowerCase()) return navegar('/professor');
+    const aluno = e.alunos.find((a) => a.email.toLowerCase() === m);
+    if (!aluno) return setErro('Não achei esse e-mail. Confira se está certo ou use os botões de demonstração abaixo.');
+    acoes.entrarComoAluno(aluno.id);
+    navegar('/aluno');
+  };
+  return (
+    <div className="porta">
+      <div className="faixa">
+        <span className="logo">{e.ajustes.espaco}</span>
+        <h1>Aulas, atividades e correções no mesmo lugar</h1>
+      </div>
+      <div className="dentro">
+        <form className="form" onSubmit={entrar}>
+          <Campo rotulo="E-mail" type="email" required autoComplete="email" value={email} erro={erro} onChange={(ev) => { setEmail(ev.target.value); setErro(''); }} />
+          <Campo rotulo="Senha" type="password" autoComplete="off" />
+          <AvisoSenha />
+          <button className="btn forte cheio">Entrar</button>
+        </form>
+        <div className="bloco" style={{ marginTop: 32 }}>
+          <h2>Só quer conhecer?</h2>
+          <div className="form" style={{ gap: 10 }}>
+            <Link className="btn cheio" to="/professor">Entrar como {e.ajustes.nome} (professor)</Link>
+            {elisa && <button type="button" className="btn cheio" onClick={() => { acoes.entrarComoAluno(elisa.id); navegar('/aluno'); }}>Entrar como {elisa.nome} (aluno)</button>}
+            {e.turmas[0] && <Link className="btn claro cheio" to={`/entrar/${e.turmas[0].codigo}`}>Abrir um convite de turma</Link>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Convite() {
+  const { e, acoes, avisar } = useDados();
+  const { codigo } = useParams();
+  const navegar = useNavigate();
+  const [nome, setNome] = useState('');
+  const [email, setEmail] = useState('');
+  const [erros, setErros] = useState({});
+  const turma = e.turmas.find((t) => t.codigo.toLowerCase() === codigo.toLowerCase());
+
+  if (!turma) {
+    return (
+      <div className="porta">
+        <div className="faixa"><span className="logo">{e.ajustes.espaco}</span><h1>Este convite não vale mais</h1></div>
+        <div className="dentro"><p>Peça um link novo para quem dá a aula.</p><Link className="link" to="/">Já tenho conta</Link></div>
+      </div>
+    );
+  }
+  const entrar = (ev) => {
+    ev.preventDefault();
+    const x = {};
+    const m = email.trim().toLowerCase();
+    if (!nome.trim()) x.nome = 'Escreva seu nome.';
+    if (!ehEmail(m)) x.email = 'Confira o e-mail. Ele precisa ter @ e o final, como .com';
+    else if (m === e.ajustes.email.toLowerCase() || e.alunos.some((a) => a.email.toLowerCase() === m)) x.email = 'Esse e-mail já tem conta. Toque em Entrar, logo abaixo.';
+    setErros(x);
+    if (Object.keys(x).length) return;
+    acoes.entrarNaTurma(turma.id, nome.trim(), m);
+    avisar(`Pronto, você está na turma ${turma.nome}.`);
+    navegar('/aluno');
+  };
+  return (
+    <div className="porta">
+      <div className="faixa">
+        <span className="logo">{e.ajustes.espaco}</span>
+        <p>Você foi convidado para</p>
+        <h1>{turma.nome}</h1>
+        <p>com {e.ajustes.comoChamam}<br />{DIAS_SEMANA[turma.dia]}, {horaCurta(turma.horario)}</p>
+      </div>
+      <div className="dentro">
+        <form className="form" noValidate onSubmit={entrar}>
+          <Campo rotulo="Seu nome" autoComplete="name" maxLength={60} value={nome} erro={erros.nome} onChange={(ev) => setNome(ev.target.value)} />
+          <Campo rotulo="E-mail" type="email" autoComplete="email" maxLength={120} value={email} erro={erros.email} onChange={(ev) => setEmail(ev.target.value)} />
+          <Campo rotulo="Crie uma senha" type="password" autoComplete="off" />
+          <AvisoSenha />
+          <button className="btn forte cheio">Entrar na turma</button>
+        </form>
+        <p style={{ marginTop: 14, textAlign: 'center' }}>Já tem conta? <Link className="link" to="/">Entrar</Link></p>
+      </div>
+    </div>
+  );
+}

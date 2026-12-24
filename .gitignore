@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-previa
+.env
+.env.*
+!.env.exemplo
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+.vercel
+.DS_Store

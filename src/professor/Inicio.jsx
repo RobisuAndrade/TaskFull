@@ -1,0 +1,84 @@
+import { Link } from 'react-router-dom';
+import { useDados } from '../lib/dados.jsx';
+import { alunosDa, entregaDe, faltamEntregar, paraCorrigir, proximasAulas, ultimaAtividade } from '../lib/consultas.js';
+import { DIAS_SEMANA, horaCurta, quando } from '../lib/datas.js';
+import { Avatar, CartaoAula, Selo, Topo, Vazio } from '../ui/Pecas.jsx';
+
+export function ItemFila({ entrega, destaque }) {
+  const { e } = useDados();
+  const aluno = e.alunos.find((a) => a.id === entrega.alunoId);
+  const pub = e.publicacoes.find((p) => p.id === entrega.pubId);
+  const tipos = [entrega.texto && 'Texto', entrega.audio && 'áudio', entrega.arquivo && 'arquivo'].filter(Boolean);
+  const rotulo = tipos.length > 1 ? `${tipos.slice(0, -1).join(', ')} e ${tipos.at(-1)}` : `Só ${tipos[0].toLowerCase()}`;
+  return (
+    <li>
+      <Avatar nome={aluno.nome} />
+      <div className="meio"><b>{aluno.nome}</b><span className="suave menor">{pub.titulo} · entregou {quando(entrega.enviadaEm)}</span></div>
+      <Selo>{rotulo.replace(/^./, (c) => c.toUpperCase())}</Selo>
+      <Link className={`btn ${destaque ? 'forte' : ''}`} to={`/professor/corrigir/${entrega.id}`} aria-label={`Corrigir ${aluno.nome}`}>Corrigir</Link>
+    </li>
+  );
+}
+
+export function CartaoTurma({ turma }) {
+  const { e } = useDados();
+  const total = alunosDa(e, turma.id).length;
+  const ultima = ultimaAtividade(e, turma.id);
+  const feitas = ultima ? alunosDa(e, turma.id).filter((a) => entregaDe(e, ultima.id, a.id)).length : 0;
+  return (
+    <Link className="cartao" to={`/professor/turmas/${turma.id}`}>
+      <h3>{turma.nome}</h3>
+      <p className="suave menor">{DIAS_SEMANA[turma.dia]}, {horaCurta(turma.horario)} · {total} {total === 1 ? 'aluno' : 'alunos'}</p>
+      {ultima && total > 0 && <div className="barra"><i style={{ width: `${(feitas / total) * 100}%` }} /></div>}
+      <p className="suave menor" style={ultima && total ? undefined : { marginTop: 10 }}>
+        {!total ? 'Mande o link para os alunos entrarem' : !ultima ? 'Nenhuma atividade publicada' : feitas === total ? 'Todos entregaram a última atividade' : `${feitas} de ${total} entregaram a última atividade`}
+      </p>
+    </Link>
+  );
+}
+
+export function Inicio() {
+  const { e, acoes, avisar } = useDados();
+  const fila = paraCorrigir(e);
+  const aula = proximasAulas(e, Date.now())[0];
+  const pendentes = e.turmas.map((t) => ultimaAtividade(e, t.id)).filter(Boolean)
+    .map((pub) => ({ pub, faltam: faltamEntregar(e, pub) })).filter((x) => x.faltam.length);
+  return (
+    <>
+      <Topo titulo={`Olá, ${e.ajustes.nome}`}><Link className="btn forte" to="/professor/publicar">Publicar</Link></Topo>
+      <div className="colunas lado">
+        <div>
+          <section className="bloco">
+            <div className="linha-titulo"><h2>Para corrigir</h2>{fila.length > 4 && <Link className="link" to="/professor/corrigir">Ver todas ({fila.length})</Link>}</div>
+            {fila.length ? <ul className="lista">{fila.slice(0, 4).map((x, i) => <ItemFila key={x.id} entrega={x} destaque={i === 0} />)}</ul>
+              : <Vazio titulo="Tudo corrigido">Quando um aluno entregar, a resposta aparece aqui.</Vazio>}
+          </section>
+          <section className="bloco">
+            <h2>Suas turmas</h2>
+            {e.turmas.length ? <div className="grade">{e.turmas.map((t) => <CartaoTurma key={t.id} turma={t} />)}</div> : <Vazio titulo="Crie a primeira turma"><Link className="btn" to="/professor/turmas">Criar turma</Link></Vazio>}
+          </section>
+        </div>
+        <div>
+          <section className="bloco">
+            <h2>Próxima aula</h2>
+            {aula ? <CartaoAula aula={aula} turma={e.turmas.find((t) => t.id === aula.turmaId)} texto="Abrir chamada" />
+              : <Vazio titulo="Nenhuma aula marcada"><Link className="btn" to="/professor/agenda">Marcar aula</Link></Vazio>}
+          </section>
+          {pendentes.map(({ pub, faltam }) => {
+            const lembrou = faltam.every((a) => e.lembretes.some((l) => l.pubId === pub.id && l.alunoId === a.id));
+            return (
+              <section className="bloco" key={pub.id}>
+                <h2>Ainda não entregaram</h2>
+                <p className="suave menor" style={{ margin: '-6px 0 10px' }}>{pub.titulo}</p>
+                <ul className="lista">
+                  {faltam.map((a) => <li key={a.id}><Avatar nome={a.nome} /><b className="meio">{a.nome}</b></li>)}
+                  <li><button type="button" className="btn cheio" disabled={lembrou} onClick={() => { acoes.lembrar(pub.id); avisar('Lembrete enviado. Ele aparece no início de cada aluno.'); }}>{lembrou ? 'Lembrete enviado' : 'Enviar lembrete'}</button></li>
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+}

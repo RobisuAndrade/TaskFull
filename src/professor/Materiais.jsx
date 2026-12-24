@@ -1,0 +1,39 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useDados } from '../lib/dados.jsx';
+import { porTema } from '../lib/consultas.js';
+import { Campo, IconePub, Topo, Vazio, formatoDe } from '../ui/Pecas.jsx';
+
+const limpo = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+export function Materiais() {
+  const { e } = useDados();
+  const [busca, setBusca] = useState('');
+  const [turma, setTurma] = useState('');
+  const todos = e.publicacoes.filter((p) => p.tipo === 'material');
+  const achados = todos.filter((p) => (!turma || p.turmaId === turma) && limpo(`${p.titulo} ${p.tema} ${p.texto}`).includes(limpo(busca.trim())));
+  return (
+    <>
+      <Topo titulo="Materiais"><Link className="btn forte" to="/professor/publicar">Publicar</Link></Topo>
+      <div className="duplo" style={{ marginBottom: 26 }}>
+        <Campo rotulo="Procurar" type="search" value={busca} onChange={(ev) => setBusca(ev.target.value)} />
+        <Campo rotulo="Turma" filho="select" value={turma} onChange={(ev) => setTurma(ev.target.value)}><option value="">Todas</option>{e.turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</Campo>
+      </div>
+      {!achados.length && <Vazio titulo={todos.length ? 'Nada com esse nome' : 'Nenhum material ainda'}>{todos.length ? 'Tente outra palavra ou escolha todas as turmas.' : 'Textos, links e arquivos que você publicar ficam guardados aqui.'}</Vazio>}
+      {porTema(achados).map(([tema, itens]) => (
+        <section className="bloco" key={tema}>
+          <h2>{tema}</h2>
+          <ul className="lista">
+            {itens.map((p) => (
+              <li key={p.id}>
+                <IconePub pub={p} />
+                <div className="meio"><Link to={`/professor/publicar/${p.id}`}>{p.titulo}</Link><p className="suave menor">{formatoDe(p)} · {e.turmas.find((t) => t.id === p.turmaId)?.nome}{p.status === 'rascunho' && ' · rascunho'}</p></div>
+                <Link className="btn" to={`/professor/publicar?copiar=${p.id}`} aria-label={`Usar ${p.titulo} de novo`}>Usar de novo</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
+}
