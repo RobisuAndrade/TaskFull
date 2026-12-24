@@ -1,6 +1,6 @@
 import { NavLink, Link, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { BookOpen, CalendarDays, ChartNoAxesColumn, House, Pencil, Users } from 'lucide-react';
-import { useDados } from '../lib/dados.jsx';
+import { useDados } from '../lib/contexto.jsx';
 import { paraCorrigir } from '../lib/consultas.js';
 import { Avatar } from './Pecas.jsx';
 
@@ -22,14 +22,16 @@ function FaixaDemo({ papel }) {
 }
 
 export function Casca({ papel }) {
-  const { e } = useDados();
+  const { e, demo, conectado, falha } = useDados();
   const aluno = e.alunos.find((a) => a.id === e.alunoAtual);
   if (papel === 'aluno' && !aluno) return <Navigate to="/" replace />;
   const fila = papel === 'professor' ? paraCorrigir(e).length : 0;
   const nome = papel === 'professor' ? e.ajustes.comoChamam : aluno.nome;
   return (
     <div className="app com-lateral">
-      <FaixaDemo papel={papel} />
+      {demo && <FaixaDemo papel={papel} />}
+      {!demo && !conectado && <p className="demo" role="status">Sem internet. Deixe esta página aberta: o que você fez é enviado quando a conexão voltar.</p>}
+      {!demo && conectado && falha && <p className="demo" role="status">Uma parte dos dados não abriu. Recarregue a página.</p>}
       <div className="lateral">
         <Link className="logo" to={`/${papel}`}>{e.ajustes.espaco}</Link>
         <nav aria-label="Menu">
@@ -40,7 +42,7 @@ export function Casca({ papel }) {
             </NavLink>
           ))}
         </nav>
-        <Link className="quem" to={papel === 'professor' ? '/professor/ajustes' : '/'} aria-label={papel === 'professor' ? `${nome}, abrir ajustes` : `${nome}, trocar de conta`}>
+        <Link className="quem" to={papel === 'professor' ? '/professor/ajustes' : demo ? '/' : '/aluno/conta'} aria-label={papel === 'professor' ? `${nome}, abrir ajustes` : `${nome}, sua conta`}>
           <Avatar nome={e.ajustes.nome && papel === 'professor' ? e.ajustes.nome : nome} cor="var(--sol)" /><span>{nome}</span>
         </Link>
       </div>

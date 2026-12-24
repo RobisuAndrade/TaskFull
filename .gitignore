@@ -8,3 +8,6 @@ dist-previa
 *-firebase-adminsdk-*.json
 .vercel
 .DS_Store
+dist-emulador
+*-debug.log
+.firebase

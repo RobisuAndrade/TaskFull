@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mic, Pause, Play, Square, Trash2 } from 'lucide-react';
 import { relogio } from '../lib/datas.js';
-import { useDados } from '../lib/dados.jsx';
+import { useDados } from '../lib/contexto.jsx';
 
 const BARRAS = 44;
 const LIMITE = 180; // segundos

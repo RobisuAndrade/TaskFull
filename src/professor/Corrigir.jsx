@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FileText } from 'lucide-react';
-import { useDados } from '../lib/dados.jsx';
+import { useDados } from '../lib/contexto.jsx';
 import { paraCorrigir } from '../lib/consultas.js';
 import { lerNota, mostrarNota } from '../lib/correcao.js';
-import { Campo, NaoAchei, Selo, Topo, Vazio } from '../ui/Pecas.jsx';
+import { Campo, NaoAchei, Selo, Topo, Vazio, useEnvio } from '../ui/Pecas.jsx';
 import { Gravador, Tocador } from '../ui/Audio.jsx';
 import { CanetaVermelha } from '../ui/TextoCorrigido.jsx';
 import { ItemFila } from './Inicio.jsx';
@@ -30,26 +30,47 @@ export function Corrigir() {
 }
 
 function Mesa({ entrega }) {
-  const { e, acoes, avisar } = useDados();
+  const { e, acoes, avisar, demo } = useDados();
+  const [enviando, enviar] = useEnvio();
   const navegar = useNavigate();
   const aluno = e.alunos.find((a) => a.id === entrega.alunoId);
   const pub = e.publicacoes.find((p) => p.id === entrega.pubId);
-  const c = { marcas: [], notasAudio: [], comentario: '', comentarioAudio: null, nota: null, devolvidaEm: null, ...e.correcoes[entrega.id] };
+  const [c, setC] = useState(() => ({ marcas: [], notasAudio: [], comentario: '', comentarioAudio: null, nota: null, devolvidaEm: null, ...e.correcoes[entrega.id] }));
   const [nota, setNota] = useState(c.nota === null ? '' : mostrarNota(c.nota));
   const [erro, setErro] = useState('');
   const fila = paraCorrigir(e);
   const pos = fila.findIndex((x) => x.id === entrega.id);
   const proxima = fila.length > 1 || pos < 0 ? fila[(pos + 1) % fila.length] : null;
-  const salvar = (dados) => acoes.salvarCorrecao(entrega.id, dados); // salva a cada mudança; o aluno só vê depois de devolver
+
+  // Salva sozinho meio segundo depois da última mudança. O aluno só vê depois de devolver.
+  const espera = useRef(null);
+  const gravarJa = useRef();
+  gravarJa.current = () => { if (!espera.current) return; clearTimeout(espera.current.id); const { dados } = espera.current; espera.current = null; acoes.salvarCorrecao(entrega.id, dados); };
+  const salvar = (mudou) => {
+    const dados = { ...c, ...mudou };
+    setC(dados);
+    clearTimeout(espera.current?.id);
+    espera.current = { dados, id: setTimeout(() => gravarJa.current(), 500) };
+  };
+  useEffect(() => {
+    const sair = () => gravarJa.current();
+    window.addEventListener('pagehide', sair);
+    return () => { window.removeEventListener('pagehide', sair); sair(); };
+  }, []);
 
   const devolver = (ev) => {
     ev.preventDefault();
     const n = nota.trim() ? lerNota(nota) : null;
     if (nota.trim() && n === null) return setErro('A nota vai de 0 a 10. Ex.: 8,5');
-    salvar({ ...c, nota: n, devolvidaEm: Date.now(), vista: false });
-    avisar(c.devolvidaEm ? `Correção de ${aluno.nome} atualizada.` : `Correção devolvida para ${aluno.nome}.`);
-    if (c.devolvidaEm) return;
-    navegar(proxima ? `/professor/corrigir/${proxima.id}` : '/professor/corrigir');
+    clearTimeout(espera.current?.id);
+    espera.current = null;
+    const dados = { ...c, nota: n, devolvidaEm: Date.now(), vista: false };
+    enviar(async () => {
+      if (await acoes.salvarCorrecao(entrega.id, dados) === false) return;
+      avisar(c.devolvidaEm ? `Correção de ${aluno.nome} atualizada.` : `Correção devolvida para ${aluno.nome}.`);
+      if (c.devolvidaEm) return setC(dados);
+      navegar(proxima ? `/professor/corrigir/${proxima.id}` : '/professor/corrigir');
+    });
   };
 
   return (
@@ -73,13 +94,13 @@ function Mesa({ entrega }) {
         </div>
         <form className="form" style={{ alignContent: 'start' }} noValidate onSubmit={devolver}>
           <Campo rotulo="Comentário" filho="textarea" maxLength={3000} value={c.comentario} placeholder={`O que ${aluno.nome} fez bem e o que pode melhorar`} onChange={(ev) => salvar({ comentario: ev.target.value })} />
-          <div className="campo"><span className="rotulo">Comentário por áudio</span><Gravador audio={c.comentarioAudio} fala={c.comentario} aoMudar={(a) => salvar({ comentarioAudio: a })} /></div>
+          {demo && <div className="campo"><span className="rotulo">Comentário por áudio</span><Gravador audio={c.comentarioAudio} fala={c.comentario} aoMudar={(a) => salvar({ comentarioAudio: a })} /></div>}
           <div className="campo">
             <label htmlFor="nota">Nota</label>
             <div className="campo-nota numeros"><input id="nota" inputMode="decimal" autoComplete="off" maxLength={5} value={nota} aria-invalid={Boolean(erro)} aria-describedby="nota-dica" onChange={(ev) => { setNota(ev.target.value); setErro(''); const n = lerNota(ev.target.value); if (!c.devolvidaEm) salvar({ nota: n }); }} /><span className="suave">de 10</span></div>
             <p id="nota-dica" className={erro ? 'erro' : 'suave menor'}>{erro || 'Pode deixar vazio se não quiser dar nota.'}</p>
           </div>
-          <button className="btn forte cheio">{c.devolvidaEm ? 'Devolver de novo' : `Devolver para ${aluno.nome}`}</button>
+          <button className="btn forte cheio" disabled={enviando}>{c.devolvidaEm ? 'Devolver de novo' : `Devolver para ${aluno.nome}`}</button>
           <p className="suave menor">{c.devolvidaEm ? <><Selo cor="verde">Devolvida</Selo> O aluno já vê as mudanças que você faz no texto e no comentário.</> : 'Fica salvo enquanto você corrige. O aluno só vê depois que você devolver.'}</p>
         </form>
       </div>

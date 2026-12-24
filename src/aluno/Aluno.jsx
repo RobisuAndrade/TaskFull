@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BellRing } from 'lucide-react';
-import { useDados } from '../lib/dados.jsx';
+import { useDados } from '../lib/contexto.jsx';
 import { correcaoDe, entregaDe, media, porTema, proximasAulas, publicadasDa, situacao } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { diaLongo, hora, inicioDaSemana, prazo, quando } from '../lib/datas.js';
@@ -63,6 +63,18 @@ export function InicioAluno() {
         </section>
       )}
       {corrigidas.length > 0 && <section className="bloco"><h2>Corrigidas</h2><ul className="lista">{corrigidas.slice(0, 5).map(({ p }) => <ItemCorrigida key={p.id} pub={p} />)}</ul></section>}
+    </div>
+  );
+}
+
+export function ContaAluno() {
+  const { conta, usuario } = useDados();
+  const { aluno, turma } = useAluno();
+  return (
+    <div className="estreito">
+      <Topo titulo={aluno.nome} sub={usuario.email} voltar="/aluno" />
+      <p>Você está na turma {turma.nome}.</p>
+      <button type="button" className="btn" style={{ marginTop: 20 }} onClick={conta.sair}>Sair</button>
     </div>
   );
 }

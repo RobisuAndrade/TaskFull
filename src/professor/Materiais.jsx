@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useDados } from '../lib/dados.jsx';
+import { useDados } from '../lib/contexto.jsx';
 import { porTema } from '../lib/consultas.js';
 import { Campo, IconePub, Topo, Vazio, formatoDe } from '../ui/Pecas.jsx';
 

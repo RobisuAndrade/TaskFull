@@ -1,11 +1,11 @@
 import { useId, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { FileText, Paperclip, X } from 'lucide-react';
-import { useDados } from '../lib/dados.jsx';
+import { useDados } from '../lib/contexto.jsx';
 import { alunosDa } from '../lib/consultas.js';
 import { deCampos, paraCampoData, prazo, somaDias } from '../lib/datas.js';
 import { linkSeguro } from '../lib/links.js';
-import { Campo, Ficha, NaoAchei, Selo, Topo, Vazio } from '../ui/Pecas.jsx';
+import { Campo, Ficha, NaoAchei, Selo, Topo, Vazio, useEnvio } from '../ui/Pecas.jsx';
 
 export function Publicar() {
   const { e } = useDados();
@@ -18,13 +18,14 @@ export function Publicar() {
 }
 
 function Formulario({ base, editando, turmaInicial }) {
-  const { e, acoes, avisar } = useDados();
+  const { e, acoes, avisar, demo } = useDados();
+  const [enviando, enviar] = useEnvio();
   const navegar = useNavigate();
   const idArquivo = useId();
   const idTemas = useId();
   const [f, setF] = useState(() => ({
     tipo: base?.tipo ?? 'atividade', titulo: base?.titulo ?? '', texto: base?.texto ?? '', tema: base?.tema ?? '',
-    anexos: base?.anexos ?? [], link: base?.link ?? '', respostas: base?.respostas?.length ? base.respostas : ['texto'],
+    anexos: base?.anexos ?? [], link: base?.link ?? '', respostas: demo && base?.respostas?.length ? base.respostas : ['texto'],
     turmaId: (editando && base.turmaId) || e.turmas.find((t) => t.id === turmaInicial)?.id || e.turmas[0].id,
     data: paraCampoData(base?.prazo && (editando || base.prazo > Date.now()) ? base.prazo : somaDias(Date.now(), 7)),
   }));
@@ -52,13 +53,16 @@ function Formulario({ base, editando, turmaInicial }) {
     }
     setErros(x);
     if (Object.keys(x).length) return avisar('Falta acertar um campo. Veja o aviso em vermelho.');
-    acoes.salvarPublicacao({
+    enviar(async () => {
+    const ok = await acoes.salvarPublicacao({
       ...(editando ? { id: base.id } : {}), ...(base?.formato ? { formato: base.formato } : {}),
       tipo: f.tipo, titulo: f.titulo.trim(), texto: f.texto.trim(), tema: f.tema.trim(), anexos: f.anexos, link: link ?? '',
       respostas: atividade ? f.respostas : [], turmaId: f.turmaId, prazo: atividade ? fimDoPrazo : null, status,
     });
+    if (ok === false) return;
     avisar(status === 'rascunho' ? 'Rascunho salvo. Só você vê.' : publicada ? 'Mudanças salvas.' : 'Publicado. Os alunos já podem ver.');
     navegar(`/professor/turmas/${f.turmaId}`);
+    });
   };
 
   return (
@@ -82,7 +86,7 @@ function Formulario({ base, editando, turmaInicial }) {
             </div>
           </div>
           <Campo rotulo="Link (opcional)" inputMode="url" placeholder="YouTube, Google Drive ou outro site" value={f.link} erro={erros.link} onChange={muda('link')} />
-          <div className="campo">
+          {demo && <div className="campo">
             <span className="rotulo">Anexos</span>
             {f.anexos.map((a) => <div className="anexo" key={a}><FileText size={18} aria-hidden="true" />{a}<button type="button" className="btn quadrado" aria-label={`Tirar ${a}`} onClick={() => poe({ anexos: f.anexos.filter((x) => x !== a) })}><X size={18} /></button></div>)}
             <label className="ficha" htmlFor={idArquivo} style={{ justifySelf: 'start' }}>
@@ -90,10 +94,10 @@ function Formulario({ base, editando, turmaInicial }) {
               <Paperclip size={17} style={{ display: 'block' }} aria-hidden="true" />{f.anexos.length ? 'Adicionar outro' : 'Escolher arquivo'}
             </label>
             <p className="suave menor">Na demonstração só o nome do arquivo é guardado.</p>
-          </div>
+          </div>}
           {atividade && (
             <>
-              <fieldset>
+              {demo && <fieldset>
                 <legend>Como o aluno responde</legend>
                 <div className="fichas">
                   {[['texto', 'Texto'], ['audio', 'Áudio'], ['arquivo', 'Arquivo']].map(([v, r]) => (
@@ -101,13 +105,13 @@ function Formulario({ base, editando, turmaInicial }) {
                   ))}
                 </div>
                 {erros.respostas && <p className="erro">{erros.respostas}</p>}
-              </fieldset>
+              </fieldset>}
               <div className="duplo"><Campo rotulo="Entregar até" type="date" value={f.data} erro={erros.data} dica="Vale até o fim do dia." onChange={muda('data')} /></div>
             </>
           )}
           <div className="fichas">
-            <button className="btn forte">{publicada ? 'Salvar mudanças' : total ? `Publicar para ${total} ${total === 1 ? 'aluno' : 'alunos'}` : 'Publicar'}</button>
-            {!publicada && <button type="button" className="btn" onClick={() => salvar('rascunho')}>Salvar rascunho</button>}
+            <button className="btn forte" disabled={enviando}>{publicada ? 'Salvar mudanças' : total ? `Publicar para ${total} ${total === 1 ? 'aluno' : 'alunos'}` : 'Publicar'}</button>
+            {!publicada && <button type="button" className="btn" disabled={enviando} onClick={() => salvar('rascunho')}>Salvar rascunho</button>}
             {editando && !confirmar && <button type="button" className="btn perigo" onClick={() => setConfirmar(true)}>Excluir</button>}
           </div>
           {confirmar && (
@@ -115,7 +119,7 @@ function Formulario({ base, editando, turmaInicial }) {
               <b>Excluir “{base.titulo}”?</b>
               <p className="suave">{base.tipo === 'atividade' ? 'As respostas e correções dos alunos também são apagadas.' : 'Os alunos deixam de ver este material.'} Não dá para desfazer.</p>
               <div className="fichas" style={{ marginTop: 12 }}>
-                <button type="button" className="btn perigo" onClick={() => { navegar(`/professor/turmas/${base.turmaId}`); acoes.excluirPublicacao(base.id); avisar('Publicação excluída.'); }}>Excluir de vez</button>
+                <button type="button" className="btn perigo" disabled={enviando} onClick={() => enviar(async () => { navegar(`/professor/turmas/${base.turmaId}`); if (await acoes.excluirPublicacao(base.id) !== false) avisar('Publicação excluída.'); })}>Excluir de vez</button>
                 <button type="button" className="btn" onClick={() => setConfirmar(false)}>Manter</button>
               </div>
             </div>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useDados } from '../lib/dados.jsx';
+import { useDados } from '../lib/contexto.jsx';
 import { alunosDa, entregaDe, faltamEntregar, paraCorrigir, proximasAulas, ultimaAtividade } from '../lib/consultas.js';
 import { DIAS_SEMANA, horaCurta, quando } from '../lib/datas.js';
 import { Avatar, CartaoAula, Selo, Topo, Vazio } from '../ui/Pecas.jsx';
@@ -72,7 +72,7 @@ export function Inicio() {
                 <p className="suave menor" style={{ margin: '-6px 0 10px' }}>{pub.titulo}</p>
                 <ul className="lista">
                   {faltam.map((a) => <li key={a.id}><Avatar nome={a.nome} /><b className="meio">{a.nome}</b></li>)}
-                  <li><button type="button" className="btn cheio" disabled={lembrou} onClick={() => { acoes.lembrar(pub.id); avisar('Lembrete enviado. Ele aparece no início de cada aluno.'); }}>{lembrou ? 'Lembrete enviado' : 'Enviar lembrete'}</button></li>
+                  <li><button type="button" className="btn cheio" disabled={lembrou} onClick={async () => { if (await acoes.lembrar(pub.id) !== false) avisar('Lembrete enviado. Ele aparece no início de cada aluno.'); }}>{lembrou ? 'Lembrete enviado' : 'Enviar lembrete'}</button></li>
                 </ul>
               </section>
             );

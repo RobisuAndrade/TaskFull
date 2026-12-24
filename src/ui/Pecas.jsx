@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, CalendarPlus, Check, ChevronLeft, FileText, Link2, Pencil, Play, Video } from 'lucide-react';
 import { diaLongo, hora } from '../lib/datas.js';
 import { linkGoogleAgenda, linkMeet } from '../lib/links.js';
-import { useDados } from '../lib/dados.jsx';
+import { useDados } from '../lib/contexto.jsx';
 
 const CORES = ['#ffe08a', '#c4ecd6', '#ffd0c7', '#e2d6fb', '#c9ebf2', '#ffd9a8'];
 export function Avatar({ nome, cor }) {
@@ -13,17 +13,29 @@ export function Avatar({ nome, cor }) {
 
 export const Selo = ({ cor = '', children }) => <span className={`selo ${cor}`}>{children}</span>;
 
+export const Carregando = () => <div className="carregando" role="status"><span className="so-leitor">Carregando</span><i /><i /><i /></div>;
+
+// Trava o botão enquanto a gravação não termina, para não enviar duas vezes.
+export function useEnvio() {
+  const [ocupado, setOcupado] = useState(false);
+  const enviar = async (fn) => {
+    if (ocupado) return;
+    setOcupado(true);
+    try { await fn(); } finally { setOcupado(false); }
+  };
+  return [ocupado, enviar];
+}
+
 export function Vazio({ titulo, children }) {
   return <div className="vazio"><b>{titulo}</b>{children}</div>;
 }
 
-// Título da tela. Também muda o título da aba e leva o leitor de tela para o começo.
+// Título da tela. Também muda o título da aba.
 export function Topo({ titulo, sub, voltar, children }) {
-  const ref = useRef();
   const navegar = useNavigate();
   useEffect(() => { document.title = `${titulo} · TaskFull`; }, [titulo]);
   return (
-    <header className="topo" ref={ref}>
+    <header className="topo">
       <div className="titulo-voltar">
         {voltar && <button type="button" className="btn claro quadrado" style={{ borderColor: 'transparent' }} aria-label="Voltar" onClick={() => navegar(voltar)}><ChevronLeft /></button>}
         <div><h1>{titulo}</h1>{sub && <p className="suave menor">{sub}</p>}</div>

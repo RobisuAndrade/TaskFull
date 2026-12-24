@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FileText, Paperclip } from 'lucide-react';
-import { useDados } from '../lib/dados.jsx';
+import { useDados } from '../lib/contexto.jsx';
 import { correcaoDe, entregaDe } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { prazo, quando } from '../lib/datas.js';
-import { ConteudoPub, IconePub, NaoAchei, Selo, Topo } from '../ui/Pecas.jsx';
+import { ConteudoPub, IconePub, NaoAchei, Selo, Topo, useEnvio } from '../ui/Pecas.jsx';
 import { Gravador, Tocador } from '../ui/Audio.jsx';
 import { TextoCorrigido } from '../ui/TextoCorrigido.jsx';
 import { useAluno } from './Aluno.jsx';
@@ -29,11 +29,12 @@ export function AtividadeAluno() {
 }
 
 function Responder({ pub, aluno, entrega, aoEntregar }) {
-  const { e, acoes } = useDados();
+  const { e, acoes, demo } = useDados();
+  const [enviando, enviar] = useEnvio();
   const chave = `${pub.id}_${aluno.id}`;
   const [f, setF] = useState(() => ({ texto: '', audio: null, arquivo: '', ...entrega, ...e.rascunhos[chave] }));
   const [erro, setErro] = useState('');
-  const pede = (t) => pub.respostas.includes(t);
+  const pede = (t) => pub.respostas.includes(t) && (demo || t === 'texto');
   const primeira = useRef(true);
 
   // Guarda o rascunho meio segundo depois da última mudança.
@@ -48,8 +49,7 @@ function Responder({ pub, aluno, entrega, aoEntregar }) {
     ev.preventDefault();
     const dados = { texto: f.texto.trim(), audio: f.audio, arquivo: f.arquivo };
     if (!dados.texto && !dados.audio && !dados.arquivo) return setErro('Sua resposta está vazia. Escreva, grave ou anexe algo antes de entregar.');
-    acoes.entregar(pub.id, aluno.id, dados);
-    aoEntregar();
+    enviar(async () => { if (await acoes.entregar(pub.id, aluno.id, dados) !== false) aoEntregar(); });
   };
   return (
     <>
@@ -69,7 +69,7 @@ function Responder({ pub, aluno, entrega, aoEntregar }) {
           </div>
         )}
         {erro && <p className="erro" role="alert">{erro}</p>}
-        <button className="btn forte cheio">Entregar</button>
+        <button className="btn forte cheio" disabled={enviando}>{enviando ? 'Enviando' : 'Entregar'}</button>
         <p className="suave menor">Se sair no meio, sua resposta fica guardada neste aparelho.</p>
       </form>
     </>

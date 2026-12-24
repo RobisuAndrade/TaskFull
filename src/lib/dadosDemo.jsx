@@ -1,19 +1,12 @@
-// Único lugar que lê e grava os dados. Hoje: neste navegador (localStorage).
-// Quando o banco entrar, só este arquivo muda; as telas continuam iguais.
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+// Modo demonstração: dados de exemplo guardados só neste navegador (localStorage).
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { criarExemplo, VERSAO } from './exemplo.js';
 import { alunosDa } from './consultas.js';
+import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
 
 const CHAVE = 'taskfull-demo';
-const Contexto = createContext(null);
-export const useDados = () => useContext(Contexto);
 
 const novoId = () => crypto.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36);
-const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sem I, L, O, 0 e 1, que confundem
-export const novoCodigo = () => {
-  const c = Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => LETRAS[n % LETRAS.length]).join('');
-  return `${c.slice(0, 3)}-${c.slice(3)}`;
-};
 
 function ler() {
   try {
@@ -23,17 +16,10 @@ function ler() {
   return criarExemplo();
 }
 
-export function ProvedorDados({ children }) {
+export function ProvedorDemo({ children }) {
   const [estado, setEstado] = useState(ler);
-  const [aviso, setAviso] = useState(null);
-  const relogio = useRef();
+  const { aviso, avisar } = useAviso();
   const pular = useRef(false);
-
-  const avisar = useCallback((texto) => {
-    clearTimeout(relogio.current);
-    setAviso({ texto, id: Date.now() });
-    relogio.current = setTimeout(() => setAviso(null), 4500);
-  }, []);
 
   useEffect(() => {
     if (pular.current) { pular.current = false; return; }
@@ -104,6 +90,6 @@ export function ProvedorDados({ children }) {
     };
   }, []);
 
-  const valor = useMemo(() => ({ e: estado, acoes, aviso, avisar }), [estado, acoes, aviso, avisar]);
+  const valor = useMemo(() => ({ demo: true, fase: 'demo', e: estado, acoes, aviso, avisar }), [estado, acoes, aviso, avisar]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

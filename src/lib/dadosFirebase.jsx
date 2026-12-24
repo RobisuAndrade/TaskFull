@@ -1,0 +1,220 @@
+// Modo real: login e banco no Firebase. Quem pode ler e gravar o quê está em database.rules.json.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { initializeApp } from 'firebase/app';
+import {
+  browserLocalPersistence, connectAuthEmulator, createUserWithEmailAndPassword, initializeAuth, onAuthStateChanged,
+  sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile,
+} from 'firebase/auth';
+import { connectDatabaseEmulator, get, getDatabase, onValue, push, ref, serverTimestamp, update } from 'firebase/database';
+import { config, usarEmulador } from './config.js';
+import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
+import { alunosDa } from './consultas.js';
+import { AJUSTES_PADRAO, caminhos, montarEstado, papelDe, VAZIO } from './montar.js';
+
+const app = initializeApp(config);
+const auth = initializeAuth(app, { persistence: browserLocalPersistence });
+auth.languageCode = 'pt-BR';
+const db = getDatabase(app);
+if (usarEmulador) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectDatabaseEmulator(db, '127.0.0.1', 9000);
+}
+
+const ERROS = {
+  'auth/invalid-credential': 'E-mail ou senha errados.',
+  'auth/wrong-password': 'E-mail ou senha errados.',
+  'auth/user-not-found': 'E-mail ou senha errados.',
+  'auth/invalid-email': 'Confira o e-mail. Ele precisa ter @ e o final, como .com',
+  'auth/email-already-in-use': 'Esse e-mail já tem conta. Use Entrar.',
+  'auth/weak-password': 'A senha precisa ter pelo menos 8 letras ou números.',
+  'auth/password-does-not-meet-requirements': 'A senha é fraca. Misture letras e números, com pelo menos 8.',
+  'auth/too-many-requests': 'Foram muitas tentativas. Espere alguns minutos e tente de novo.',
+  'auth/network-request-failed': 'Sem conexão. Confira a internet e tente de novo.',
+  'auth/user-disabled': 'Esta conta foi desativada.',
+  'auth/operation-not-allowed': 'O login por e-mail ainda não foi ligado no Firebase.',
+};
+export const explicarErro = (x) => ERROS[x?.code] ?? 'Não deu certo agora. Tente de novo em instantes.';
+
+const novoId = () => push(ref(db)).key;
+const corrigirPub = ({ tipo, titulo, texto, tema, link, respostas, prazo, criadaEm }) => ({ tipo, titulo, texto, tema, link, respostas, prazo, criadaEm });
+
+function lerRascunhos(uid) {
+  try { return JSON.parse(localStorage.getItem(`taskfull-rascunhos-${uid}`)) ?? {}; } catch { return {}; }
+}
+
+export default function ProvedorFirebase({ children }) {
+  const { aviso, avisar } = useAviso();
+  const [usuario, setUsuario] = useState(undefined); // undefined: ainda conferindo
+  const [raw, setRaw] = useState({});
+  const [abriu, setAbriu] = useState(null); // uid cujos dados já chegaram uma vez
+  const [falha, setFalha] = useState(false);
+  const [conectado, setConectado] = useState(true);
+  const [enviando, setEnviando] = useState([]);
+  const [rascunhos, setRascunhos] = useState({});
+  const ouvindo = useRef(new Map());
+  const uid = usuario?.uid;
+
+  useEffect(() => onAuthStateChanged(auth, (u) => {
+    for (const parar of ouvindo.current.values()) parar();
+    ouvindo.current.clear();
+    setRaw({});
+    setAbriu(null);
+    setFalha(false);
+    setRascunhos(u ? lerRascunhos(u.uid) : {});
+    setUsuario(u);
+  }), []);
+
+  // Só avisa que caiu depois de ter conectado, e com uma folga para não piscar.
+  useEffect(() => {
+    let id;
+    const parar = onValue(ref(db, '.info/connected'), (s) => { clearTimeout(id); if (s.val()) setConectado(true); else id = setTimeout(() => setConectado(false), 5000); });
+    return () => { clearTimeout(id); parar(); };
+  }, []);
+
+  // Ouve só os pedaços de que esta pessoa precisa e larga os que deixou de precisar.
+  const querer = uid ? caminhos(raw, uid) : [];
+  const chaveQuerer = querer.join('|');
+  useEffect(() => {
+    if (!uid) return;
+    const quero = new Set(querer);
+    for (const c of quero) {
+      if (ouvindo.current.has(c)) continue;
+      ouvindo.current.set(c, () => {});
+      ouvindo.current.set(c, onValue(ref(db, c), (s) => setRaw((r) => ({ ...r, [c]: s.val() })), () => { setRaw((r) => ({ ...r, [c]: null })); setFalha(true); }));
+    }
+    for (const [c, parar] of ouvindo.current) if (!quero.has(c)) { parar(); ouvindo.current.delete(c); }
+  }, [uid, chaveQuerer]);
+
+  const completo = uid && querer.every((c) => raw[c] !== undefined);
+  useEffect(() => { if (completo) setAbriu(uid); }, [completo, uid]);
+
+  const papel = uid ? papelDe(raw, uid) : null;
+  const e = useMemo(() => {
+    if (!uid) return VAZIO;
+    const x = montarEstado(raw, uid, usuario.email);
+    return { ...x, entregas: x.entregas.filter((y) => !enviando.includes(y.id)), rascunhos };
+  }, [raw, uid, usuario, enviando, rascunhos]);
+  const atual = useRef();
+  atual.current = { e, raw, uid, usuario };
+
+  // Primeira vez do professor: cria o perfil com o nome que ele deu no cadastro.
+  useEffect(() => {
+    if (abriu !== uid || papel !== 'professor' || raw[`perfis/${uid}`] !== null) return;
+    const nome = (usuario.displayName || AJUSTES_PADRAO.nome).slice(0, 40);
+    const { email: _, ...padrao } = AJUSTES_PADRAO;
+    update(ref(db), { [`perfis/${uid}`]: { ...padrao, nome, comoChamam: nome } }).catch(() => {});
+  }, [abriu, uid, papel, raw, usuario]);
+
+  // Grava tudo de uma vez. Devolve false (e avisa) se o banco recusar.
+  const gravar = useCallback(async (mudancas) => {
+    try { await update(ref(db), mudancas); return true; }
+    catch (x) { console.error(x); avisar('Não consegui salvar. Confira a internet e tente de novo.'); return false; }
+  }, [avisar]);
+
+  const acoes = useMemo(() => {
+    const pubDe = (id) => atual.current.e.publicacoes.find((p) => p.id === id);
+    const entregaPor = (id) => atual.current.e.entregas.find((x) => x.id === id);
+    const convite = (t, a) => ({ turmaId: t.id, professorId: atual.current.uid, nome: t.nome, dia: t.dia, horario: t.horario, comoChamam: a.comoChamam, espaco: a.espaco, cor: a.cor });
+    const salvarRascunhos = (fn) => setRascunhos((antes) => {
+      const r = fn({ ...antes });
+      try { localStorage.setItem(`taskfull-rascunhos-${atual.current.uid}`, JSON.stringify(r)); } catch { /* vale até fechar a página */ }
+      return r;
+    });
+    return {
+      salvarAjustes: ({ nome, comoChamam, espaco, idioma, cor }) => {
+        const m = { [`perfis/${atual.current.uid}`]: { nome, comoChamam, espaco, idioma, cor } };
+        for (const t of atual.current.e.turmas) m[`convites/${t.codigo}`] = convite(t, { comoChamam, espaco, cor });
+        return gravar(m);
+      },
+      criarTurma: async ({ nome, dia, horario }) => {
+        const { uid: eu, e: ee } = atual.current;
+        const t = { id: novoId(), nome, dia, horario, codigo: novoCodigo() };
+        const ok = await gravar({
+          [`turmas/${t.id}`]: { professorId: eu, nome, dia, horario, codigo: t.codigo },
+          [`professorTurmas/${eu}/${t.id}`]: true,
+          [`convites/${t.codigo}`]: convite(t, ee.ajustes),
+        });
+        return ok && t.id;
+      },
+      salvarPublicacao: async (dados) => {
+        const id = dados.id ?? novoId();
+        const antiga = dados.id && pubDe(id);
+        const publicar = dados.status === 'publicada';
+        const pub = corrigirPub({ ...dados, criadaEm: antiga && (antiga.status === dados.status) ? antiga.criadaEm : Date.now() });
+        const rasc = `rascunhosPub/${atual.current.uid}/${id}`;
+        const ok = await gravar(publicar ? { [`publicacoes/${dados.turmaId}/${id}`]: pub, [rasc]: null } : { [rasc]: { ...pub, turmaId: dados.turmaId } });
+        return ok && id;
+      },
+      excluirPublicacao: (id) => {
+        const p = pubDe(id);
+        if (p.status === 'rascunho') return gravar({ [`rascunhosPub/${atual.current.uid}/${id}`]: null });
+        const m = { [`publicacoes/${p.turmaId}/${id}`]: null };
+        for (const a of alunosDa(atual.current.e, p.turmaId)) for (const no of ['entregas', 'correcoes', 'correcoesAbertas', 'vistos', 'lembretes']) m[`${no}/${p.turmaId}/${a.id}/${id}`] = null;
+        return gravar(m);
+      },
+      marcarVisto: (pubId, alunoId) => gravar({ [`vistos/${pubDe(pubId).turmaId}/${alunoId}/${pubId}`]: true }),
+      lembrar: (pubId) => {
+        const p = pubDe(pubId);
+        const m = {};
+        for (const a of alunosDa(atual.current.e, p.turmaId)) if (!entregaPor(`${pubId}_${a.id}`)) m[`lembretes/${p.turmaId}/${a.id}/${pubId}`] = Date.now();
+        return gravar(m);
+      },
+      guardarRascunho: (chave, dados) => salvarRascunhos((r) => ({ ...r, [chave]: dados })),
+      entregar: async (pubId, alunoId, { texto }) => {
+        const t = pubDe(pubId).turmaId;
+        const id = `${pubId}_${alunoId}`;
+        // Só mostra "Entregue!" depois que o banco confirmar.
+        setEnviando((x) => [...x, id]);
+        const ok = await gravar({ [`entregas/${t}/${alunoId}/${pubId}`]: { texto, enviadaEm: serverTimestamp() }, [`lembretes/${t}/${alunoId}/${pubId}`]: null });
+        if (ok) salvarRascunhos((r) => { delete r[id]; return r; });
+        setEnviando((x) => x.filter((y) => y !== id));
+        return ok;
+      },
+      salvarCorrecao: (entregaId, { marcas, comentario, nota, devolvidaEm, vista }) => {
+        const x = entregaPor(entregaId);
+        if (!x) return false;
+        const fim = `${x.turmaId}/${x.alunoId}/${x.pubId}`;
+        const c = { marcas, comentario, nota, entregaEm: x.enviadaEm };
+        return gravar(devolvidaEm
+          ? { [`correcoes/${fim}`]: { ...c, devolvidaEm, vista: Boolean(vista) }, [`correcoesAbertas/${fim}`]: null }
+          : { [`correcoesAbertas/${fim}`]: c });
+      },
+      marcarCorrecaoVista: (entregaId) => { const x = entregaPor(entregaId); return gravar({ [`correcoes/${x.turmaId}/${x.alunoId}/${x.pubId}/vista`]: true }); },
+      salvarAulas: (aulas) => gravar(Object.fromEntries(aulas.map(({ turmaId, ...a }) => [`aulas/${turmaId}/${novoId()}`, a]))),
+      mudarAula: (id, { turmaId, ...a }) => {
+        const antes = atual.current.e.aulas.find((x) => x.id === id);
+        return gravar({ ...(antes.turmaId !== turmaId ? { [`aulas/${antes.turmaId}/${id}`]: null } : {}), [`aulas/${turmaId}/${id}`]: a });
+      },
+      excluirAula: (id) => gravar({ [`aulas/${atual.current.e.aulas.find((x) => x.id === id).turmaId}/${id}`]: null }),
+    };
+  }, [gravar]);
+
+  // Estas devolvem o texto do erro, ou null se deu certo. As telas mostram embaixo do campo.
+  const conta = useMemo(() => {
+    const tentar = async (fn) => { try { await fn(); return null; } catch (x) { console.error(x); return explicarErro(x); } };
+    return {
+      entrar: (email, senha) => tentar(() => signInWithEmailAndPassword(auth, email, senha)),
+      criar: (nome, email, senha) => tentar(async () => {
+        const { user } = await createUserWithEmailAndPassword(auth, email, senha);
+        await updateProfile(user, { displayName: nome });
+      }),
+      recuperar: async (email) => {
+        const erro = await tentar(() => sendPasswordResetEmail(auth, email));
+        return erro;
+      },
+      sair: () => signOut(auth),
+      lerConvite: async (codigo) => (await get(ref(db, `convites/${codigo}`))).val(),
+      entrarNaTurma: (codigo, convite, nome) => tentar(() => {
+        const u = auth.currentUser;
+        return update(ref(db), {
+          [`alunos/${convite.turmaId}/${u.uid}`]: { nome, email: u.email, codigo },
+          [`usuarios/${u.uid}`]: { turmaId: convite.turmaId, professorId: convite.professorId },
+        });
+      }),
+    };
+  }, []);
+
+  const fase = usuario === undefined || (uid && abriu !== uid) ? 'carregando' : !uid ? 'fora' : papel;
+  const valor = useMemo(() => ({ demo: false, fase, usuario, e, acoes, conta, aviso, avisar, conectado, falha }), [fase, usuario, e, acoes, conta, aviso, avisar, conectado, falha]);
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+}

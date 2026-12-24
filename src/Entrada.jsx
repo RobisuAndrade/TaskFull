@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useDados } from './lib/dados.jsx';
+import { useDados } from './lib/contexto.jsx';
 import { DIAS_SEMANA, horaCurta } from './lib/datas.js';
 import { Campo } from './ui/Pecas.jsx';
 

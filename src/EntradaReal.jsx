@@ -1,0 +1,156 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useDados } from './lib/contexto.jsx';
+import { DIAS_SEMANA, horaCurta } from './lib/datas.js';
+import { Campo, Carregando, useEnvio } from './ui/Pecas.jsx';
+
+const Moldura = ({ espaco = 'TaskFull', faixa, children }) => (
+  <div className="porta"><div className="faixa"><span className="logo">{espaco}</span>{faixa}</div><div className="dentro">{children}</div></div>
+);
+
+const ehEmail = (t) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
+const conferir = (f, novo) => {
+  const x = {};
+  if (novo && !f.nome.trim()) x.nome = 'Escreva seu nome.';
+  if (!ehEmail(f.email.trim())) x.email = 'Confira o e-mail. Ele precisa ter @ e o final, como .com';
+  if (novo ? f.senha.length < 8 : !f.senha) x.senha = novo ? 'Use pelo menos 8 letras ou números.' : 'Escreva sua senha.';
+  return x;
+};
+
+// Quem cria a conta pelo convite já entra na turma, sem um segundo botão.
+let entrando = null; // { codigo, nome }
+
+function FormConta({ novo, botao, codigo }) {
+  const { conta, avisar } = useDados();
+  const [f, setF] = useState({ nome: '', email: '', senha: '' });
+  const [erros, setErros] = useState({});
+  const [enviando, enviar] = useEnvio();
+  const muda = (k) => (ev) => { setF({ ...f, [k]: ev.target.value }); setErros({}); };
+  const mandar = (ev) => {
+    ev.preventDefault();
+    const x = conferir(f, novo);
+    setErros(x);
+    if (Object.keys(x).length) return;
+    enviar(async () => {
+      const email = f.email.trim();
+      entrando = novo && codigo ? { codigo, nome: f.nome.trim() } : null;
+      const erro = novo ? await conta.criar(f.nome.trim(), email, f.senha) : await conta.entrar(email, f.senha);
+      if (erro) entrando = null;
+      if (erro) setErros({ geral: erro });
+    });
+  };
+  const esqueci = () => {
+    const email = f.email.trim();
+    if (!ehEmail(email)) return setErros({ email: 'Escreva seu e-mail aqui e toque de novo em “Esqueci a senha”.' });
+    enviar(async () => {
+      const erro = await conta.recuperar(email);
+      if (erro) setErros({ geral: erro });
+      else avisar('Se este e-mail tiver conta, chega uma mensagem para trocar a senha. Olhe também no spam.');
+    });
+  };
+  return (
+    <form className="form" noValidate onSubmit={mandar}>
+      {novo && <Campo rotulo="Seu nome" autoComplete="name" maxLength={40} value={f.nome} erro={erros.nome} onChange={muda('nome')} />}
+      <Campo rotulo="E-mail" type="email" autoComplete="email" maxLength={120} value={f.email} erro={erros.email} onChange={muda('email')} />
+      <Campo rotulo={novo ? 'Crie uma senha' : 'Senha'} type="password" autoComplete={novo ? 'new-password' : 'current-password'} value={f.senha} erro={erros.senha} dica={novo ? 'Pelo menos 8 letras ou números.' : undefined} onChange={muda('senha')} />
+      {erros.geral && <p className="erro" role="alert">{erros.geral}</p>}
+      <button className="btn forte cheio" disabled={enviando}>{enviando ? 'Aguarde' : botao}</button>
+      {!novo && <button type="button" className="link" style={{ justifySelf: 'center' }} disabled={enviando} onClick={esqueci}>Esqueci a senha</button>}
+    </form>
+  );
+}
+
+export function Porta() {
+  const [novo, setNovo] = useState(false);
+  return (
+    <Moldura faixa={<h1>Aulas, atividades e correções no mesmo lugar</h1>}>
+      <h2 style={{ marginBottom: 18 }}>{novo ? 'Criar conta de professor' : 'Entrar'}</h2>
+      <FormConta key={String(novo)} novo={novo} botao={novo ? 'Criar conta' : 'Entrar'} />
+      <p style={{ marginTop: 18, textAlign: 'center' }}>
+        <button type="button" className="link" onClick={() => setNovo(!novo)}>{novo ? 'Já tenho conta' : 'Sou professor e quero criar conta'}</button>
+      </p>
+      {!novo && <p className="suave menor" style={{ textAlign: 'center' }}>É aluno? Crie a conta pelo link que o professor mandou.</p>}
+    </Moldura>
+  );
+}
+
+// Conta criada, mas sem turma (aluno) e sem liberação (professor).
+export function SemTurma() {
+  const { usuario, conta } = useDados();
+  return (
+    <Moldura faixa={<h1>Sua conta está pronta</h1>}>
+      <div className="form">
+        <div><h2>Se você é aluno</h2><p>Abra o link da turma que o professor mandou.</p></div>
+        <div><h2>Se você é professor</h2><p style={{ marginBottom: 10 }}>Falta liberar a sua conta. Mande este código para quem cuida do site. Quando liberarem, esta página muda sozinha.</p><code className="codigo">{usuario?.uid}</code></div>
+        <button type="button" className="btn" onClick={conta.sair}>Sair</button>
+      </div>
+    </Moldura>
+  );
+}
+
+export function ConviteReal() {
+  const { fase, usuario, conta, avisar } = useDados();
+  const { codigo: digitado } = useParams();
+  const codigo = digitado.toUpperCase();
+  const navegar = useNavigate();
+  const [convite, setConvite] = useState(undefined);
+  const [erroLer, setErroLer] = useState(false);
+  const [jaTem, setJaTem] = useState(false);
+  const [nome, setNome] = useState('');
+  const [erro, setErro] = useState('');
+  const [enviando, enviar] = useEnvio();
+
+  useEffect(() => {
+    let vale = true;
+    const certo = /^[A-Z2-9]{3}-[A-Z2-9]{3}$/.test(codigo);
+    (certo ? conta.lerConvite(codigo) : Promise.resolve(null)).then((c) => vale && setConvite(c), () => vale && setErroLer(true));
+    return () => { vale = false; };
+  }, [codigo, conta]);
+
+  const juntar = async (n) => {
+    const x = await conta.entrarNaTurma(codigo, convite, n);
+    if (x) return x;
+    avisar(`Pronto, você está na turma ${convite.nome}.`);
+    navegar('/aluno');
+    return null;
+  };
+  useEffect(() => {
+    if (fase !== 'semTurma' || !convite || entrando?.codigo !== codigo) return;
+    const { nome: n } = entrando;
+    entrando = null;
+    setNome(n);
+    enviar(async () => setErro((await juntar(n)) ?? ''));
+  }, [fase, convite, codigo]);
+
+  if (erroLer) return <Moldura faixa={<h1>Não consegui abrir o convite</h1>}><p>Confira a internet e recarregue a página.</p></Moldura>;
+  if (convite === undefined) return <Carregando />;
+  if (!convite) return <Moldura faixa={<h1>Este convite não vale mais</h1>}><p>Peça um link novo para quem dá a aula.</p><Link className="link" to="/">Já tenho conta</Link></Moldura>;
+
+  const faixa = <><p>Você foi convidado para</p><h1>{convite.nome}</h1><p>com {convite.comoChamam}<br />{DIAS_SEMANA[convite.dia]}, {horaCurta(convite.horario)}</p></>;
+
+  if (fase === 'professor' || fase === 'aluno') {
+    return (
+      <Moldura espaco={convite.espaco} faixa={faixa}>
+        <p>{fase === 'professor' ? 'Você está na conta de professor. Para testar como aluno, abra este link em uma janela anônima.' : 'Esta conta já está em uma turma.'}</p>
+        <Link className="btn cheio" style={{ marginTop: 16 }} to={`/${fase}`}>Ir para o início</Link>
+      </Moldura>
+    );
+  }
+  if (fase === 'semTurma') {
+    return (
+      <Moldura espaco={convite.espaco} faixa={faixa}>
+        <form className="form" noValidate onSubmit={(ev) => { ev.preventDefault(); const n = (nome || usuario.displayName || '').trim(); if (!n) return setErro('Escreva seu nome.'); enviar(async () => setErro((await juntar(n)) ?? '')); }}>
+          <Campo rotulo="Seu nome" autoComplete="name" maxLength={40} value={nome} placeholder={usuario.displayName ?? ''} erro={erro} onChange={(ev) => { setNome(ev.target.value); setErro(''); }} />
+          <button className="btn forte cheio" disabled={enviando}>Entrar na turma</button>
+          <p className="suave menor">Você está usando {usuario.email}. <button type="button" className="link" onClick={conta.sair}>Trocar de conta</button></p>
+        </form>
+      </Moldura>
+    );
+  }
+  return (
+    <Moldura espaco={convite.espaco} faixa={faixa}>
+      {jaTem ? <FormConta key="entrar" botao="Entrar" /> : <FormConta key="criar" novo codigo={codigo} botao="Entrar na turma" />}
+      <p style={{ marginTop: 14, textAlign: 'center' }}><button type="button" className="link" onClick={() => setJaTem(!jaTem)}>{jaTem ? 'Ainda não tenho conta' : 'Já tenho conta'}</button></p>
+    </Moldura>
+  );
+}

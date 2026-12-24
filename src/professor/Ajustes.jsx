@@ -1,28 +1,28 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
-import { useDados } from '../lib/dados.jsx';
+import { useDados } from '../lib/contexto.jsx';
 import { CORES } from '../App.jsx';
-import { Campo, Topo } from '../ui/Pecas.jsx';
+import { Campo, Topo, useEnvio } from '../ui/Pecas.jsx';
 import { CartaoGoogle } from './Agenda.jsx';
 
 const NOMES = { azul: 'Azul', verde: 'Verde', vinho: 'Vinho', roxo: 'Roxo', petroleo: 'Azul-petróleo' };
 const IDIOMAS = [['es-ES', 'Espanhol'], ['en-US', 'Inglês'], ['fr-FR', 'Francês'], ['it-IT', 'Italiano'], ['de-DE', 'Alemão'], ['pt-BR', 'Português']];
 
 export function Ajustes() {
-  const { e, acoes, avisar } = useDados();
+  const { e, acoes, avisar, demo, conta } = useDados();
+  const [enviando, enviar] = useEnvio();
   const [f, setF] = useState(e.ajustes);
   const muda = (k) => (ev) => setF({ ...f, [k]: ev.target.value });
   const salvar = (ev) => {
     ev.preventDefault();
     const dados = { ...f, nome: f.nome.trim(), comoChamam: f.comoChamam.trim(), espaco: f.espaco.trim() };
     if (!dados.nome || !dados.comoChamam || !dados.espaco) return avisar('Preencha os três nomes.');
-    acoes.salvarAjustes(dados);
-    avisar('Ajustes salvos.');
+    enviar(async () => { if (await acoes.salvarAjustes(dados) !== false) avisar('Ajustes salvos.'); });
   };
   return (
     <>
-      <Topo titulo="Ajustes"><Link className="btn" to="/">Sair</Link></Topo>
+      <Topo titulo="Ajustes">{demo ? <Link className="btn" to="/">Sair</Link> : <button type="button" className="btn" onClick={conta.sair}>Sair</button>}</Topo>
       <div className="colunas lado">
         <form className="form estreito" onSubmit={salvar}>
           <Campo rotulo="Seu nome" required maxLength={40} value={f.nome} onChange={muda('nome')} />
@@ -33,7 +33,7 @@ export function Ajustes() {
             <legend>Cor</legend>
             <div className="cores">{Object.entries(CORES).map(([k, c]) => <label key={k} className="cor" style={{ '--c': c }} title={NOMES[k]}><input type="radio" name="cor" aria-label={NOMES[k]} checked={f.cor === k} onChange={() => setF({ ...f, cor: k })} /><Check size={22} aria-hidden="true" /></label>)}</div>
           </fieldset>
-          <button className="btn forte" style={{ justifySelf: 'start' }}>Salvar ajustes</button>
+          <button className="btn forte" disabled={enviando} style={{ justifySelf: 'start' }}>Salvar ajustes</button>
         </form>
         <div><CartaoGoogle /></div>
       </div>

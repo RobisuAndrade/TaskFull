@@ -1,25 +1,29 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Link2 } from 'lucide-react';
-import { useDados } from '../lib/dados.jsx';
+import { useDados } from '../lib/contexto.jsx';
 import { alunosDa, correcaoDe, entregaDe, media, porTema, publicadasDa } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { DIAS_SEMANA, horaCurta, prazo } from '../lib/datas.js';
-import { Avatar, Campo, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe } from '../ui/Pecas.jsx';
+import { Avatar, Campo, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useEnvio } from '../ui/Pecas.jsx';
 import { CartaoTurma } from './Inicio.jsx';
 
 export function Turmas() {
   const { e, acoes, avisar } = useDados();
   const navegar = useNavigate();
+  const [enviando, enviar] = useEnvio();
   const [aberta, setAberta] = useState(false);
   const [f, setF] = useState({ nome: '', dia: '1', horario: '19:00' });
   const muda = (k) => (ev) => setF({ ...f, [k]: ev.target.value });
   const criar = (ev) => {
     ev.preventDefault();
     if (!f.nome.trim()) return;
-    const id = acoes.criarTurma({ nome: f.nome.trim(), dia: Number(f.dia), horario: f.horario });
-    avisar('Turma criada. Agora copie o link e mande para os alunos.');
-    navegar(`/professor/turmas/${id}/alunos`);
+    enviar(async () => {
+      const id = await acoes.criarTurma({ nome: f.nome.trim(), dia: Number(f.dia), horario: f.horario });
+      if (!id) return;
+      avisar('Turma criada. Agora copie o link e mande para os alunos.');
+      navegar(`/professor/turmas/${id}/alunos`);
+    });
   };
   return (
     <>
@@ -31,7 +35,7 @@ export function Turmas() {
             <Campo rotulo="Dia da aula" filho="select" value={f.dia} onChange={muda('dia')}>{DIAS_SEMANA.map((d, i) => <option key={d} value={i}>{d}</option>)}</Campo>
             <Campo rotulo="Horário" type="time" required value={f.horario} onChange={muda('horario')} />
           </div>
-          <div className="fichas"><button className="btn forte">Criar turma</button><button type="button" className="btn" onClick={() => setAberta(false)}>Cancelar</button></div>
+          <div className="fichas"><button className="btn forte" disabled={enviando}>Criar turma</button><button type="button" className="btn" onClick={() => setAberta(false)}>Cancelar</button></div>
         </form>
       )}
       {e.turmas.length ? <div className="grade">{e.turmas.map((t) => <CartaoTurma key={t.id} turma={t} />)}</div> : <Vazio titulo="Nenhuma turma ainda">Crie a primeira para poder publicar atividades.</Vazio>}

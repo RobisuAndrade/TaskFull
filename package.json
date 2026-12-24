@@ -8,13 +8,18 @@
     "build": "vite build",
     "preview": "vite preview",
     "previa": "vite build --mode previa && node scripts/previa.mjs",
-    "test": "node --test testes/*.test.js"
+    "test": "node --test testes/*.test.js",
+    "dev:emulador": "vite --mode emulador",
+    "build:emulador": "vite build --mode emulador --outDir dist-emulador",
+    "emuladores": "npx -y firebase-tools@15 emulators:start --only auth,database --project demo-taskfull",
+    "test:banco": "npx -y firebase-tools@15 emulators:exec --only auth,database --project demo-taskfull \"node --test testes/banco/*.test.js\""
   },
   "engines": {
     "node": ">=22.12"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
+    "firebase": "^13.5.1",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

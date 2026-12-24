@@ -258,3 +258,9 @@ tbody th { font-weight: 600; }
 @keyframes riscar { from { stroke-dashoffset: 24; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .caneta-ativa { user-select: none; -webkit-user-select: none; }
+.carregando { min-height: 100dvh; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.carregando i { width: 12px; height: 12px; border-radius: 50%; background: var(--marca); animation: pulsar 1s infinite alternate; }
+.carregando i:nth-of-type(2) { animation-delay: .2s; }
+.carregando i:nth-of-type(3) { animation-delay: .4s; }
+@keyframes pulsar { from { opacity: .25; } }
+.codigo { display: block; padding: 12px 14px; border-radius: var(--raio); background: var(--fundo-2); font-size: .9375rem; overflow-wrap: anywhere; user-select: all; }

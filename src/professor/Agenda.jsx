@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useDados } from '../lib/dados.jsx';
+import { useDados } from '../lib/contexto.jsx';
 import { deCampos, diaLongo, diaMes, hora, inicioDaSemana, inicioDoDia, mesmoDia, nomeDia, paraCampoData, somaDias } from '../lib/datas.js';
 import { linkMeet } from '../lib/links.js';
-import { BotaoChamada, Campo, LinkAgenda, Selo, Topo, Vazio } from '../ui/Pecas.jsx';
+import { BotaoChamada, Campo, LinkAgenda, Selo, Topo, Vazio, useEnvio } from '../ui/Pecas.jsx';
 
 export function Semana({ inicio, aulas, entregas, turmas, escolhida, aoEscolher, linkEntrega }) {
   const agora = Date.now();
@@ -44,6 +44,7 @@ export function NavegarSemana({ inicio, aoMudar }) {
 
 function FormAula({ aula, aoFechar, aoSalvar }) {
   const { e, acoes, avisar } = useDados();
+  const [enviando, enviar] = useEnvio();
   const t0 = e.turmas[0];
   const [f, setF] = useState(() => aula
     ? { turmaId: aula.turmaId, data: paraCampoData(aula.inicio), horario: hora(aula.inicio), minutos: String(aula.minutos), assunto: aula.assunto, meet: aula.meet === 'exemplo' ? '' : aula.meet, repetir: false }
@@ -62,10 +63,12 @@ function FormAula({ aula, aoFechar, aoSalvar }) {
     if (Object.keys(x).length) return;
     const inicio = deCampos(f.data, f.horario);
     const dados = { turmaId: f.turmaId, inicio, minutos: Number(f.minutos), assunto: f.assunto.trim(), meet: meet ?? (aula?.meet === 'exemplo' ? 'exemplo' : '') };
-    if (aula) acoes.mudarAula(aula.id, dados);
-    else acoes.salvarAulas(Array.from({ length: f.repetir ? 8 : 1 }, (_, i) => ({ ...dados, inicio: somaDias(inicio, i * 7) })));
-    avisar(aula ? 'Aula atualizada.' : f.repetir ? '8 aulas marcadas, uma por semana.' : 'Aula marcada.');
-    aoSalvar(inicio);
+    enviar(async () => {
+      const ok = await (aula ? acoes.mudarAula(aula.id, dados) : acoes.salvarAulas(Array.from({ length: f.repetir ? 8 : 1 }, (_, i) => ({ ...dados, inicio: somaDias(inicio, i * 7) }))));
+      if (ok === false) return;
+      avisar(aula ? 'Aula atualizada.' : f.repetir ? '8 aulas marcadas, uma por semana.' : 'Aula marcada.');
+      aoSalvar(inicio);
+    });
   };
   return (
     <form className="form" noValidate onSubmit={salvar}>
@@ -77,7 +80,7 @@ function FormAula({ aula, aoFechar, aoSalvar }) {
       <Campo rotulo="Assunto (opcional)" maxLength={80} value={f.assunto} onChange={muda('assunto')} />
       <Campo rotulo="Link do Meet (opcional)" inputMode="url" value={f.meet} erro={erros.meet} dica="Cole o link da chamada. Depois de conectar a conta Google, ele será criado sozinho." onChange={muda('meet')} />
       {!aula && <label className="marcar"><input type="checkbox" checked={f.repetir} onChange={(ev) => poe({ repetir: ev.target.checked })} />Repetir toda semana, por 8 semanas</label>}
-      <div className="fichas"><button className="btn forte">{aula ? 'Salvar' : 'Marcar aula'}</button><button type="button" className="btn" onClick={aoFechar}>Cancelar</button></div>
+      <div className="fichas"><button className="btn forte" disabled={enviando}>{aula ? 'Salvar' : 'Marcar aula'}</button><button type="button" className="btn" onClick={aoFechar}>Cancelar</button></div>
     </form>
   );
 }
@@ -126,7 +129,7 @@ export function Agenda() {
                 <LinkAgenda aula={aula} turma={turma} className="btn cheio" />
                 <div className="duplo" style={{ gap: 8, gridTemplateColumns: '1fr 1fr' }}>
                   <button type="button" className="btn claro" onClick={() => setModo('editar')}>Editar</button>
-                  <button type="button" className="btn perigo" onClick={() => { acoes.excluirAula(aula.id); setEscolhida(null); avisar('Aula desmarcada.'); }}>Desmarcar</button>
+                  <button type="button" className="btn perigo" onClick={async () => { setEscolhida(null); if (await acoes.excluirAula(aula.id) !== false) avisar('Aula desmarcada.'); }}>Desmarcar</button>
                 </div>
               </div>
             </section>
