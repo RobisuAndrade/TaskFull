@@ -36,7 +36,7 @@ function Lista({ titulo, vazio, pubs, aluno }) {
             <li key={p.id}>
               <IconePub pub={p} />
               <div className="meio">
-                <Link to={`/professor/publicar/${p.id}`}>{p.titulo || 'Sem título'}</Link>
+                <Link to={p.tipo === 'material' ? `/professor/materiais/ver/${p.id}` : `/professor/publicar/${p.id}`}>{p.titulo || 'Sem título'}</Link>
                 {p.texto && <p className="descricao">{p.texto}</p>}
                 {detalhe(p) && <p className="suave menor">{detalhe(p)}</p>}
               </div>

@@ -35,6 +35,13 @@ export function nomeCurto(nome) {
 
 export const tamanhoArquivo = (n) => (n >= MB ? `${(n / MB).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
+export const siglaDe = (nome) => (final(nome) ?? '').toUpperCase().slice(0, 4);
+
+// O que o site mostra por dentro, e como. Os formatos antigos (doc, xls, ppt), odt e rtf só abrem baixando.
+const LEITORES = { docx: 'documento', xlsx: 'planilha', pptx: 'apresentacao', pdf: 'pdf', jpg: 'imagem', jpeg: 'imagem', png: 'imagem', mp3: 'audio', txt: 'texto' };
+export const leitorDe = (nome) => LEITORES[final(nome)] ?? null;
+export const formatoNovo = (nome) => ({ doc: '.docx', odt: '.docx', rtf: '.docx', xls: '.xlsx', ppt: '.pptx' }[final(nome)] ?? null);
+
 // Devolve o motivo da recusa, ou null se o arquivo serve.
 export function recusaArquivo({ name, size }) {
   if (!TIPOS[final(name)]) return `“${name}” não é de um tipo aceito. Use Word, PDF, PowerPoint, Excel, imagem ou MP3.`;

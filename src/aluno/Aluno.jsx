@@ -5,7 +5,7 @@ import { useDados } from '../lib/contexto.jsx';
 import { correcaoDe, entregaDe, media, porTema, proximasAulas, publicadasDa, situacao, turmasDoAluno, vaiTer } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { diaLongo, hora, prazo, quando } from '../lib/datas.js';
-import { BotaoChamada, CartaoAula, ConteudoPub, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
+import { BotaoChamada, CartaoAula, CartaoMaterial, ConteudoPub, IconePub, NaoAchei, Selo, Topo, Vazio, useTelefone } from '../ui/Pecas.jsx';
 import { BoasVindas } from '../ui/BoasVindas.jsx';
 import { AvisoMudou, AvisoSemAula, motivoSemAula } from './AvisoSemAula.jsx';
 import { TrocarFoto } from '../ui/Foto.jsx';
@@ -107,13 +107,13 @@ export function MateriaisAluno() {
   const { aluno, pubs } = useAluno();
   const materiais = pubs.filter((p) => p.tipo === 'material');
   return (
-    <div className="estreito">
+    <div>
       <Topo titulo="Materiais" />
       {!materiais.length && <Vazio titulo="Nenhum material ainda">Quando houver algo para estudar, aparece aqui.</Vazio>}
       {porTema(materiais).map(([tema, itens]) => (
         <section className="bloco" key={tema}>
           <h2>{tema}</h2>
-          <ul className="lista">{itens.map((p) => <li key={p.id}><IconePub pub={p} /><div className="meio"><Link to={`/aluno/materiais/${p.id}`}>{p.titulo}</Link><p className="suave menor">{formatoDe(p)}{p.vistoPor.includes(aluno.id) && ' · visto'}</p></div></li>)}</ul>
+          <ul className="cartoes-material">{itens.map((p) => <CartaoMaterial key={p.id} pub={p} para={`/aluno/materiais/${p.id}`} detalhe={p.vistoPor.includes(aluno.id) && 'visto'} />)}</ul>
         </section>
       ))}
     </div>
@@ -128,7 +128,7 @@ export function MaterialAluno() {
   const novo = pub && !pub.vistoPor.includes(aluno.id);
   useEffect(() => { if (novo) acoes.marcarVisto(id, aluno.id); }, [novo, id, aluno.id, acoes]);
   if (!pub) return <NaoAchei para="/aluno" />;
-  return <div className="estreito"><Topo titulo={pub.titulo} sub={pub.tema} voltar="/aluno/materiais" /><ConteudoPub pub={pub} /></div>;
+  return <div className="leitura"><Topo titulo={pub.titulo} sub={pub.tema} voltar="/aluno/materiais" /><ConteudoPub key={pub.id} pub={pub} folha /></div>;
 }
 
 export function AgendaAluno() {

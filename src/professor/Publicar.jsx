@@ -147,7 +147,7 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
               <b>Excluir “{base.titulo}”?</b>
               <p className="suave">{base.tipo === 'atividade' ? 'As respostas e correções dos alunos também são apagadas.' : guardado ? 'Ele também sai de “Meus materiais”, na lousa.' : 'Os alunos deixam de ver este material.'} Não dá para desfazer.</p>
               <div className="fichas" style={{ marginTop: 12 }}>
-                <button type="button" className="btn perigo" disabled={enviando} onClick={() => enviar(async () => { esquecer(); voltar(casa(base.turmaId)); if (await acoes.excluirPublicacao(base.id) !== false) avisar(guardado ? 'Material excluído.' : 'Publicação excluída.'); })}>Excluir de vez</button>
+                <button type="button" className="btn perigo" disabled={enviando} onClick={() => enviar(async () => { esquecer(); voltar(casa(base.turmaId), '/professor/materiais/ver/'); if (await acoes.excluirPublicacao(base.id) !== false) avisar(guardado ? 'Material excluído.' : 'Publicação excluída.'); })}>Excluir de vez</button>
                 <button type="button" className="btn" onClick={() => setConfirmar(false)}>Manter</button>
               </div>
             </div>
