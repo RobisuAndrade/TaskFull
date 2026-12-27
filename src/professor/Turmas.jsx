@@ -138,7 +138,7 @@ function Alunos({ turma }) {
     <ul className="lista">
       {alunos.map((a) => {
         const feitas = atividades.filter((p) => entregaDe(e, p.id, a.id)).length;
-        return <li key={a.id}><Avatar nome={a.nome} /><div className="meio"><b>{a.nome}</b><span className="suave menor">{a.email}</span></div><Selo cor={feitas === atividades.length ? 'verde' : 'sol'}>{feitas} de {atividades.length} atividades</Selo></li>;
+        return <li key={a.id}><Avatar nome={a.nome} foto={a.foto} /><div className="meio"><b>{a.nome}</b><span className="suave menor">{a.email}</span></div><Selo cor={feitas === atividades.length ? 'verde' : 'sol'}>{feitas} de {atividades.length} atividades</Selo></li>;
       })}
     </ul>
   );

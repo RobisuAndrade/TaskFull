@@ -2,9 +2,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { criarExemplo, VERSAO } from './exemplo.js';
 import { alunosDa, semExcluidas } from './consultas.js';
+import { tipoArquivo } from './arquivos.js';
+import { baixar, emBase64 } from './imagem.js';
 import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
 
 const CHAVE = 'taskfull-demo';
+
+// Os arquivos da demonstração não cabem no armazenamento do navegador: valem até recarregar a página.
+const arquivos = new Map();
 
 const novoId = () => crypto.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36);
 
@@ -38,8 +43,12 @@ export function ProvedorDemo({ children }) {
     const mudar = (fn) => setEstado((antes) => { const e = structuredClone(antes); fn(e); return e; });
     return {
       recomecar: () => setEstado(criarExemplo()),
-      salvarAjustes: (dados) => mudar((e) => { Object.assign(e.ajustes, dados); }),
+      salvarAjustes: ({ foto: _, ...dados }) => mudar((e) => { Object.assign(e.ajustes, dados); }),
       entrarComoAluno: (id) => mudar((e) => { e.alunoAtual = id; }),
+      // Na demonstração, quem está na tela é o professor ou o aluno, conforme o endereço.
+      salvarFoto: (foto) => mudar((e) => { (/\/aluno(\/|$)/.test(window.location.href) ? e.alunos.find((a) => a.id === e.alunoAtual) : e.ajustes).foto = foto; }),
+      enviarArquivo: async (arquivo) => { const id = novoId(); arquivos.set(id, await emBase64(arquivo)); return id; },
+      baixarAnexo: async ({ id, nome }) => (arquivos.has(id) ? baixar(arquivos.get(id), nome, tipoArquivo(nome)) : avisar('Na demonstração, este arquivo é só um exemplo.')),
       criarTurma: (dados) => { const id = novoId(); mudar((e) => { e.turmas.push({ id, codigo: novoCodigo(), ...dados }); }); return id; },
       renomearTurma: (id, nome) => mudar((e) => { e.turmas.find((t) => t.id === id).nome = nome; }),
       excluirTurma: (id) => mudar((e) => { e.turmas.find((t) => t.id === id).excluidaEm = Date.now(); }),
@@ -92,7 +101,7 @@ export function ProvedorDemo({ children }) {
       convidarParaAula: () => true,
       excluirAula: (id) => mudar((e) => { e.aulas = e.aulas.filter((a) => a.id !== id); }),
     };
-  }, []);
+  }, [avisar]);
 
   const valor = useMemo(() => ({ demo: true, fase: 'demo', e: semExcluidas(estado), acoes, aviso, avisar }), [estado, acoes, aviso, avisar]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

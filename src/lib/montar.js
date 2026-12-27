@@ -13,14 +13,16 @@ export function caminhos(raw, uid) {
   if (raw[`admins/${uid}`] === true) return [c[0], ...PARTES_ADMIN];
   if (raw[`liberados/${uid}`] === true) {
     c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`);
+    c.push(`fotos/${uid}`);
     for (const [t] of lista(raw[`professorTurmas/${uid}`])) {
       c.push(`turmas/${t}`);
       if (raw[`turmas/${t}`]?.excluidaEm) continue;
       for (const no of ['alunos', 'publicacoes', 'vistos', 'entregas', 'correcoes', 'correcoesAbertas', 'aulas', 'lembretes', 'convitesAula']) c.push(`${no}/${t}`);
+      for (const [a] of lista(raw[`alunos/${t}`])) if (!c.includes(`fotos/${a}`)) c.push(`fotos/${a}`);
     }
   } else if (raw[`liberados/${uid}`] !== undefined && raw[`usuarios/${uid}`]) {
     const { turmaId: t, professorId } = raw[`usuarios/${uid}`];
-    c.push(`perfis/${professorId}`, `turmas/${t}`, `publicacoes/${t}`, `aulas/${t}`);
+    c.push(`perfis/${professorId}`, `turmas/${t}`, `publicacoes/${t}`, `aulas/${t}`, `fotos/${uid}`, `fotos/${professorId}`);
     for (const no of ['alunos', 'vistos', 'entregas', 'correcoes', 'lembretes']) c.push(`${no}/${t}/${uid}`);
   } else if (c.every((x) => raw[x] !== undefined)) c.push(`pedidos/${uid}`);
   return c;
@@ -35,7 +37,7 @@ const arrumarCorrecao = (c) => ({
   comentario: c.comentario ?? '', nota: c.nota ?? null, devolvidaEm: c.devolvidaEm ?? null, vista: c.vista ?? false,
 });
 export const arrumarPub = (id, turmaId, p, status, vistoPor = []) => ({
-  id, turmaId, status, vistoPor, texto: '', tema: '', link: '', prazo: null, anexos: [], ...p, respostas: Object.values(p.respostas ?? {}),
+  id, turmaId, status, vistoPor, texto: '', tema: '', link: '', prazo: null, ...p, anexos: Object.values(p.anexos ?? {}), respostas: Object.values(p.respostas ?? {}),
 });
 
 export function montarEstado(raw, uid, email = '') {
@@ -46,7 +48,8 @@ export function montarEstado(raw, uid, email = '') {
   // O professor ouve a turma inteira; o aluno, só a parte dele.
   const porAluno = (no, t) => (prof ? lista(raw[`${no}/${t}`]) : raw[`${no}/${t}/${uid}`] ? [[uid, raw[`${no}/${t}/${uid}`]]] : []);
   const e = structuredClone(VAZIO);
-  e.ajustes = { ...AJUSTES_PADRAO, ...raw[`perfis/${prof ? uid : raw[`usuarios/${uid}`].professorId}`], email: prof ? email : '' };
+  const donoId = prof ? uid : raw[`usuarios/${uid}`].professorId;
+  e.ajustes = { ...AJUSTES_PADRAO, ...raw[`perfis/${donoId}`], foto: raw[`fotos/${donoId}`] ?? null, email: prof ? email : '' };
   e.alunoAtual = prof ? null : uid;
 
   for (const t of turmasIds) {
@@ -54,7 +57,7 @@ export function montarEstado(raw, uid, email = '') {
     if (!turma) continue;
     e.turmas.push({ id: t, ...turma });
     const vistos = porAluno('vistos', t);
-    for (const [id, a] of porAluno('alunos', t)) e.alunos.push({ id, turmaId: t, nome: a.nome, email: a.email });
+    for (const [id, a] of porAluno('alunos', t)) e.alunos.push({ id, turmaId: t, nome: a.nome, email: a.email, foto: raw[`fotos/${id}`] ?? null });
     for (const [id, p] of lista(raw[`publicacoes/${t}`])) e.publicacoes.push(arrumarPub(id, t, p, 'publicada', vistos.filter(([, v]) => v[id]).map(([a]) => a)));
     for (const [id, a] of lista(raw[`aulas/${t}`])) e.aulas.push({ id, turmaId: t, assunto: '', meet: '', ...a });
     for (const [alunoId, ps] of porAluno('lembretes', t)) for (const [pubId, em] of lista(ps)) e.lembretes.push({ pubId, alunoId, em });

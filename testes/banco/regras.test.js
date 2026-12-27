@@ -158,6 +158,48 @@ test('visto, lembrete e aula', async () => {
   await nega(prof.por('publicacoes/t1/x', pub({ link: 'javascript:alert(1)' })));
 });
 
+const jpg = (n = 100) => `data:image/jpeg;base64,${'A'.repeat(n)}`;
+test('foto: cada um troca a sua; o professor vê a dos seus alunos e os alunos veem a do professor', async () => {
+  await prof.por('fotos/prof', jpg());
+  await ana.por('fotos/ana', jpg());
+  await nega(ana.por('fotos/bia', jpg()));
+  await nega(prof.por('fotos/ana', jpg()));
+  await nega(como('solto').por('fotos/solto', jpg())); // conta sem turma nem liberação
+  await nega(ana.por('fotos/ana', 'data:image/svg+xml;base64,AAAA'));
+  await nega(ana.por('fotos/ana', 'https://x.com/a.jpg'));
+  await nega(ana.por('fotos/ana', jpg(80_000)));
+  assert.ok(await prof.ler('fotos/ana'));
+  assert.ok(await ana.ler('fotos/prof'));
+  for (const x of [bia, outro, fora, chefe]) await nega(x.ler('fotos/ana'));
+  await nega(fora.ler('fotos/prof'));
+  await nega(prof.ler('fotos'));
+  await ana.por('fotos/ana', null);
+});
+
+test('arquivo: só o professor guarda; só ele e os alunos dele baixam', async () => {
+  const leo = como('leoOutro');
+  await outro.mudar({ 'turmas/t5': { ...turma, professorId: 'outro', codigo: 'EEE-666' }, 'professorTurmas/outro/t5': true, 'convites/EEE-666': { ...convite, turmaId: 't5', professorId: 'outro' } });
+  await leo.mudar({ 'alunos/t5/leoOutro': { nome: 'Leo', email: 'leoOutro@x.com', codigo: 'EEE-666' }, 'usuarios/leoOutro': { turmaId: 't5', professorId: 'outro' } });
+  const grande = 'A'.repeat(6_990_508); // 5 MB em base64
+  await prof.por('arquivos/prof/f1', grande);
+  assert.equal((await ana.ler('arquivos/prof/f1')).length, grande.length);
+  for (const x of [outro, leo, como('solto2'), fora, chefe]) await nega(x.ler('arquivos/prof/f1'));
+  for (const x of [ana, prof]) await nega(x.ler('arquivos/prof'));
+  await nega(prof.por('arquivos/prof/f1', 'BBBB')); // não troca o conteúdo
+  await nega(prof.por('arquivos/prof/f2', 'A'.repeat(7_000_001)));
+  for (const x of [ana, outro]) { await nega(x.por('arquivos/prof/f3', 'AAAA')); await nega(x.por('arquivos/prof/f1', null)); }
+  await nega(ana.por('arquivos/ana/f1', 'AAAA'));
+
+  const com = (x) => pub({ tipo: 'material', prazo: null, anexos: [{ id: 'f1', nome: 'Prova.docx', tamanho: 5, ...x }] });
+  await prof.por('publicacoes/t1/doc', com());
+  await prof.por('rascunhosPub/prof/doc', { ...com(), turmaId: 't1' });
+  assert.equal((await ana.ler('publicacoes/t1/doc')).anexos[0].nome, 'Prova.docx');
+  for (const x of [{ id: 'naoexiste' }, { id: '../x' }, { nome: 'a.exe' }, { nome: 'a.html' }, { tamanho: 6_000_000 }, { dados: 'x' }]) await nega(prof.por('publicacoes/t1/doc2', com(x)));
+  await nega(prof.por('publicacoes/t1/doc2', pub({ anexos: Array(6).fill({ id: 'f1', nome: 'a.pdf', tamanho: 5 }) })));
+  await prof.mudar({ 'publicacoes/t1/doc': null, 'arquivos/prof/f1': null });
+  await prof.por('rascunhosPub/prof/doc', null);
+});
+
 test('excluir atividade apaga as respostas junto', async () => {
   const m = { 'publicacoes/t1/p1': null };
   for (const a of ['ana', 'bia']) for (const no of ['entregas', 'correcoes', 'correcoesAbertas', 'vistos', 'lembretes']) m[`${no}/t1/${a}/p1`] = null;

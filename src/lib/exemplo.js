@@ -1,7 +1,7 @@
 // Dados de exemplo. As datas são calculadas a partir de hoje, então a demonstração não envelhece.
 import { DIA, proximoDiaSemana, somaDias, deCampos, paraCampoData } from './datas.js';
 
-export const VERSAO = 1;
+export const VERSAO = 2;
 
 export function criarExemplo(agora = Date.now()) {
   const aulaA2 = proximoDiaSemana(agora, 2, '19:00', 2);
@@ -23,11 +23,11 @@ export function criarExemplo(agora = Date.now()) {
   const publicacoes = [
     pub('fin', 'a2', 'Tema 3: El pasado', 'atividade', 'Mi fin de semana', 2, {
       texto: 'Cuenta qué hiciste el fin de semana. Usa al menos cinco verbos en pasado.',
-      anexos: ['Verbos en pretérito indefinido.pdf'], respostas: ['texto', 'audio'], prazo: vespera,
+      anexos: [{ id: 'verbos-pdf', nome: 'Verbos en pretérito indefinido.pdf', tamanho: 184000 }], respostas: ['texto', 'audio'], prazo: vespera,
     }),
     pub('verbos', 'a2', 'Tema 3: El pasado', 'material', 'Verbos en pretérito indefinido', 4, {
       texto: 'Usamos el pretérito indefinido para acciones terminadas en el pasado.\n\nHablar: yo hablé, tú hablaste, él habló\nComer: yo comí, tú comiste, él comió\nIr: yo fui, tú fuiste, él fue\nPreparar: yo preparé, tú preparaste, él preparó',
-      anexos: ['Verbos en pretérito indefinido.pdf'], vistoPor: ['ana', 'bruno', 'carla', 'diego', 'fabio'],
+      anexos: [{ id: 'verbos-pdf', nome: 'Verbos en pretérito indefinido.pdf', tamanho: 184000 }], vistoPor: ['ana', 'bruno', 'carla', 'diego', 'fabio'],
     }),
     pub('historia', 'a2', 'Tema 3: El pasado', 'material', 'Cómo contar una historia', 5, {
       formato: 'video', texto: 'Para ordenar una historia: primero, después, luego, al final.\n\nPrimero me levanté tarde. Después desayuné con mi familia. Al final vimos una película.',
@@ -35,7 +35,7 @@ export function criarExemplo(agora = Date.now()) {
     }),
     pub('casa', 'a2', 'Tema 2: La rutina', 'material', 'Vocabulario de la casa', 12, {
       texto: 'La cocina, el baño, el dormitorio, el salón, la ventana, la puerta, la mesa, la silla.',
-      anexos: ['Vocabulario de la casa.pdf'], vistoPor: doA2,
+      anexos: [{ id: 'casa-pdf', nome: 'Vocabulario de la casa.pdf', tamanho: 96000 }], vistoPor: doA2,
     }),
     pub('dia', 'a2', 'Tema 2: La rutina', 'atividade', 'Mi día a día', 13, {
       texto: 'Graba un audio contando tu rutina de la mañana.', respostas: ['texto', 'audio'], prazo: agora - 8 * DIA,

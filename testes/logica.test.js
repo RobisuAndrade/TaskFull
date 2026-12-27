@@ -5,6 +5,7 @@ import { arquivoAgenda, eventoDaAula, lerEvento, linkArquivo, linkGoogleAgenda, 
 import { linkMeet, linkSeguro } from '../src/lib/links.js';
 import { deCampos, inicioDaSemana, paraCampoData, proximoDiaSemana } from '../src/lib/datas.js';
 import { emailDoLogin, montarAdmin, quandoDoId } from '../src/lib/admin.js';
+import { LIMITE_ARQUIVO, nomeCurto, recusaArquivo, rotuloArquivo, semUso, tamanhoArquivo, tipoArquivo } from '../src/lib/arquivos.js';
 import { caminhos, montarEstado, papelDe } from '../src/lib/montar.js';
 import { criarExemplo } from '../src/lib/exemplo.js';
 import { correcaoDe, faltamEntregar, media, paraCorrigir, porTema, proximasAulas, situacao, ultimaAtividade } from '../src/lib/consultas.js';
@@ -191,4 +192,31 @@ test('endereço da agenda recusa dados estranhos e não deixa criar linhas novas
   assert.equal(ler({ meet: 'https://golpe.com' }).meet, '');
   assert.doesNotMatch(arquivoAgenda(ler({ titulo: 'Aula: A2\r\nATTACH:x', detalhes: 'a\r\nATTACH:x' })), /^ATTACH/m);
   assert.equal(responderAgenda('/api/agenda').status, 400);
+});
+
+test('arquivos: aceita documentos, recusa programas, páginas, vazios e grandes demais', () => {
+  for (const name of ['Prova.DOCX', 'a.pdf', 'lista de verbos.xlsx', 'foto.jpeg']) assert.equal(recusaArquivo({ name, size: 10 }), null, name);
+  for (const name of ['a.exe', 'a.html', 'a.svg', 'docx', 'a.docx.js']) assert.match(recusaArquivo({ name, size: 10 }), /tipo aceito/, name);
+  assert.match(recusaArquivo({ name: 'a.pdf', size: 0 }), /vazio/);
+  assert.equal(recusaArquivo({ name: 'a.pdf', size: LIMITE_ARQUIVO }), null);
+  assert.match(recusaArquivo({ name: 'a.pdf', size: LIMITE_ARQUIVO + 1 }), /Google Drive/);
+  assert.equal(rotuloArquivo('Prova.DOCX'), 'Word');
+  assert.equal(tipoArquivo('a.html'), 'application/octet-stream');
+  assert.equal(tamanhoArquivo(1.5 * 1024 * 1024), '1,5 MB');
+  assert.equal(nomeCurto(`${'a'.repeat(200)}.docx`).length, 120);
+  assert.ok(nomeCurto(`${'a'.repeat(200)}.docx`).endsWith('.docx'));
+});
+
+test('só apaga o arquivo que nenhuma outra publicação usa', () => {
+  assert.deepEqual(semUso(['x', 'y'], [{ anexos: [{ id: 'x' }] }, {}, { anexos: { 0: { id: 'z' } } }]), ['y']);
+});
+
+test('fotos: cada lado ouve só as que pode ver', () => {
+  const prof = { 'liberados/p': true, 'professorTurmas/p': { t1: true }, 'turmas/t1': { nome: 'A' }, 'alunos/t1': { a: { nome: 'Ana' } }, 'fotos/p': 'FP', 'fotos/a': 'FA' };
+  assert.deepEqual(caminhos(prof, 'p').filter((c) => c.startsWith('fotos/')), ['fotos/p', 'fotos/a']);
+  const e = montarEstado(prof, 'p');
+  assert.equal(e.ajustes.foto, 'FP');
+  assert.equal(e.alunos[0].foto, 'FA');
+  const aluno = { 'liberados/a': null, 'usuarios/a': { turmaId: 't1', professorId: 'p' } };
+  assert.deepEqual(caminhos(aluno, 'a').filter((c) => c.startsWith('fotos/')), ['fotos/a', 'fotos/p']);
 });

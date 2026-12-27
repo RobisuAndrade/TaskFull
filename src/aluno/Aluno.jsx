@@ -5,7 +5,8 @@ import { useDados } from '../lib/contexto.jsx';
 import { correcaoDe, entregaDe, media, porTema, proximasAulas, publicadasDa, situacao } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { diaLongo, hora, inicioDaSemana, prazo, quando } from '../lib/datas.js';
-import { BotaoChamada, CartaoAula, ConteudoPub, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
+import { Avatar, BotaoChamada, CartaoAula, ConteudoPub, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
+import { TrocarFoto } from '../ui/Foto.jsx';
 import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
 import { NavegarSemana, Semana } from '../professor/Agenda.jsx';
 
@@ -40,7 +41,7 @@ export function InicioAluno() {
   const aula = proximasAulas(e, agora, turma.id)[0];
   return (
     <div className="estreito">
-      <Topo titulo={`Oi, ${aluno.nome}`} sub={turma.nome} />
+      <Topo titulo={`Oi, ${aluno.nome}`} sub={turma.nome}><div className="seu-professor"><Avatar nome={e.ajustes.comoChamam} foto={e.ajustes.foto} /><span>{e.ajustes.comoChamam}</span></div></Topo>
       {lembrar.length > 0 && <p className="recado" style={{ marginBottom: 20 }}><BellRing size={20} aria-hidden="true" /><span>{e.ajustes.comoChamam} lembrou você de entregar “{lembrar[0].p.titulo}”.</span></p>}
       {aula && <section className="bloco" aria-label="Próxima aula"><CartaoAula aula={aula} turma={turma} texto="Entrar na chamada" /></section>}
       <section className="bloco">
@@ -69,13 +70,14 @@ export function InicioAluno() {
 }
 
 export function ContaAluno() {
-  const { conta, usuario } = useDados();
+  const { conta, demo } = useDados();
   const { aluno, turma } = useAluno();
   return (
     <div className="estreito">
-      <Topo titulo={aluno.nome} sub={usuario.email} voltar="/aluno" />
-      <p>Você está na turma {turma.nome}.</p>
-      <button type="button" className="btn" style={{ marginTop: 20 }} onClick={conta.sair}>Sair</button>
+      <Topo titulo={aluno.nome} sub={aluno.email} voltar="/aluno" />
+      <TrocarFoto nome={aluno.nome} foto={aluno.foto} quemVe="Só o professor vê a sua foto." />
+      <p style={{ marginTop: 24 }}>Você está na turma {turma.nome}.</p>
+      {demo ? <Link className="btn" style={{ marginTop: 20 }} to="/">Sair</Link> : <button type="button" className="btn" style={{ marginTop: 20 }} onClick={conta.sair}>Sair</button>}
     </div>
   );
 }

@@ -93,6 +93,22 @@
         }
       }
     },
+    "fotos": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('perfis').child($uid).exists() || (root.child('liberados').child(auth.uid).val() === true && root.child('usuarios').child($uid).exists() && root.child('turmas').child(root.child('usuarios').child($uid).child('turmaId').val()).child('professorId').val() === auth.uid))",
+        ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('liberados').child($uid).val() === true || root.child('usuarios').child($uid).exists())",
+        ".validate": "newData.isString() && newData.val().beginsWith('data:image/jpeg;base64,') && newData.val().length <= 80000"
+      }
+    },
+    "arquivos": {
+      "$prof": {
+        "$a": {
+          ".read": "auth != null && ((auth.uid === $prof && root.child('liberados').child($prof).val() === true) || (root.child('usuarios').child(auth.uid).exists() && root.child('turmas').child(root.child('usuarios').child(auth.uid).child('turmaId').val()).child('professorId').val() === $prof))",
+          ".write": "auth != null && auth.uid === $prof && root.child('liberados').child($prof).val() === true && (!data.exists() || !newData.exists())",
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 7000000 && $a.length <= 64"
+        }
+      }
+    },
     "professorTurmas": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
@@ -126,6 +142,23 @@
           "respostas": {
             "$i": {
               ".validate": "newData.val() === 'texto' || newData.val() === 'audio' || newData.val() === 'arquivo'"
+            }
+          },
+          "anexos": {
+            "$i": {
+              ".validate": "newData.hasChildren(['id', 'nome', 'tamanho']) && $i.matches(/^[0-4]$/)",
+              "id": {
+                ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]+$/) && root.child('arquivos').child(auth.uid).child(newData.val()).exists()"
+              },
+              "nome": {
+                ".validate": "newData.isString() && newData.val().length <= 120 && newData.val().matches(/[.](docx?|odt|rtf|txt|pdf|pptx?|xlsx?|jpe?g|png|mp3)$/i)"
+              },
+              "tamanho": {
+                ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 5242880"
+              },
+              "$outro": {
+                ".validate": false
+              }
             }
           },
           "prazo": {
@@ -292,6 +325,23 @@
           "respostas": {
             "$i": {
               ".validate": "newData.val() === 'texto' || newData.val() === 'audio' || newData.val() === 'arquivo'"
+            }
+          },
+          "anexos": {
+            "$i": {
+              ".validate": "newData.hasChildren(['id', 'nome', 'tamanho']) && $i.matches(/^[0-4]$/)",
+              "id": {
+                ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]+$/) && root.child('arquivos').child(auth.uid).child(newData.val()).exists()"
+              },
+              "nome": {
+                ".validate": "newData.isString() && newData.val().length <= 120 && newData.val().matches(/[.](docx?|odt|rtf|txt|pdf|pptx?|xlsx?|jpe?g|png|mp3)$/i)"
+              },
+              "tamanho": {
+                ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 5242880"
+              },
+              "$outro": {
+                ".validate": false
+              }
             }
           },
           "prazo": {
