@@ -7,21 +7,16 @@ import { alunosDa, fichasDe, gruposDe } from '../lib/consultas.js';
 import { dividir, ehEspaco } from '../lib/correcao.js';
 import { acompanharTexto, criarLacuna, pedeResposta, porLacuna, problema, separar } from '../lib/lacunas.js';
 import { deCampos, paraCampoData, somaDias } from '../lib/datas.js';
-import { Campo, Confirmar, Ficha, NaoAchei, Topo, Vazio, focarErro, useEnvio, useTelefone } from '../ui/Pecas.jsx';
-import { FrasesDaLousa, NaLousa } from '../lousa/FrasesDaLousa.jsx';
+import { Campo, Confirmar, Ficha, NaoAchei, Guias, Topo, Vazio, focarErro, useEnvio, useTelefone } from '../ui/Pecas.jsx';
+import { NaLousa } from '../lousa/FrasesDaLousa.jsx';
 import { chaveAtividade } from '../lib/guias.js';
 import { Preencher } from '../ui/Lacunas.jsx';
 
 const LISTA = '/professor/materiais/predefinidas';
 
-export function AbasMateriais({ aba }) {
-  return (
-    <nav className="abas abas-materiais" aria-label="Partes de Materiais">
-      <Link to="/professor/materiais" className={aba === 'materiais' ? 'sim' : ''} aria-current={aba === 'materiais' ? 'page' : undefined}>Materiais</Link>
-      <Link to={LISTA} className={aba === 'predefinidas' ? 'sim' : ''} aria-current={aba === 'predefinidas' ? 'page' : undefined}>Atividades predefinidas</Link>
-    </nav>
-  );
-}
+const ABAS = [['materiais', 'Materiais'], ['predefinidas', 'Atividades predefinidas', 'Atividades'], ['frases', 'Frases de apoio na lousa', 'Frases de apoio']];
+
+export const AbasMateriais = ({ aba }) => <Guias rotulo="Partes de Materiais" base="/professor/materiais" aba={aba} guias={ABAS} />;
 
 export function Predefinidas() {
   const { e } = useDados();
@@ -46,7 +41,6 @@ export function Predefinidas() {
           })}
         </ul>
       )}
-      <FrasesDaLousa />
     </>
   );
 }
@@ -57,7 +51,7 @@ const semSalvar = new Map();
 export function EditarPredefinida() {
   const { e, usuario } = useDados();
   const { id } = useParams();
-  const frase = useLocation().state?.frase; // veio de "Usar em atividade", nas frases da lousa
+  const frase = useLocation().state?.frase; // veio de "Criar atividade", nas frases de apoio
   const base = e.modelos.find((m) => m.id === id);
   if (id !== 'nova' && !base) return <NaoAchei para={LISTA} />;
   return <Editor key={`${id}/${frase?.titulo ?? ''}`} base={base} frase={frase} chave={`${usuario?.uid ?? 'demo'}/${id}/${frase?.titulo ?? ''}`} />;

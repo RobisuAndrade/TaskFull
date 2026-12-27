@@ -138,7 +138,8 @@ Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o ca
 - A busca abre o Google em uma janela ao lado, porque ele não deixa abrir dentro de outro site.
 - As guias abrem ao passar o mouse (no telefone, no botão "Guias"). "Aulas passadas" mostra o que foi escrito antes naquela turma. As prontas ficam em `src/lib/guias.js`; o professor cria as próprias no site.
 - "Fixar menu" deixa o menu sempre na tela; solto, ele aparece ao levar o mouse até a borda. Cada guia aberta também pode ser fixada, e a lousa encolhe para não ficar coberta.
-- Em Materiais, "Atividades predefinidas", cada frase e cada atividade tem o interruptor "Aparece na lousa".
+- Em Materiais, a guia "Frases de apoio na lousa" tem as frases prontas e as criadas pela professora. Cada uma pode ser editada (também na própria lousa), voltar ao original e ter o interruptor "Aparece na lousa". Uma frase pronta editada fica em `guias/{uid}` com a chave dela.
+- As atividades predefinidas têm o mesmo interruptor, desligado no começo.
 - "Meus materiais" traz o que está em Materiais. Um material pode ser "Só para mim", sem turma nem aluno. Imagens vão para a lousa; os outros arquivos são baixados.
 
 ### Agenda do professor

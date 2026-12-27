@@ -553,7 +553,6 @@ summary { cursor: pointer; }
 }
 @media (min-width: 900px) { .previa-aluno > summary { list-style: none; pointer-events: none; } .previa-aluno > summary::-webkit-details-marker { display: none; } }
 
-@media (max-width: 899px) { .abas-materiais a { flex: 1 0 auto; white-space: nowrap; } }
 
 /* Atividades predefinidas: frases com espaços para preencher */
 .frases { display: grid; gap: 18px; padding: 0; counter-reset: frase; }

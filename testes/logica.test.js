@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { desmarcar, dividir, lerNota, marcar, montar } from '../src/lib/correcao.js';
 import { arquivoAgenda, eventoDaAula, lerEvento, linkArquivo, linkGoogleAgenda, responderAgenda, seguidas } from '../src/lib/agenda.js';
 import { anotacoes, curva, encosta, escreverPontos, fundo, lerPontos, linkGoogle, lousaDeHoje } from '../src/lib/lousa.js';
-import { aparece, chaveAtividade, guiasProntas } from '../src/lib/guias.js';
+import { aparece, chaveAtividade, guiasCriadas, guiasProntas } from '../src/lib/guias.js';
 import { linkMeet, linkSeguro } from '../src/lib/links.js';
 import { deCampos, inicioDaSemana, paraCampoData, proximoDiaSemana } from '../src/lib/datas.js';
 import { emailDoLogin, montarAdmin, quandoDoId, usuarioPara } from '../src/lib/admin.js';
@@ -318,6 +318,16 @@ test('frases da lousa: cada uma tem chave própria e fixa, e aparece até ser de
   assert.equal(aparece({}, 'presente_0'), true);
   assert.equal(aparece({ presente_0: false }, 'presente_0'), false);
   assert.equal(aparece({}, chaveAtividade('x')), false);
+});
+
+test('frase pronta editada troca o original e não vira uma guia a mais', () => {
+  const salvas = { presente_0: { nome: 'Meu -ar', texto: 'yo canto' }, abc: { nome: 'Cores', texto: 'rojo' } };
+  const partes = guiasProntas('es-ES', salvas).find((g) => g.id === 'presente').partes;
+  assert.deepEqual([partes[0].titulo, partes[0].texto, partes[0].chave, partes[0].editada], ['Meu -ar', 'yo canto', 'presente_0', true]);
+  assert.equal(partes[1].editada, undefined);
+  assert.deepEqual(guiasCriadas(salvas).map((g) => g.id), ['abc']);
+  // O banco só aceita título de até 30 letras: sem isso, editar só o texto falharia.
+  assert.ok(guiasProntas('es-ES').every((g) => g.partes.every((p) => p.titulo.length <= 30)));
 });
 
 test('atividade na lousa não mostra a resposta', () => {
