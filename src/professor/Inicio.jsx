@@ -3,8 +3,9 @@ import { ChevronRight } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { alunosDa, entregaDe, faltamEntregar, gruposDe, paraCorrigir, proximasAulas, ultimaAtividade } from '../lib/consultas.js';
 import { semNomeProprio } from '../lib/montar.js';
-import { DIAS_SEMANA, horaCurta, quando } from '../lib/datas.js';
+import { horaCurta, quando } from '../lib/datas.js';
 import { Avatar, CartaoAula, Selo, Topo, Vazio, useTelefone } from '../ui/Pecas.jsx';
+import { SeloDia } from '../ui/Dias.jsx';
 
 export function ItemFila({ entrega, destaque }) {
   const { e } = useDados();
@@ -44,7 +45,7 @@ export function CartaoTurma({ turma }) {
   return (
     <Link className="cartao" to={`/professor/turmas/${turma.id}`}>
       <h3>{turma.nome}</h3>
-      <p className="suave menor">{DIAS_SEMANA[turma.dia]}, {horaCurta(turma.horario)} · {total} {total === 1 ? 'aluno' : 'alunos'}</p>
+      <p className="dias"><SeloDia dia={turma.dia} hora={horaCurta(turma.horario)} /><span className="suave menor">{total} {total === 1 ? 'aluno' : 'alunos'}</span></p>
       {ultima && total > 0 && <div className="barra"><i style={{ width: `${(feitas / total) * 100}%` }} /></div>}
       <p className="suave menor" style={ultima && total ? undefined : { marginTop: 10 }}>
         {!total ? 'Mande o link para os alunos entrarem' : !ultima ? 'Nenhuma atividade publicada' : feitas === total ? 'Todos entregaram a última atividade' : `${feitas} de ${total} entregaram a última atividade`}
