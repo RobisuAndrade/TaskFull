@@ -193,6 +193,9 @@ img.avatar { object-fit: cover; background: var(--linha); }
 .nome-pagina .campo > label { font-size: 1.125rem; }
 .nome-pagina .campo input { font-size: 1.125rem; font-weight: 600; }
 .nome-pagina .boas-vindas { margin-top: 6px; }
+.linha-titulo.criar { flex-wrap: wrap; }
+.primeiros-passos .cartao { padding: 20px; border-color: var(--marca-borda); }
+.primeiros-passos h3 { margin: 14px 0 4px; font-size: 1.125rem; color: var(--marca-forte); }
 .recado.sem-nome { flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 24px; }
 .recado.sem-nome p { flex: 1 1 220px; }
 .selo { flex: none; display: inline-block; padding: 3px 10px; border-radius: 6px; background: var(--marca-suave); color: var(--tinta); font-size: .8125rem; font-weight: 600; }
