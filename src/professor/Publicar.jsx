@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { FileText, Paperclip, X } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
@@ -6,6 +6,9 @@ import { alunosDa } from '../lib/consultas.js';
 import { deCampos, paraCampoData, prazo, somaDias } from '../lib/datas.js';
 import { linkSeguro } from '../lib/links.js';
 import { Campo, Ficha, NaoAchei, Selo, Topo, Vazio, focarErro, useEnvio, useTelefone } from '../ui/Pecas.jsx';
+
+// O que foi escrito e ainda não foi salvo. Vale enquanto a página estiver aberta, para voltar sem perder nada.
+const semSalvar = new Map();
 
 export function Publicar() {
   const { e } = useDados();
@@ -18,21 +21,33 @@ export function Publicar() {
 }
 
 function Formulario({ base, editando, turmaInicial }) {
-  const { e, acoes, avisar, demo } = useDados();
+  const { e, acoes, avisar, demo, usuario } = useDados();
   const [enviando, enviar] = useEnvio();
   const telefone = useTelefone();
   const navegar = useNavigate();
   const idArquivo = useId();
   const idTemas = useId();
-  const [f, setF] = useState(() => ({
+  const chave = `${usuario?.uid ?? 'demo'}/${editando ? base.id : `nova/${base?.id ?? ''}/${turmaInicial ?? ''}`}`;
+  const doInicio = () => ({
     tipo: base?.tipo ?? 'atividade', titulo: base?.titulo ?? '', texto: base?.texto ?? '', tema: base?.tema ?? '',
     anexos: base?.anexos ?? [], link: base?.link ?? '', respostas: demo && base?.respostas?.length ? base.respostas : ['texto'],
     turmaId: (editando && base.turmaId) || e.turmas.find((t) => t.id === turmaInicial)?.id || e.turmas[0].id,
     data: paraCampoData(base?.prazo && (editando || base.prazo > Date.now()) ? base.prazo : somaDias(Date.now(), 7)),
-  }));
+  });
+  const [f, setF] = useState(() => semSalvar.get(chave) ?? doInicio());
+  const [mudou, setMudou] = useState(() => semSalvar.has(chave));
+  const [recuperado, setRecuperado] = useState(mudou);
   const [erros, setErros] = useState({});
   const [confirmar, setConfirmar] = useState(false);
-  const poe = (dados) => { setF((x) => ({ ...x, ...dados })); setErros({}); };
+  const poe = (dados) => { setF((x) => ({ ...x, ...dados })); setErros({}); setMudou(true); };
+  const esquecer = () => { semSalvar.delete(chave); setMudou(false); setRecuperado(false); };
+  useEffect(() => {
+    if (!mudou) return;
+    semSalvar.set(chave, f);
+    const segurar = (ev) => ev.preventDefault();
+    window.addEventListener('beforeunload', segurar);
+    return () => window.removeEventListener('beforeunload', segurar);
+  }, [mudou, f, chave]);
   const muda = (k) => (ev) => poe({ [k]: ev.target.value });
   const atividade = f.tipo === 'atividade';
   const total = alunosDa(e, f.turmaId).length;
@@ -62,6 +77,7 @@ function Formulario({ base, editando, turmaInicial }) {
       respostas: atividade ? f.respostas : [], turmaId: f.turmaId, prazo: atividade ? fimDoPrazo : null, status,
     });
     if (ok === false) return;
+    esquecer();
     avisar(status === 'rascunho' ? 'Rascunho salvo. Só você vê.' : publicada ? 'Mudanças salvas.' : 'Publicado. Os alunos já podem ver.');
     navegar(`/professor/turmas/${f.turmaId}`);
     });
@@ -80,6 +96,7 @@ function Formulario({ base, editando, turmaInicial }) {
       </Topo>
       <div className="colunas lado">
         <form className="form" noValidate onSubmit={(ev) => { ev.preventDefault(); salvar('publicada'); }}>
+          {recuperado && <div className="recado"><p style={{ flex: 1 }}>Recuperei o que você tinha escrito e não salvou. <button type="button" className="link" onClick={() => { setF(doInicio()); esquecer(); }}>Descartar</button></p></div>}
           <Campo rotulo="Título" maxLength={100} value={f.titulo} erro={erros.titulo} onChange={muda('titulo')} />
           <Campo rotulo={atividade ? 'O que o aluno deve fazer' : 'Texto do material'} filho="textarea" maxLength={5000} value={f.texto} erro={erros.texto} onChange={muda('texto')} />
           <div className="duplo">
@@ -124,13 +141,13 @@ function Formulario({ base, editando, turmaInicial }) {
               <b>Excluir “{base.titulo}”?</b>
               <p className="suave">{base.tipo === 'atividade' ? 'As respostas e correções dos alunos também são apagadas.' : 'Os alunos deixam de ver este material.'} Não dá para desfazer.</p>
               <div className="fichas" style={{ marginTop: 12 }}>
-                <button type="button" className="btn perigo" disabled={enviando} onClick={() => enviar(async () => { navegar(`/professor/turmas/${base.turmaId}`); if (await acoes.excluirPublicacao(base.id) !== false) avisar('Publicação excluída.'); })}>Excluir de vez</button>
+                <button type="button" className="btn perigo" disabled={enviando} onClick={() => enviar(async () => { esquecer(); navegar(`/professor/turmas/${base.turmaId}`); if (await acoes.excluirPublicacao(base.id) !== false) avisar('Publicação excluída.'); })}>Excluir de vez</button>
                 <button type="button" className="btn" onClick={() => setConfirmar(false)}>Manter</button>
               </div>
             </div>
           )}
         </form>
-        <details className="previa-aluno" open={!telefone}>
+        <details className="previa-aluno acompanha" open={!telefone}>
           <summary><h2>Como o aluno vê</h2></summary>
           <div className="cartao">
             {atividade && <Selo cor="sol">Pendente</Selo>}

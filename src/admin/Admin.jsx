@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { DIAS_SEMANA, horaCurta, quando } from '../lib/datas.js';
-import { Avatar, NaoAchei, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
+import { Avatar, Confirmar, NaoAchei, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 
 const quantos = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const SITUACAO = { liberado: ['verde', 'Liberado'], bloqueado: ['vermelho', 'Bloqueado'], esperando: ['sol', 'Esperando'] };
@@ -10,15 +10,15 @@ const Situacao = ({ de }) => <Selo cor={SITUACAO[de][0]}>{SITUACAO[de][1]}</Selo
 const TIPOS = { turma: 'Turma nova', atividade: 'Atividade', material: 'Material', aula: 'Aula' };
 
 function Numeros({ itens }) {
-  return <dl className="numeros-admin numeros">{itens.map(([rotulo, n]) => <div className="cartao" key={rotulo}><dt>{rotulo}</dt><dd>{n}</dd></div>)}</dl>;
+  return <dl className="numeros-admin numeros">{itens.map(([rotulo, n]) => <div key={rotulo}><dt>{rotulo}</dt><dd>{n}</dd></div>)}</dl>;
 }
-const contagens = (t) => [['Turmas', t.turmas], ['Alunos', t.alunos], ['Atividades', t.atividades], ['Materiais', t.materiais], ['Aulas marcadas', t.aulas]];
+const contagens = (t) => [['Turmas', t.turmas], ['Alunos', t.alunos], ['Atividades', t.atividades], ['Materiais', t.materiais], ['Aulas', t.aulas]];
 
 function Acesso({ professor }) {
   const { acoes, avisar } = useDados();
   const [enviando, enviar] = useEnvio();
   const fazer = (fn, texto) => () => enviar(async () => { if (await fn(professor.id)) avisar(texto); });
-  if (professor.situacao === 'liberado') return <button type="button" className="btn perigo" disabled={enviando} onClick={fazer(acoes.bloquear, `${professor.nome} não entra mais. Nada foi apagado.`)}>Bloquear</button>;
+  if (professor.situacao === 'liberado') return <Confirmar rotulo="Bloquear" pergunta={`Bloquear ${professor.nome}? A pessoa para de entrar na hora. Nada é apagado e dá para liberar de novo.`} sim="Bloquear" disabled={enviando} aoConfirmar={fazer(acoes.bloquear, `${professor.nome} não entra mais. Nada foi apagado.`)} />;
   return (
     <>
       {professor.situacao === 'esperando' && <button type="button" className="btn claro" disabled={enviando} aria-label={`Recusar ${professor.nome}`} onClick={fazer(acoes.recusar, 'Pedido recusado.')}>Recusar</button>}
@@ -71,11 +71,9 @@ export function PainelAdmin() {
   return (
     <>
       <Topo titulo="Painel"><button type="button" className="btn" onClick={conta.sair}>Sair</button></Topo>
+      <Pedidos />
       <Numeros itens={[['Professores', admin.total.professores], ...contagens(admin.total)]} />
-      <div style={{ marginTop: 32 }}>
-        <Pedidos />
-        <section className="bloco"><h2>Acrescentado há pouco</h2><Novidades itens={admin.novidades.slice(0, 10)} comProfessor /></section>
-      </div>
+      <section className="bloco"><h2>Acrescentado há pouco</h2><Novidades itens={admin.novidades.slice(0, 10)} comProfessor /></section>
     </>
   );
 }

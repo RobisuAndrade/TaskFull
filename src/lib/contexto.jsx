@@ -10,7 +10,11 @@ export function useAviso() {
   const avisar = useCallback((texto) => {
     clearTimeout(relogio.current);
     setAviso({ texto, id: Date.now() });
-    relogio.current = setTimeout(() => setAviso(null), 4500);
+    // Aviso comprido fica mais tempo. No fim, some devagar antes de sair da tela.
+    relogio.current = setTimeout(() => {
+      setAviso((a) => a && { ...a, saindo: true });
+      relogio.current = setTimeout(() => setAviso(null), 200);
+    }, Math.max(4500, texto.length * 75));
   }, []);
   return { aviso, avisar };
 }

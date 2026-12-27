@@ -6,7 +6,7 @@ import { deCampos, diaLongo, diaMes, hora, inicioDaSemana, inicioDoDia, mesmoDia
 import { linkMeet } from '../lib/links.js';
 import { aindaVai } from '../lib/consultas.js';
 import { CopiarLink } from '../ui/CopiarLink.jsx';
-import { BotaoChamada, Campo, LinkAgenda, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
+import { BotaoChamada, Campo, Confirmar, LinkAgenda, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 
 // No telefone: os sete dias em uma faixa e, embaixo, só o que há no dia tocado.
 function SemanaTelefone({ inicio, aulas, entregas, turmas, escolhida, aoEscolher, linkEntrega }) {
@@ -177,14 +177,12 @@ export function Agenda() {
                 {aula.meet ? <BotaoChamada aula={aula} texto="Abrir chamada" /> : <button type="button" className="btn sol cheio" onClick={() => setModo('editar')}>Adicionar link do Meet</button>}
                 {aindaVai(aula) && <CopiarLink key={aula.id} caminho={`/entrar/${turma.codigo}/${aula.id}`} antes={() => acoes.convidarParaAula(aula.id)} rotulo="Copiar convite desta aula" copiado="Convite copiado. O aluno abre já vendo seu nome e esta aula." className="btn cheio" />}
                 <LinkAgenda aula={aula} turma={turma} className="btn cheio" />
-                <div className="duplo" style={{ gap: 8, gridTemplateColumns: '1fr 1fr' }}>
-                  <button type="button" className="btn claro" onClick={() => setModo('editar')}>Editar</button>
-                  <button type="button" className="btn perigo" onClick={async () => { setEscolhida(null); if (await acoes.excluirAula(aula.id) !== false) avisar('Aula desmarcada.'); }}>Desmarcar</button>
-                </div>
+                <button type="button" className="btn claro" onClick={() => setModo('editar')}>Editar</button>
+                <Confirmar key={`desmarcar-${aula.id}`} rotulo="Desmarcar" pergunta="Desmarcar esta aula? Ela some também para os alunos." sim="Desmarcar aula" aoConfirmar={async () => { setEscolhida(null); if (await acoes.excluirAula(aula.id) !== false) avisar('Aula desmarcada.'); }} />
               </div>
             </section>
           )}
-          {modo === 'ver' && !aula && !telefone && <p className="suave">Toque em uma aula para abrir a chamada, mudar o horário ou desmarcar.</p>}
+          {modo === 'ver' && !aula && !telefone && <p className="suave">Clique em uma aula para abrir a chamada, mudar o horário ou desmarcar.</p>}
           {modo === 'ver' && <CartaoGoogle />}
         </div>
       </div>
