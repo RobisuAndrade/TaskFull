@@ -2,7 +2,7 @@
 import { acompanharTexto, separar } from './lacunas.js';
 import { DIA, proximoDiaSemana, somaDias, deCampos, paraCampoData } from './datas.js';
 
-export const VERSAO = 6;
+export const VERSAO = 8;
 
 export function criarExemplo(agora = Date.now()) {
   const aulaA2 = proximoDiaSemana(agora, 2, '19:00', 2);
@@ -95,7 +95,7 @@ export function criarExemplo(agora = Date.now()) {
 
   return {
     versao: VERSAO,
-    ajustes: { nome: 'Lucía', comoChamam: 'Profe Lucía', email: 'lucia@exemplo.com', espaco: 'TaskFull', idioma: 'es-ES', cor: 'azul' },
+    ajustes: { nome: 'Lucía', comoChamam: 'Profe Lucía', email: 'lucia@exemplo.com', espaco: 'Español con Lucía', idioma: 'es-ES', cor: 'azul' },
     alunoAtual: 'elisa',
     turmas: [
       { id: 'a2', nome: 'Espanhol A2', dia: 2, horario: '19:00', codigo: 'A2-7K4' },
@@ -104,6 +104,9 @@ export function criarExemplo(agora = Date.now()) {
     ],
     alunos, publicacoes, entregas, correcoes, aulas,
     folgas: [], contatos: {}, rascunhos: {}, lembretes: [], modelos: [modelo], gabaritos: { 'artigos-a2': copia.gabarito }, andamento: { 'artigos-a2_carla': { respostas: { l1: 'un', l2: 'el' }, em: agora } },
+    guardados: [{ id: 'estudo', turmaId: null, status: 'guardado', vistoPor: [], tipo: 'material', titulo: 'Ideias para aquecer a aula', tema: 'Minhas anotações', texto: '¿Qué hiciste ayer?\n¿Qué vas a hacer el fin de semana?\n¿Cuál es tu comida favorita?', link: '', prazo: null, respostas: [], anexos: [], criadaEm: agora - DIA }],
+    lousaMostra: {},
+    financeiro: Object.fromEntries([['ana', 'emDia'], ['bruno', 'emDia'], ['carla', 'pendente'], ['gabi', 'emDia'], ['hugo', 'pendente']].map(([id, situacao]) => [id, { situacao, em: agora - 4 * DIA }])),
     lousas: { a2: { exemplo: {
       titulo: 'Rotina e horários', criadaEm: somaDias(aulaA2, -7), mudadaEm: somaDias(aulaA2, -7),
       textos: {

@@ -10,4 +10,10 @@ export function useNo(caminho) {
   if (demo) return { valor: caminho.split('/').reduce((o, p) => o?.[p], e) ?? null, erro: false };
   return r.caminho === caminho ? r : { valor: undefined, erro: false };
 }
+// Escolhas de tela, guardadas neste aparelho.
+export function useEscolha(nome, inicial) {
+  const chave = `taskfull-lousa-${nome}`;
+  const [v, setV] = useState(() => { try { return JSON.parse(localStorage.getItem(chave)) ?? inicial; } catch { return inicial; } });
+  return [v, (novo) => { setV(novo); try { localStorage.setItem(chave, JSON.stringify(novo)); } catch { /* vale até fechar a página */ } }];
+}
 export const useUid = () => useDados().usuario?.uid ?? 'demo';

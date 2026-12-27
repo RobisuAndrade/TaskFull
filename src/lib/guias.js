@@ -1,5 +1,6 @@
 // Guias que já vêm na lousa. Cada parte pode ir para a lousa com um toque.
 // O professor cria as próprias guias dentro do site; elas ficam no banco, em guias/{uid}.
+// O que aparece ou não na lousa fica em lousaMostra/{uid}, pela posição da parte: parte nova entra sempre no fim da guia.
 const MODELOS = {
   id: 'modelos', nome: 'Modelos', partes: [
     ['Correção', 'Disse: \nCerto: \nPor quê: '],
@@ -60,6 +61,12 @@ const ESPANHOL = [
 
 export function guiasProntas(idioma = 'es-ES') {
   const lingua = idioma.slice(0, 2);
-  const modelos = { ...MODELOS, partes: MODELOS.partes.filter((p) => !p[2] || p[2] === lingua) };
-  return lingua === 'es' ? [modelos, ...ESPANHOL] : [modelos];
+  return (lingua === 'es' ? [MODELOS, ...ESPANHOL] : [MODELOS]).map(({ id, nome, partes }) => ({
+    id, nome, partes: partes.map(([titulo, texto, so]) => ({ titulo, texto, so, chave: `${id}_${partes.findIndex((p) => p[0] === titulo)}` })).filter((p) => !p.so || p.so === lingua),
+  }));
 }
+
+// Frases aparecem na lousa até a professora desligar. Atividades só aparecem se ela ligar.
+export const chaveGuia = (id) => `guia_${id}`;
+export const chaveAtividade = (id) => `atividade_${id}`;
+export const aparece = (mostra, chave) => mostra?.[chave] ?? !chave.startsWith('atividade_');

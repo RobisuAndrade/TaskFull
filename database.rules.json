@@ -925,6 +925,24 @@
         }
       }
     },
+    "financeiro": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
+        "$aluno": {
+          ".write": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
+          ".validate": "newData.hasChildren(['situacao', 'em']) && ((root.child('turmas').child($aluno).child('individual').val() === true && root.child('turmas').child($aluno).child('professorId').val() === auth.uid) || (root.child('usuarios').child($aluno).exists() && root.child('turmas').child(root.child('usuarios').child($aluno).child('turmaId').val()).child('professorId').val() === auth.uid))",
+          "situacao": {
+            ".validate": "newData.val() === 'emDia' || newData.val() === 'pendente'"
+          },
+          "em": {
+            ".validate": "newData.val() === now"
+          },
+          "$outro": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "guias": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
@@ -940,6 +958,62 @@
           "$outro": {
             ".validate": false
           }
+        }
+      }
+    },
+    "materiais": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$p": {
+          ".write": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
+          ".validate": "newData.hasChildren(['tipo', 'titulo', 'criadaEm'])",
+          "tipo": {
+            ".validate": "newData.val() === 'material'"
+          },
+          "titulo": {
+            ".validate": "newData.isString() && newData.val().length <= 100 && newData.val().length > 0"
+          },
+          "texto": {
+            ".validate": "newData.isString() && newData.val().length <= 5000"
+          },
+          "tema": {
+            ".validate": "newData.isString() && newData.val().length <= 60"
+          },
+          "link": {
+            ".validate": "newData.isString() && newData.val().length <= 2000 && (newData.val() === '' || newData.val().matches(/^https?:\\/\\//))"
+          },
+          "anexos": {
+            "$i": {
+              ".validate": "newData.hasChildren(['id', 'nome', 'tamanho']) && $i.matches(/^[0-4]$/)",
+              "id": {
+                ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]+$/) && root.child('arquivos').child(auth.uid).child(newData.val()).exists()"
+              },
+              "nome": {
+                ".validate": "newData.isString() && newData.val().length <= 120 && newData.val().matches(/[.](docx?|odt|rtf|txt|pdf|pptx?|xlsx?|jpe?g|png|mp3)$/i)"
+              },
+              "tamanho": {
+                ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 5242880"
+              },
+              "$outro": {
+                ".validate": false
+              }
+            }
+          },
+          "criadaEm": {
+            ".validate": "newData.isNumber()"
+          },
+          "$outro": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "lousaMostra": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$c": {
+          ".write": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
+          ".validate": "newData.isBoolean() && $c.length <= 90"
         }
       }
     },

@@ -5,6 +5,12 @@ export const fichasDe = (e) => e.turmas.filter((t) => t.individual);
 export const casaDaTurma = (turma) => `/professor/${turma?.individual ? 'alunos' : 'turmas'}/${turma?.id}`;
 export const turmasDoAluno = (e, alunoId) => e.turmas.filter((t) => e.alunos.some((a) => a.id === alunoId && a.turmaId === t.id));
 export const alunosDa = (e, turmaId) => e.alunos.filter((a) => a.turmaId === turmaId).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+// Cada pessoa uma vez só: quem foi cadastrado e quem entrou pelo link da turma.
+export function todosAlunos(e) {
+  const fichas = fichasDe(e).map((t) => ({ id: t.id, nome: t.nome, foto: e.alunos.find((a) => a.id === t.id)?.foto, para: `/professor/alunos/${t.id}`, turma: gruposDe(e).find((g) => g.id === t.grupo)?.nome, esperando: !t.entrou }));
+  const daTurma = e.alunos.filter((a) => !fichas.some((f) => f.id === a.id)).map((a) => ({ id: a.id, nome: a.nome, foto: a.foto, para: `/professor/turmas/${a.turmaId}/alunos`, turma: e.turmas.find((t) => t.id === a.turmaId)?.nome, peloLink: true }));
+  return [...fichas, ...daTurma].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
 export const publicadasDa = (e, turmaId) => e.publicacoes.filter((p) => p.turmaId === turmaId && p.status === 'publicada');
 export const entregaDe = (e, pubId, alunoId) => e.entregas.find((x) => x.pubId === pubId && x.alunoId === alunoId);
 export const correcaoDe = (e, entregaId) => { const c = e.correcoes[entregaId]; return c?.devolvidaEm ? c : null; };

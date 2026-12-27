@@ -30,9 +30,10 @@ export async function prepararFoto(arquivo) {
   } finally { URL.revokeObjectURL(url); }
 }
 
+export const emBlob = (base64, tipo) => new Blob([Uint8Array.from(atob(base64), (x) => x.charCodeAt(0))], { type: tipo });
+
 export function baixar(base64, nome, tipo) {
-  const bytes = Uint8Array.from(atob(base64), (x) => x.charCodeAt(0));
-  const url = URL.createObjectURL(new Blob([bytes], { type: tipo }));
+  const url = URL.createObjectURL(emBlob(base64, tipo));
   const a = Object.assign(document.createElement('a'), { href: url, download: nome });
   document.body.append(a);
   a.click();

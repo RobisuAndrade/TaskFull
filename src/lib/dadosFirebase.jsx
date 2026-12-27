@@ -62,6 +62,7 @@ export default function ProvedorFirebase({ children }) {
   const [enviando, setEnviando] = useState([]);
   const [ligando, setLigando] = useState(false); // conta nova de aluno sendo ligada ao cadastro
   const [rascunhos, setRascunhos] = useState({});
+  const [perfilNovo, setPerfilNovo] = useState(false); // professor que ainda não passou pela página de perfil
   const ouvindo = useRef(new Map());
   const uid = usuario?.uid;
 
@@ -71,6 +72,7 @@ export default function ProvedorFirebase({ children }) {
     setRaw({});
     setAbriu(null);
     setFalha(false);
+    setPerfilNovo(false);
     setRascunhos(u ? lerRascunhos(u.uid) : {});
     setUsuario(u);
   }), []);
@@ -95,7 +97,7 @@ export default function ProvedorFirebase({ children }) {
         if (!ouvindo.current.has(c)) return;
         setRaw((r) => ({ ...r, [c]: null }));
         // Estes só faltam quando as regras novas ainda não foram publicadas; o resto do site segue igual.
-        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/|diasFora\/|contatos\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
+        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|financeiro\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/|materiais\/|lousaMostra\/|diasFora\/|contatos\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
       }));
     }
     for (const [c, parar] of ouvindo.current) if (!quero.has(c)) { parar(); ouvindo.current.delete(c); }
@@ -122,6 +124,7 @@ export default function ProvedorFirebase({ children }) {
     const nome = (usuario.displayName || AJUSTES_PADRAO.nome).slice(0, 40);
     const { email: _, ...padrao } = AJUSTES_PADRAO;
     update(ref(db), { [`perfis/${uid}`]: { ...padrao, nome, comoChamam: nome } }).catch(() => {});
+    setPerfilNovo(true);
   }, [abriu, uid, papel, raw, usuario]);
 
   // Grava tudo de uma vez. Devolve false (e avisa) se o banco recusar.
@@ -137,11 +140,11 @@ export default function ProvedorFirebase({ children }) {
       const { e: ee, uid: eu } = atual.current;
       try {
         const guardadas = await Promise.all(ee.turmasExcluidas.map(async (t) => Object.values((await get(ref(db, `publicacoes/${t.id}`))).val() ?? {})));
-        const livres = semUso(ids, [...ee.publicacoes.filter((p) => p.id !== pubId), ...guardadas.flat()]);
+        const livres = semUso(ids, [...[...ee.publicacoes, ...ee.guardados].filter((p) => p.id !== pubId), ...guardadas.flat()]);
         if (livres.length) await update(ref(db), Object.fromEntries(livres.map((id) => [`arquivos/${eu}/${id}`, null])));
       } catch (x) { console.error(x); /* sobra um arquivo sem uso no banco; a tela não muda */ }
     };
-    const pubDe = (id) => atual.current.e.publicacoes.find((p) => p.id === id);
+    const pubDe = (id) => [...atual.current.e.publicacoes, ...atual.current.e.guardados].find((p) => p.id === id);
     const entregaPor = (id) => atual.current.e.entregas.find((x) => x.id === id);
     const convite = (t, a) => ({ turmaId: t.id, professorId: atual.current.uid, nome: t.nome, dia: t.dia, horario: t.horario, comoChamam: a.comoChamam, espaco: a.espaco, cor: a.cor });
     const conviteAluno = (t, aulas, a) => ({ alunoId: t.id, professorId: atual.current.uid, nome: t.nome, comoChamam: a.comoChamam, espaco: a.espaco, cor: a.cor, aulas: aulasDoConvite(aulas) });
@@ -204,6 +207,14 @@ export default function ProvedorFirebase({ children }) {
         let dados;
         try { dados = await emBase64(arquivo); } catch { avisar(`Não consegui ler “${arquivo.name}”. Escolha o arquivo de novo.`); return false; }
         return await gravar({ [`arquivos/${atual.current.uid}/${id}`]: dados }, REGRAS_ANTIGAS) && id;
+      },
+      // Para pôr na lousa uma imagem que está nos materiais da professora.
+      lerAnexo: async ({ id }) => {
+        try {
+          const dados = (await get(ref(db, `arquivos/${atual.current.uid}/${id}`))).val();
+          if (!dados) avisar('Este arquivo não existe mais.');
+          return dados;
+        } catch (x) { console.error(x); avisar('Não consegui abrir o arquivo. Confira a internet e tente de novo.'); return null; }
       },
       baixarAnexo: async ({ id, nome }) => {
         const { raw: r, uid: eu } = atual.current;
@@ -283,7 +294,7 @@ export default function ProvedorFirebase({ children }) {
         const publicar = dados.status === 'publicada';
         const pub = corrigirPub({ ...dados, criadaEm: antiga && (antiga.status === dados.status) ? antiga.criadaEm : Date.now() });
         const rasc = `rascunhosPub/${atual.current.uid}/${id}`;
-        const ok = await gravar(publicar ? { [`publicacoes/${dados.turmaId}/${id}`]: pub, [rasc]: null } : { [rasc]: { ...pub, turmaId: dados.turmaId } }, pub.anexos.length ? REGRAS_ANTIGAS : undefined);
+        const ok = await gravar(dados.status === 'guardado' ? { [`materiais/${atual.current.uid}/${id}`]: pub, [rasc]: null } : publicar ? { [`publicacoes/${dados.turmaId}/${id}`]: pub, [rasc]: null } : { [rasc]: { ...pub, turmaId: dados.turmaId } }, pub.anexos.length || dados.status === 'guardado' ? REGRAS_ANTIGAS : undefined);
         const ficaram = new Set(pub.anexos.map((a) => a.id));
         if (ok && antiga) limparArquivos(antiga.anexos.map((a) => a.id).filter((a) => !ficaram.has(a)), id);
         return ok && id;
@@ -291,6 +302,7 @@ export default function ProvedorFirebase({ children }) {
       excluirPublicacao: async (id) => {
         const p = pubDe(id);
         const apagar = async (m) => { const ok = await gravar(m); if (ok) limparArquivos(p.anexos.map((a) => a.id), id); return ok; };
+        if (p.status === 'guardado') return apagar({ [`materiais/${atual.current.uid}/${id}`]: null });
         if (p.status === 'rascunho') return apagar({ [`rascunhosPub/${atual.current.uid}/${id}`]: null });
         const m = { [p.para ? `publicacoesAluno/${p.turmaId}/${p.para}/${id}` : `publicacoes/${p.turmaId}/${id}`]: null, ...(p.partes ? { [`gabaritos/${p.turmaId}/${id}`]: null } : {}) };
         for (const a of alunosDaPub(atual.current.e, p)) for (const no of ['entregas', 'correcoes', 'correcoesAbertas', 'vistos', 'lembretes', ...(p.partes ? ['andamento'] : [])]) m[`${no}/${p.turmaId}/${a.id}/${id}`] = null;
@@ -323,6 +335,7 @@ export default function ProvedorFirebase({ children }) {
           ? { [`correcoes/${fim}`]: { ...c, devolvidaEm, vista: Boolean(vista) }, [`correcoesAbertas/${fim}`]: null }
           : { [`correcoesAbertas/${fim}`]: c });
       },
+      marcarPagamento: (alunoId, situacao) => gravar({ [`financeiro/${atual.current.uid}/${alunoId}`]: { situacao, em: serverTimestamp() } }, REGRAS_ANTIGAS),
       salvarModelo: async ({ id = novoId(), titulo, texto, conteudo, lacunas }) =>
         await gravar({ [`modelos/${atual.current.uid}/${id}`]: { titulo, texto, conteudo, lacunas, mudadoEm: Date.now() } }, REGRAS_ANTIGAS) && id,
       excluirModelo: (id) => gravar({ [`modelos/${atual.current.uid}/${id}`]: null }),
@@ -446,6 +459,7 @@ export default function ProvedorFirebase({ children }) {
         return erro;
       },
       sair: () => signOut(auth),
+      perfilVisto: () => setPerfilNovo(false),
       lerConvite: async (codigo) => (await get(ref(db, `convites/${codigo}`))).val(),
       // Sem a aula (desmarcada, ou regras ainda não publicadas), o convite mostra só a turma.
       lerAulaConvite: async (turmaId, id) => {
@@ -491,6 +505,6 @@ export default function ProvedorFirebase({ children }) {
   const pediu = Boolean(uid && raw[`pedidos/${uid}`]);
   const encerrada = Boolean(uid) && turmaEncerrada(raw, uid);
   const trocado = Boolean(uid) && acessoTrocado(raw, uid);
-  const valor = useMemo(() => ({ demo: false, fase, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha }), [fase, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha]);
+  const valor = useMemo(() => ({ demo: false, fase, perfilNovo, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha }), [fase, perfilNovo, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

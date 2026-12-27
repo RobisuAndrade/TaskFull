@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from '../lib/contexto.jsx';
-import { fichasDe, gruposDe, proximasAulas } from '../lib/consultas.js';
+import { fichasDe, gruposDe, proximasAulas, todosAlunos } from '../lib/consultas.js';
 import { deCampos, diaLongo, hora, paraCampoData, quando, somaDias } from '../lib/datas.js';
-import { Avatar, Campo, Confirmar, NaoAchei, Selo, Topo, Vazio, useEnvio } from '../ui/Pecas.jsx';
+import { Avatar, Campo, Confirmar, NaoAchei, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 import { CopiarLink } from '../ui/CopiarLink.jsx';
 import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
 import { ListaLousas } from '../lousa/ListaLousas.jsx';
@@ -13,9 +13,10 @@ import { lerTelefone } from '../lib/folgas.js';
 import { Conteudo } from './Turmas.jsx';
 
 export function AbasAlunos({ aba }) {
+  const telefone = useTelefone();
   return (
     <nav className="abas" aria-label="Alunos e turmas">
-      {[['alunos', 'Alunos'], ['turmas', 'Turmas']].map(([k, r]) => <Link key={k} to={`/professor/${k}`} className={aba === k ? 'sim' : ''} aria-current={aba === k ? 'page' : undefined}>{r}</Link>)}
+      {[['alunos', 'Alunos'], ['turmas', 'Turmas'], ...(telefone ? [['financeiro', 'Financeiro']] : [])].map(([k, r]) => <Link key={k} to={`/professor/${k}`} className={aba === k ? 'sim' : ''} aria-current={aba === k ? 'page' : undefined}>{r}</Link>)}
     </nav>
   );
 }
@@ -96,10 +97,7 @@ function Excluidos() {
 export function Alunos() {
   const { e } = useDados();
   const [novo, setNovo] = useState(false);
-  const fichas = fichasDe(e).map((t) => ({ id: t.id, nome: t.nome, foto: e.alunos.find((a) => a.id === t.id)?.foto, para: `/professor/alunos/${t.id}`, onde: grupoDe(e, t)?.nome ?? 'Sem turma', esperando: !t.entrou }));
-  // Quem entrou sozinho pelo link da turma também aparece, e abre a turma.
-  const daTurma = e.alunos.filter((a) => !fichas.some((f) => f.id === a.id)).map((a) => ({ id: a.id, nome: a.nome, foto: a.foto, para: `/professor/turmas/${a.turmaId}/alunos`, onde: `${e.turmas.find((t) => t.id === a.turmaId)?.nome} · entrou pelo link da turma` }));
-  const todos = [...fichas, ...daTurma].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  const todos = todosAlunos(e);
   return (
     <>
       <Topo titulo="Alunos">{!novo && <button type="button" className="btn forte" onClick={() => setNovo(true)}>Novo aluno</button>}</Topo>
@@ -108,7 +106,7 @@ export function Alunos() {
       {todos.length ? (
         <ul className="lista">
           {todos.map((a) => (
-            <li key={a.id}><Avatar nome={a.nome} foto={a.foto} /><div className="meio"><Link to={a.para}>{a.nome}</Link><p className="suave menor">{a.onde}</p></div>{a.esperando && <Selo cor="sol">Ainda não entrou</Selo>}</li>
+            <li key={a.id}><Avatar nome={a.nome} foto={a.foto} /><div className="meio"><Link to={a.para}>{a.nome}</Link><p className="suave menor">{a.turma ?? 'Sem turma'}{a.peloLink && ' · entrou pelo link da turma'}</p></div>{a.esperando && <Selo cor="sol">Ainda não entrou</Selo>}</li>
           ))}
         </ul>
       ) : !novo && <Vazio titulo="Nenhum aluno ainda">Cadastre o primeiro e mande o link para ele criar a senha.</Vazio>}

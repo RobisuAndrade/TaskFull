@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { alunosDa, entregaDe, faltamEntregar, gruposDe, paraCorrigir, proximasAulas, ultimaAtividade } from '../lib/consultas.js';
+import { semNomeProprio } from '../lib/montar.js';
 import { DIAS_SEMANA, horaCurta, quando } from '../lib/datas.js';
 import { Avatar, CartaoAula, Selo, Topo, Vazio, useTelefone } from '../ui/Pecas.jsx';
 
@@ -69,6 +70,7 @@ export function Inicio() {
   return (
     <>
       <Topo titulo={`Olá, ${e.ajustes.nome}`}><Link className="btn forte" to="/professor/publicar">Publicar</Link></Topo>
+      {semNomeProprio(e.ajustes) && <div className="recado sem-nome"><p>Sua página ainda não tem um nome seu. É ele que os alunos veem.</p><Link className="btn claro" to="/professor/ajustes">Dar um nome</Link></div>}
       <div className="colunas lado">
         <div>
           {telefone && proxima}

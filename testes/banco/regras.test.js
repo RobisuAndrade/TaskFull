@@ -117,6 +117,21 @@ test('aluno não vê nada dos colegas nem rascunhos do professor', async () => {
   assert.ok(await ana.ler('aulas/t1'));
 });
 
+test('financeiro: só o próprio professor vê e marca, e só alunos dele', async () => {
+  const x = (situacao = 'pendente') => ({ situacao, em: serverTimestamp() });
+  await prof.por('financeiro/prof/ana', x());
+  await prof.por('financeiro/prof/ana', x('emDia'));
+  assert.equal((await prof.ler('financeiro/prof')).ana.situacao, 'emDia');
+  for (const y of [ana, bia, outro, chefe, fora]) for (const c of ['financeiro', 'financeiro/prof', 'financeiro/prof/ana']) await nega(y.ler(c));
+  for (const y of [ana, outro, chefe, fora]) await nega(y.por('financeiro/prof/ana', x('emDia')));
+  await nega(ana.por('financeiro/ana/ana', x()));
+  await nega(outro.por('financeiro/outro/ana', x()));
+  await nega(prof.por('financeiro/prof/ninguem', x()));
+  await nega(prof.por('financeiro/prof/bia', x('pago')));
+  await nega(prof.por('financeiro/prof/bia', { situacao: 'emDia', em: 5 }));
+  await nega(prof.por('financeiro/prof/bia', { ...x(), valor: 100 }));
+});
+
 test('entrega: só a própria, só atividade, com a hora do servidor', async () => {
   await nega(ana.por('entregas/t1/bia/p1', entrega()));
   await nega(ana.por('entregas/t1/ana/mat', entrega()));
@@ -425,4 +440,22 @@ test('folga e contato: só o professor vê; o aluno vê apenas a aula cancelada 
   await nega(prof.por('aulas/t1/cancela/semAula', { ...semAula, recado: 'x'.repeat(301) }));
   await nega(prof.por('contatos/prof/ana', { telefone: 'javascript:', email: '' }));
   await prof.mudar({ 'diasFora/prof/f1': null, 'aulas/t1/cancela/semAula': null, 'contatos/prof/ana': null });
+});
+
+test('material sem aluno e escolhas da lousa: só a própria professora', async () => {
+  const m = { tipo: 'material', titulo: 'Verbos', texto: 'x', tema: '', link: '', criadaEm: 1 };
+  await prof.por('materiais/prof/m1', m);
+  assert.equal((await prof.ler('materiais/prof')).m1.titulo, 'Verbos');
+  await nega(prof.por('materiais/prof/m2', { ...m, tipo: 'atividade' }));
+  await nega(prof.por('materiais/prof/m2', { ...m, turmaId: 't1' }));
+  await nega(prof.por('materiais/prof/m2', { ...m, anexos: [{ id: 'naoexiste', nome: 'a.pdf', tamanho: 1 }] }));
+  await prof.por('lousaMostra/prof/presente_0', false);
+  await nega(prof.por('lousaMostra/prof/presente_0', 'sim'));
+  for (const quem of [outro, ana, chefe, fora]) {
+    await nega(quem.ler('materiais/prof'));
+    await nega(quem.ler('lousaMostra/prof'));
+    await nega(quem.por('materiais/prof/m3', m));
+    await nega(quem.por('lousaMostra/prof/presente_1', false));
+  }
+  await nega(ana.por('materiais/ana/m1', m));
 });
