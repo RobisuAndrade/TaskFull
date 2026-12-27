@@ -8,6 +8,8 @@ import { prazo, quando } from '../lib/datas.js';
 import { ConteudoPub, IconePub, NaoAchei, Selo, Topo, useEnvio } from '../ui/Pecas.jsx';
 import { Gravador, Tocador } from '../ui/Audio.jsx';
 import { TextoCorrigido } from '../ui/TextoCorrigido.jsx';
+import { ExercicioCorrigido } from '../ui/Lacunas.jsx';
+import { ResponderExercicio } from './Exercicio.jsx';
 import { useAluno } from './Aluno.jsx';
 
 export function AtividadeAluno() {
@@ -18,12 +20,13 @@ export function AtividadeAluno() {
   const pub = pubs.find((p) => p.id === id && p.tipo === 'atividade');
   if (!pub) return <NaoAchei para="/aluno" />;
   const entrega = entregaDe(e, id, aluno.id);
+  const Fazer = pub.partes ? ResponderExercicio : Responder;
   const correcao = entrega && correcaoDe(e, entrega.id);
   return (
     <div className="estreito">
       {correcao ? <Correcao pub={pub} entrega={entrega} c={correcao} />
         : entrega && !editando ? <Entregue pub={pub} entrega={entrega} aoEditar={() => setEditando(true)} />
-          : <Responder key={pub.id} pub={pub} aluno={aluno} entrega={entrega} aoEntregar={() => { setEditando(false); window.scrollTo(0, 0); }} />}
+          : <Fazer key={pub.id} pub={pub} aluno={aluno} entrega={entrega} aoEntregar={() => { setEditando(false); window.scrollTo(0, 0); }} />}
     </div>
   );
 }
@@ -108,6 +111,7 @@ function Correcao({ pub, entrega, c }) {
         <p className="texto-longo">{c.comentario || 'Sua atividade foi corrigida.'}</p>
       </div>
       {c.comentarioAudio && <section className="bloco"><h2>Comentário de {e.ajustes.comoChamam}</h2><Tocador audio={c.comentarioAudio} fala={c.comentario} /></section>}
+      {pub.partes && <section className="bloco"><h2>Suas respostas</h2><ExercicioCorrigido partes={pub.partes} itens={c.itens} idioma={e.ajustes.idioma} /></section>}
       {entrega.texto && <section className="bloco"><h2>Seu texto</h2><TextoCorrigido texto={entrega.texto} marcas={c.marcas} idioma={e.ajustes.idioma} /></section>}
       {entrega.audio && <section className="bloco"><h2>Seu áudio</h2><Tocador audio={entrega.audio} fala={entrega.texto} notas={c.notasAudio} /></section>}
       {entrega.arquivo && <section className="bloco"><h2>Seu arquivo</h2><div className="anexo"><FileText size={18} aria-hidden="true" />{entrega.arquivo}</div></section>}

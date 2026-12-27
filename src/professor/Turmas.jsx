@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from '../lib/contexto.jsx';
-import { alunosDa, correcaoDe, entregaDe, media, gruposDe, porTema, publicadasDa } from '../lib/consultas.js';
+import { alunosDa, correcaoDe, ehPara, entregaDe, media, gruposDe, porTema, publicadasDa } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { DIAS_SEMANA, horaCurta, prazo, quando } from '../lib/datas.js';
 import { Avatar, Campo, Confirmar, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useEnvio, useTelefone } from '../ui/Pecas.jsx';
@@ -113,9 +113,10 @@ export function Conteudo({ turma }) {
   const selo = (p) => {
     if (p.status === 'rascunho') return <Selo>Rascunho</Selo>;
     if (p.tipo === 'material') return <Selo>Visto por {alunos.filter((a) => p.vistoPor.includes(a.id)).length} de {alunos.length}</Selo>;
-    const entregas = alunos.map((a) => entregaDe(e, p.id, a.id)).filter(Boolean);
-    if (alunos.length && entregas.length === alunos.length && entregas.every((x) => correcaoDe(e, x.id))) return <Selo cor="verde">Corrigida</Selo>;
-    return <Selo cor="sol">{entregas.length} de {alunos.length} entregues</Selo>;
+    const destino = alunos.filter((a) => ehPara(p, a.id));
+    const entregas = destino.map((a) => entregaDe(e, p.id, a.id)).filter(Boolean);
+    if (destino.length && entregas.length === destino.length && entregas.every((x) => correcaoDe(e, x.id))) return <Selo cor="verde">Corrigida</Selo>;
+    return <Selo cor="sol">{entregas.length} de {destino.length} entregues</Selo>;
   };
   return porTema(pubs).map(([tema, itens]) => (
     <section className="bloco" key={tema}>
@@ -124,7 +125,7 @@ export function Conteudo({ turma }) {
         {itens.map((p) => (
           <li key={p.id}>
             <IconePub pub={p} />
-            <div className="meio"><Link to={`/professor/publicar/${p.id}`}>{p.titulo || 'Sem título'}</Link><p className="suave menor">{p.tipo === 'atividade' ? `Atividade${p.prazo ? ` · entrega até ${prazo(p.prazo)}` : ''}` : formatoDe(p)}</p></div>
+            <div className="meio"><Link to={`/professor/publicar/${p.id}`}>{p.titulo || 'Sem título'}</Link><p className="suave menor">{p.tipo === 'atividade' ? `Atividade${p.para ? ` para ${alunos.find((a) => a.id === p.para)?.nome ?? 'um aluno'}` : ''}${p.prazo ? ` · entrega até ${prazo(p.prazo)}` : ''}` : formatoDe(p)}</p></div>
             {selo(p)}
           </li>
         ))}
@@ -141,8 +142,9 @@ function Alunos({ turma }) {
   return (
     <ul className="lista">
       {alunos.map((a) => {
-        const feitas = atividades.filter((p) => entregaDe(e, p.id, a.id)).length;
-        return <li key={a.id}><Avatar nome={a.nome} /><div className="meio">{e.turmas.some((t) => t.id === a.id) ? <Link to={`/professor/alunos/${a.id}`}>{a.nome}</Link> : <b>{a.nome}</b>}<p className="suave menor">{a.email || a.usuario || 'Ainda não entrou'}</p></div><Selo cor={feitas === atividades.length ? 'verde' : 'sol'}>{feitas} de {atividades.length} atividades</Selo></li>;
+        const dele = atividades.filter((p) => ehPara(p, a.id));
+        const feitas = dele.filter((p) => entregaDe(e, p.id, a.id)).length;
+        return <li key={a.id}><Avatar nome={a.nome} /><div className="meio">{e.turmas.some((t) => t.id === a.id) ? <Link to={`/professor/alunos/${a.id}`}>{a.nome}</Link> : <b>{a.nome}</b>}<p className="suave menor">{a.email || a.usuario || 'Ainda não entrou'}</p></div><Selo cor={feitas === dele.length ? 'verde' : 'sol'}>{feitas} de {dele.length} atividades</Selo></li>;
       })}
     </ul>
   );
@@ -157,7 +159,7 @@ function Notas({ turma }) {
   const situacaoDe = (a, p) => {
     const x = entregaDe(e, p.id, a.id);
     const c = x && correcaoDe(e, x.id);
-    return { x, texto: !x ? 'Falta' : !c ? 'Corrigir' : c.nota === null ? 'Sem nota' : mostrarNota(c.nota) };
+    return { x, texto: !ehPara(p, a.id) ? '' : !x ? 'Falta' : !c ? 'Corrigir' : c.nota === null ? 'Sem nota' : mostrarNota(c.nota) };
   };
   // No telefone, um cartão por aluno no lugar da tabela larga.
   if (telefone) {
@@ -169,7 +171,7 @@ function Notas({ turma }) {
             <section className="cartao notas-aluno numeros" key={a.id}>
               <div className="linha-titulo"><h3>{a.nome}</h3><span className="suave">{m === null ? 'Sem média' : <>Média <b>{mostrarNota(Math.round(m * 10) / 10)}</b></>}</span></div>
               <ul>
-                {atividades.map((p) => {
+                {atividades.filter((p) => ehPara(p, a.id)).map((p) => {
                   const { x, texto } = situacaoDe(a, p);
                   return <li key={p.id}>{x ? <Link to={`/professor/corrigir/${x.id}`}><span>{p.titulo}</span><b>{texto}</b></Link> : <div className="suave"><span>{p.titulo}</span><span>{texto}</span></div>}</li>;
                 })}

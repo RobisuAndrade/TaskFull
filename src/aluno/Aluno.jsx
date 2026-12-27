@@ -67,7 +67,7 @@ export function InicioAluno() {
               <Selo cor={s === 'atrasada' ? 'vermelho' : 'sol'}>{s === 'atrasada' ? 'Atrasada' : 'Pendente'}</Selo>
               <h3 style={{ marginTop: 10 }}>{p.titulo}</h3>
               {p.prazo && <p className="suave menor">{s === 'atrasada' ? 'Era para' : 'Entrega até'} {prazo(p.prazo)}</p>}
-              <Link className="btn forte cheio" style={{ marginTop: 14 }} to={`/aluno/atividade/${p.id}`} aria-label={`Responder ${p.titulo}`}>{e.rascunhos[`${p.id}_${aluno.id}`] ? 'Continuar resposta' : 'Responder'}</Link>
+              <Link className="btn forte cheio" style={{ marginTop: 14 }} to={`/aluno/atividade/${p.id}`} aria-label={`Responder ${p.titulo}`}>{e.rascunhos[`${p.id}_${aluno.id}`] || e.andamento[`${p.id}_${aluno.id}`] ? 'Continuar resposta' : 'Responder'}</Link>
             </div>
           ))}
         </div>

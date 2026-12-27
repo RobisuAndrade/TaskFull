@@ -143,6 +143,61 @@
         }
       }
     },
+    "modelos": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$m": {
+          ".write": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
+          ".validate": "newData.hasChildren(['titulo', 'conteudo', 'lacunas', 'mudadoEm'])",
+          "titulo": {
+            ".validate": "newData.isString() && newData.val().length <= 100 && newData.val().length > 0"
+          },
+          "texto": {
+            ".validate": "newData.isString() && newData.val().length <= 2000"
+          },
+          "conteudo": {
+            ".validate": "newData.isString() && newData.val().length <= 8000 && newData.val().length > 0"
+          },
+          "mudadoEm": {
+            ".validate": "newData.isNumber()"
+          },
+          "lacunas": {
+            "$i": {
+              ".validate": "newData.hasChildren(['k', 'ini', 'fim', 'tipo'])",
+              "k": {
+                ".validate": "newData.isString() && newData.val().matches(/^l[0-9]+$/)"
+              },
+              "ini": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "fim": {
+                ".validate": "newData.isNumber() && newData.val() > newData.parent().child('ini').val()"
+              },
+              "tipo": {
+                ".validate": "newData.val() === 'escrever' || newData.val() === 'escolher' || newData.val() === 'destaque'"
+              },
+              "resposta": {
+                ".validate": "newData.isString() && newData.val().length <= 300"
+              },
+              "porque": {
+                ".validate": "newData.isString() && newData.val().length <= 500"
+              },
+              "opcoes": {
+                "$j": {
+                  ".validate": "newData.isString() && newData.val().length <= 100"
+                }
+              },
+              "$outro": {
+                ".validate": false
+              }
+            }
+          },
+          "$outro": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "turmas": {
       ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
       "$t": {
@@ -374,8 +429,142 @@
           "criadaEm": {
             ".validate": "newData.isNumber()"
           },
+          "partes": {
+            "$i": {
+              ".validate": "newData.child('t').isString() || (newData.child('k').isString() && newData.child('tipo').isString())",
+              "t": {
+                ".validate": "newData.isString() && newData.val().length <= 8000"
+              },
+              "k": {
+                ".validate": "newData.isString() && newData.val().matches(/^l[0-9]+$/)"
+              },
+              "tipo": {
+                ".validate": "newData.val() === 'escrever' || newData.val() === 'escolher' || newData.val() === 'destaque'"
+              },
+              "opcoes": {
+                "$j": {
+                  ".validate": "newData.isString() && newData.val().length <= 300"
+                }
+              },
+              "$outro": {
+                ".validate": false
+              }
+            }
+          },
+          "modeloId": {
+            ".validate": "newData.isString() && newData.val().length <= 64"
+          },
           "$outro": {
             ".validate": false
+          }
+        }
+      }
+    },
+    "publicacoesAluno": {
+      "$t": {
+        ".read": "auth != null && (root.child('turmas').child($t).child('professorId').val() === auth.uid && root.child('liberados').child(auth.uid).val() === true)",
+        "$aluno": {
+          ".read": "auth != null && ($aluno === auth.uid || root.child('acessos').child($aluno).val() === auth.uid) && root.child('alunos').child($t).child($aluno).exists()",
+          "$p": {
+            ".write": "auth != null && (root.child('turmas').child($t).child('professorId').val() === auth.uid && root.child('liberados').child(auth.uid).val() === true) && (!newData.exists() || root.child('alunos').child($t).child($aluno).exists())",
+            ".validate": "newData.hasChildren(['tipo', 'titulo', 'criadaEm', 'partes'])",
+            "tipo": {
+              ".validate": "newData.val() === 'atividade' || newData.val() === 'material'"
+            },
+            "titulo": {
+              ".validate": "newData.isString() && newData.val().length <= 100 && newData.val().length > 0"
+            },
+            "texto": {
+              ".validate": "newData.isString() && newData.val().length <= 5000"
+            },
+            "tema": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "link": {
+              ".validate": "newData.isString() && newData.val().length <= 2000 && (newData.val() === '' || newData.val().matches(/^https?:\\/\\//))"
+            },
+            "respostas": {
+              "$i": {
+                ".validate": "newData.val() === 'texto' || newData.val() === 'audio' || newData.val() === 'arquivo'"
+              }
+            },
+            "prazo": {
+              ".validate": "newData.isNumber()"
+            },
+            "criadaEm": {
+              ".validate": "newData.isNumber()"
+            },
+            "partes": {
+              "$i": {
+                ".validate": "newData.child('t').isString() || (newData.child('k').isString() && newData.child('tipo').isString())",
+                "t": {
+                  ".validate": "newData.isString() && newData.val().length <= 8000"
+                },
+                "k": {
+                  ".validate": "newData.isString() && newData.val().matches(/^l[0-9]+$/)"
+                },
+                "tipo": {
+                  ".validate": "newData.val() === 'escrever' || newData.val() === 'escolher' || newData.val() === 'destaque'"
+                },
+                "opcoes": {
+                  "$j": {
+                    ".validate": "newData.isString() && newData.val().length <= 300"
+                  }
+                },
+                "$outro": {
+                  ".validate": false
+                }
+              }
+            },
+            "modeloId": {
+              ".validate": "newData.isString() && newData.val().length <= 64"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "gabaritos": {
+      "$t": {
+        ".read": "auth != null && (root.child('turmas').child($t).child('professorId').val() === auth.uid && root.child('liberados').child(auth.uid).val() === true)",
+        "$p": {
+          ".write": "auth != null && (root.child('turmas').child($t).child('professorId').val() === auth.uid && root.child('liberados').child(auth.uid).val() === true)",
+          "$k": {
+            ".validate": "newData.hasChildren(['resposta']) && $k.matches(/^l[0-9]+$/)",
+            "resposta": {
+              ".validate": "newData.isString() && newData.val().length <= 1000"
+            },
+            "porque": {
+              ".validate": "newData.isString() && newData.val().length <= 500"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "andamento": {
+      "$t": {
+        ".read": "auth != null && (root.child('turmas').child($t).child('professorId').val() === auth.uid && root.child('liberados').child(auth.uid).val() === true)",
+        "$aluno": {
+          ".read": "auth != null && ($aluno === auth.uid || root.child('acessos').child($aluno).val() === auth.uid)",
+          "$p": {
+            ".write": "auth != null && (((root.child('turmas').child($t).child('professorId').val() === auth.uid && root.child('liberados').child(auth.uid).val() === true) && !newData.exists()) || (($aluno === auth.uid || root.child('acessos').child($aluno).val() === auth.uid) && root.child('alunos').child($t).child($aluno).exists() && (!newData.exists() || (!root.child('correcoes').child($t).child($aluno).child($p).exists() && (root.child('publicacoes').child($t).child($p).child('partes').exists() || root.child('publicacoesAluno').child($t).child($aluno).child($p).child('partes').exists())))))",
+            ".validate": "newData.hasChildren(['em'])",
+            "em": {
+              ".validate": "newData.val() === now"
+            },
+            "respostas": {
+              "$k": {
+                ".validate": "newData.isString() && newData.val().length <= 300 && $k.matches(/^l[0-9]+$/)"
+              }
+            },
+            "$outro": {
+              ".validate": false
+            }
           }
         }
       }
@@ -398,13 +587,18 @@
         "$aluno": {
           ".read": "auth != null && ($aluno === auth.uid || root.child('acessos').child($aluno).val() === auth.uid)",
           "$p": {
-            ".write": "auth != null && (((root.child('turmas').child($t).child('professorId').val() === auth.uid && root.child('liberados').child(auth.uid).val() === true) && !newData.exists()) || (($aluno === auth.uid || root.child('acessos').child($aluno).val() === auth.uid) && root.child('alunos').child($t).child($aluno).exists() && newData.exists() && !root.child('correcoes').child($t).child($aluno).child($p).exists() && root.child('publicacoes').child($t).child($p).child('tipo').val() === 'atividade' && (!data.exists() || root.child('publicacoes').child($t).child($p).child('prazo').val() > now)))",
-            ".validate": "newData.hasChildren(['texto', 'enviadaEm'])",
+            ".write": "auth != null && (((root.child('turmas').child($t).child('professorId').val() === auth.uid && root.child('liberados').child(auth.uid).val() === true) && !newData.exists()) || (($aluno === auth.uid || root.child('acessos').child($aluno).val() === auth.uid) && root.child('alunos').child($t).child($aluno).exists() && newData.exists() && !root.child('correcoes').child($t).child($aluno).child($p).exists() && (root.child('publicacoes').child($t).child($p).child('tipo').val() === 'atividade' || root.child('publicacoesAluno').child($t).child($aluno).child($p).exists()) && (!data.exists() || (root.child('publicacoes').child($t).child($p).child('prazo').exists() && root.child('publicacoes').child($t).child($p).child('prazo').val() > now) || (!root.child('publicacoes').child($t).child($p).child('prazo').exists() && root.child('publicacoes').child($t).child($p).child('partes').exists()) || (root.child('publicacoesAluno').child($t).child($aluno).child($p).child('prazo').exists() && root.child('publicacoesAluno').child($t).child($aluno).child($p).child('prazo').val() > now) || (!root.child('publicacoesAluno').child($t).child($aluno).child($p).child('prazo').exists() && root.child('publicacoesAluno').child($t).child($aluno).child($p).child('partes').exists()))))",
+            ".validate": "newData.hasChildren(['enviadaEm']) && (newData.child('texto').exists() || newData.child('respostas').exists())",
             "texto": {
               ".validate": "newData.isString() && newData.val().length <= 8000 && newData.val().length > 0"
             },
             "enviadaEm": {
               ".validate": "newData.val() === now"
+            },
+            "respostas": {
+              "$k": {
+                ".validate": "newData.isString() && newData.val().length <= 300 && $k.matches(/^l[0-9]+$/)"
+              }
             },
             "$outro": {
               ".validate": false
@@ -445,6 +639,29 @@
             },
             "entregaEm": {
               ".validate": "newData.isNumber()"
+            },
+            "itens": {
+              "$k": {
+                ".validate": "$k.matches(/^l[0-9]+$/)",
+                "ok": {
+                  ".validate": "newData.isBoolean()"
+                },
+                "sobre": {
+                  ".validate": "newData.isString() && newData.val().length <= 300"
+                },
+                "certa": {
+                  ".validate": "newData.isString() && newData.val().length <= 1000"
+                },
+                "porque": {
+                  ".validate": "newData.isString() && newData.val().length <= 500"
+                },
+                "comentario": {
+                  ".validate": "newData.isString() && newData.val().length <= 1000"
+                },
+                "$outro": {
+                  ".validate": false
+                }
+              }
             },
             "$outro": {
               ".validate": false
@@ -493,6 +710,29 @@
             "vista": {
               ".write": "auth != null && ($aluno === auth.uid || root.child('acessos').child($aluno).val() === auth.uid) && root.child('alunos').child($t).child($aluno).exists() && data.parent().child('devolvidaEm').exists()",
               ".validate": "newData.isBoolean()"
+            },
+            "itens": {
+              "$k": {
+                ".validate": "$k.matches(/^l[0-9]+$/)",
+                "ok": {
+                  ".validate": "newData.isBoolean()"
+                },
+                "sobre": {
+                  ".validate": "newData.isString() && newData.val().length <= 300"
+                },
+                "certa": {
+                  ".validate": "newData.isString() && newData.val().length <= 1000"
+                },
+                "porque": {
+                  ".validate": "newData.isString() && newData.val().length <= 500"
+                },
+                "comentario": {
+                  ".validate": "newData.isString() && newData.val().length <= 1000"
+                },
+                "$outro": {
+                  ".validate": false
+                }
+              }
             },
             "$outro": {
               ".validate": false

@@ -1,7 +1,8 @@
 // Dados de exemplo. As datas são calculadas a partir de hoje, então a demonstração não envelhece.
+import { acompanharTexto, separar } from './lacunas.js';
 import { DIA, proximoDiaSemana, somaDias, deCampos, paraCampoData } from './datas.js';
 
-export const VERSAO = 2;
+export const VERSAO = 4;
 
 export function criarExemplo(agora = Date.now()) {
   const aulaA2 = proximoDiaSemana(agora, 2, '19:00', 2);
@@ -48,6 +49,16 @@ export function criarExemplo(agora = Date.now()) {
     }),
   ];
 
+  // Atividade predefinida: o original, e uma cópia já enviada para a turma A2.
+  const conteudo = 'Tengo ___ perro muy simpático.\n¿Dónde está ___ problema?\n___ flores son para mi madre.\nQuiero comer ___ manzana.';
+  const gab = [['escrever', 'un', [], 'É a primeira vez que falo dele, então uso “un”.'], ['escolher', 'el', ['la', 'una'], 'Problema termina em -a, mas é masculino.'], ['escrever', 'Las', [], ''], ['escolher', 'una', ['un', 'el'], 'Qualquer maçã, e a palavra é feminina.']];
+  const modelo = {
+    id: 'artigos', titulo: 'Artículos: el, la, un, una', texto: 'Complete com o artigo certo.', conteudo, mudadoEm: agora - 3 * DIA,
+    lacunas: acompanharTexto('', conteudo, []).map((l, i) => ({ ...l, tipo: gab[i][0], resposta: gab[i][1], opcoes: gab[i][2], porque: gab[i][3] })),
+  };
+  const copia = separar(conteudo, modelo.lacunas);
+  publicacoes.push(pub('artigos-a2', 'a2', '', 'atividade', modelo.titulo, 3, { texto: modelo.texto, partes: copia.partes, modeloId: modelo.id }));
+
   const entregas = [];
   const correcoes = {};
   const entregar = (pubId, alunoId, texto, enviadaEm, comAudio, correcao) => {
@@ -68,6 +79,7 @@ export function criarExemplo(agora = Date.now()) {
       comentario: 'Muito bom! Para falar as horas usamos “a las”.', nota: notasDia[id], vista: id !== 'elisa',
     });
   }
+  entregas.push({ id: 'artigos-a2_bruno', pubId: 'artigos-a2', alunoId: 'bruno', texto: '', arquivo: '', audio: null, respostas: { l1: 'un', l2: 'la', l3: 'Los', l4: 'una' }, enviadaEm: agora - 2 * DIA });
   const notasB1 = { gabi: 9, hugo: 8.5, iris: 9.5, joao: 8 };
   for (const id of doB1) entregar('opinion', id, 'En mi opinión es mejor vivir en el campo porque hay menos ruido. Sin embargo, en la ciudad hay más trabajo.', agora - 5 * DIA, false, { comentario: 'Bons argumentos e bom uso de “sin embargo”.', nota: notasB1[id] });
 
@@ -91,7 +103,7 @@ export function criarExemplo(agora = Date.now()) {
       { id: 'marina', nome: 'Marina', codigo: 'marina', individual: true, grupo: null, entrou: false },
     ],
     alunos, publicacoes, entregas, correcoes, aulas,
-    rascunhos: {}, lembretes: [],
+    rascunhos: {}, lembretes: [], modelos: [modelo], gabaritos: { 'artigos-a2': copia.gabarito }, andamento: { 'artigos-a2_carla': { respostas: { l1: 'un', l2: 'el' }, em: agora } },
     lousas: { a2: { exemplo: {
       titulo: 'Rotina e horários', criadaEm: somaDias(aulaA2, -7), mudadaEm: somaDias(aulaA2, -7),
       textos: {

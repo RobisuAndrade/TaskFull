@@ -9,8 +9,11 @@ export const publicadasDa = (e, turmaId) => e.publicacoes.filter((p) => p.turmaI
 export const entregaDe = (e, pubId, alunoId) => e.entregas.find((x) => x.pubId === pubId && x.alunoId === alunoId);
 export const correcaoDe = (e, entregaId) => { const c = e.correcoes[entregaId]; return c?.devolvidaEm ? c : null; };
 export const paraCorrigir = (e) => e.entregas.filter((x) => !correcaoDe(e, x.id)).sort((a, b) => b.enviadaEm - a.enviadaEm);
-export const faltamEntregar = (e, pub) => alunosDa(e, pub.turmaId).filter((a) => !entregaDe(e, pub.id, a.id));
-export const ultimaAtividade = (e, turmaId) => publicadasDa(e, turmaId).filter((p) => p.tipo === 'atividade').sort((a, b) => b.criadaEm - a.criadaEm)[0];
+// Uma atividade pode ser para a turma toda ou só para um aluno dela (pub.para).
+export const ehPara = (pub, alunoId) => !pub.para || pub.para === alunoId;
+export const alunosDaPub = (e, pub) => alunosDa(e, pub.turmaId).filter((a) => ehPara(pub, a.id));
+export const faltamEntregar = (e, pub) => alunosDaPub(e, pub).filter((a) => !entregaDe(e, pub.id, a.id));
+export const ultimaAtividade = (e, turmaId) => publicadasDa(e, turmaId).filter((p) => p.tipo === 'atividade' && !p.para).sort((a, b) => b.criadaEm - a.criadaEm)[0];
 export const aindaVai = (aula, agora = Date.now()) => aula.inicio + aula.minutos * 60_000 > agora;
 // turmaId: um código, uma lista deles, ou nada para todas.
 export const proximasAulas = (e, agora, turmaId) =>

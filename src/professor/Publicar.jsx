@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { FileText, Paperclip, X } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { alunosDa, casaDaTurma } from '../lib/consultas.js';
@@ -16,6 +16,7 @@ export function Publicar() {
   const [busca] = useSearchParams();
   const base = e.publicacoes.find((p) => p.id === (id ?? busca.get('copiar')));
   if (id && !base) return <NaoAchei para="/professor" />;
+  if (base?.partes) return <Navigate to={`/professor/acompanhar/${base.id}`} replace />;
   if (!e.turmas.length) return <><Topo titulo="Nova publicação" /><Vazio titulo="Cadastre um aluno ou crie uma turma primeiro"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link></Vazio></>;
   return <Formulario key={id ?? busca.toString()} base={base} editando={Boolean(id)} turmaInicial={busca.get('turma')} />;
 }

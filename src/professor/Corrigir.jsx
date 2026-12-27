@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
-import { paraCorrigir } from '../lib/consultas.js';
+import { alunosDaPub, paraCorrigir } from '../lib/consultas.js';
 import { lerNota, mostrarNota } from '../lib/correcao.js';
 import { Campo, NaoAchei, Selo, Topo, Vazio, focarErro, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 import { Gravador, Tocador } from '../ui/Audio.jsx';
 import { CanetaVermelha } from '../ui/TextoCorrigido.jsx';
+import { MesaExercicio } from './Acompanhar.jsx';
 import { ItemFila } from './Inicio.jsx';
 
 export function FilaCorrigir() {
@@ -24,6 +25,11 @@ export function FilaCorrigir() {
 export function Corrigir() {
   const { e } = useDados();
   const { id } = useParams();
+  // Atividade predefinida abre mesmo antes da entrega, para acompanhar ao vivo.
+  for (const pub of e.publicacoes) {
+    const aluno = pub.partes && id.startsWith(`${pub.id}_`) && alunosDaPub(e, pub).find((a) => id === `${pub.id}_${a.id}`);
+    if (aluno) return <MesaExercicio key={id} pub={pub} aluno={aluno} />;
+  }
   const entrega = e.entregas.find((x) => x.id === id);
   if (!entrega) return <NaoAchei para="/professor/corrigir" />;
   return <Mesa key={`${id}-${entrega.enviadaEm}`} entrega={entrega} />;
