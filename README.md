@@ -63,6 +63,11 @@ Um nome de usuário não recebe e-mail. Se esquecer a senha, apague a conta no F
 
 ### Liberar um professor
 
-A pessoa cria a conta em "Sou professor e quero criar conta" e o pedido aparece no painel, com os botões Liberar e Recusar. Bloquear um professor não apaga nada.
+No painel, em "Contas novas":
+
+- **Pedido:** a pessoa cria a conta em "Sou professor e quero criar conta" e o pedido aparece com os botões Aceitar e Recusar.
+- **Link:** "Gerar link" cria um convite. Quem cria a conta por ele já entra como professor. Cada link serve para uma conta e vale 7 dias.
+
+Bloquear um professor não apaga nada.
 
 Nunca colocar senha, conta de serviço ou arquivo `.env.local` neste repositório.

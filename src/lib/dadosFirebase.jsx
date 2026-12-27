@@ -6,6 +6,7 @@ import {
   sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile,
 } from 'firebase/auth';
 import { connectDatabaseEmulator, get, getDatabase, onValue, push, ref, serverTimestamp, update } from 'firebase/database';
+import { DIA } from './datas.js';
 import { config, usarEmulador } from './config.js';
 import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
 import { alunosDa } from './consultas.js';
@@ -84,8 +85,8 @@ export default function ProvedorFirebase({ children }) {
       ouvindo.current.set(c, onValue(ref(db, c), (s) => setRaw((r) => ({ ...r, [c]: s.val() })), () => {
         if (!ouvindo.current.has(c)) return;
         setRaw((r) => ({ ...r, [c]: null }));
-        // Estes dois só faltam quando as regras novas ainda não foram publicadas; o resto do site segue igual.
-        if (!/^(admins|pedidos)\//.test(c)) setFalha(true);
+        // Estes só faltam quando as regras novas ainda não foram publicadas; o resto do site segue igual.
+        if (!/^(admins\/|pedidos\/|convitesProfessor$)/.test(c)) setFalha(true);
       }));
     }
     for (const [c, parar] of ouvindo.current) if (!quero.has(c)) { parar(); ouvindo.current.delete(c); }
@@ -132,6 +133,18 @@ export default function ProvedorFirebase({ children }) {
       liberar: (id) => gravar({ [`liberados/${id}`]: true }),
       bloquear: (id) => gravar({ [`liberados/${id}`]: null }),
       recusar: (id) => gravar({ [`pedidos/${id}`]: null }),
+      gerarConvite: async (para) => {
+        const codigo = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('');
+        try {
+          await update(ref(db), { [`convitesProfessor/${codigo}`]: { ...(para ? { para } : {}), criadoEm: serverTimestamp(), expiraEm: Date.now() + 7 * DIA } });
+          return true;
+        } catch (x) {
+          console.error(x);
+          avisar(/permission/i.test(`${x.code} ${x.message}`) ? 'O banco recusou. Publique as regras novas no Firebase e tente de novo.' : 'Não consegui criar o link. Confira a internet e tente de novo.');
+          return false;
+        }
+      },
+      apagarConvite: (codigo) => gravar({ [`convitesProfessor/${codigo}`]: null }),
       salvarAjustes: ({ nome, comoChamam, espaco, idioma, cor }) => {
         const m = { [`perfis/${atual.current.uid}`]: { nome, comoChamam, espaco, idioma, cor } };
         for (const t of atual.current.e.turmas) m[`convites/${t.codigo}`] = convite(t, { comoChamam, espaco, cor });
@@ -198,7 +211,7 @@ export default function ProvedorFirebase({ children }) {
       },
       excluirAula: (id) => gravar({ [`aulas/${atual.current.e.aulas.find((x) => x.id === id).turmaId}/${id}`]: null }),
     };
-  }, [gravar]);
+  }, [gravar, avisar]);
 
   // Estas devolvem o texto do erro, ou null se deu certo. As telas mostram embaixo do campo.
   const conta = useMemo(() => {
@@ -219,6 +232,30 @@ export default function ProvedorFirebase({ children }) {
       },
       sair: () => signOut(auth),
       lerConvite: async (codigo) => (await get(ref(db, `convites/${codigo}`))).val(),
+      conviteProfessorVale: async (codigo) => {
+        if (!/^[a-f0-9]{32}$/.test(codigo)) return false;
+        const c = (await get(ref(db, `convitesProfessor/${codigo}`))).val();
+        return Boolean(c && !c.usadoPor && c.expiraEm > Date.now());
+      },
+      // Gasta o convite e libera a conta na mesma gravação: ou acontece tudo, ou nada.
+      usarConviteProfessor: async (codigo, nome) => {
+        const u = auth.currentUser;
+        try {
+          if (u.displayName !== nome) await updateProfile(u, { displayName: nome });
+          await update(ref(db), {
+            [`convitesProfessor/${codigo}/usadoPor`]: u.uid,
+            [`convitesProfessor/${codigo}/usadoEm`]: serverTimestamp(),
+            [`pedidos/${u.uid}`]: { nome: nome.slice(0, 40), email: u.email, em: serverTimestamp(), convite: codigo },
+            [`liberados/${u.uid}`]: true,
+          });
+          return null;
+        } catch (x) {
+          console.error(x);
+          const texto = /permission/i.test(`${x.code} ${x.message}`) ? 'Este convite não serve para esta conta ou não vale mais. Fale com quem cuida do site.' : explicarErro(x);
+          avisar(texto);
+          return texto;
+        }
+      },
       entrarNaTurma: (codigo, convite, nome) => tentar(() => {
         const u = auth.currentUser;
         return update(ref(db), {
@@ -227,7 +264,7 @@ export default function ProvedorFirebase({ children }) {
         });
       }),
     };
-  }, []);
+  }, [avisar]);
 
   const fase = usuario === undefined || (uid && abriu !== uid) ? 'carregando' : !uid ? 'fora' : papel;
   const pediu = Boolean(uid && raw[`pedidos/${uid}`]);

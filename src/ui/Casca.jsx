@@ -1,11 +1,11 @@
 import { NavLink, Link, Navigate, Outlet, useNavigate } from 'react-router-dom';
-import { BookOpen, CalendarDays, ChartNoAxesColumn, House, LayoutDashboard, Pencil, Users } from 'lucide-react';
+import { BookOpen, CalendarDays, ChartNoAxesColumn, House, LayoutDashboard, Pencil, UserPlus, Users } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { paraCorrigir } from '../lib/consultas.js';
 import { Avatar } from './Pecas.jsx';
 
 const MENU = {
-  admin: [['', 'Painel', LayoutDashboard], ['professores', 'Professores', Users]],
+  admin: [['', 'Painel', LayoutDashboard], ['contas', 'Contas novas', UserPlus], ['professores', 'Professores', Users]],
   professor: [['', 'Início', House], ['turmas', 'Turmas', Users], ['corrigir', 'Corrigir', Pencil], ['agenda', 'Agenda', CalendarDays], ['materiais', 'Materiais', BookOpen]],
   aluno: [['', 'Início', House], ['materiais', 'Materiais', BookOpen], ['agenda', 'Agenda', CalendarDays], ['notas', 'Notas', ChartNoAxesColumn]],
 };
@@ -41,7 +41,7 @@ export function Casca({ papel }) {
             <NavLink key={para} to={`/${papel}/${para}`} end={!para}>
               <Icone size={20} aria-hidden="true" />{rotulo}
               {para === 'corrigir' && fila > 0 && <span className="contador" aria-label={`${fila} para corrigir`}>{fila}</span>}
-              {para === 'professores' && pedidos > 0 && <span className="contador" aria-label={`${pedidos} esperando liberação`}>{pedidos}</span>}
+              {para === 'contas' && pedidos > 0 && <span className="contador" aria-label={`${pedidos} esperando liberação`}>{pedidos}</span>}
             </NavLink>
           ))}
         </nav>

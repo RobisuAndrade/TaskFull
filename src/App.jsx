@@ -13,6 +13,8 @@ import { Agenda } from './professor/Agenda.jsx';
 import { Materiais } from './professor/Materiais.jsx';
 import { Ajustes } from './professor/Ajustes.jsx';
 import { PainelAdmin, ProfessorAdmin, ProfessoresAdmin } from './admin/Admin.jsx';
+import { ContasAdmin } from './admin/Contas.jsx';
+import { ConviteProfessor } from './ConviteProfessor.jsx';
 import { AgendaAluno, ContaAluno, InicioAluno, MateriaisAluno, MaterialAluno, NotasAluno } from './aluno/Aluno.jsx';
 import { AtividadeAluno } from './aluno/Atividade.jsx';
 
@@ -23,7 +25,7 @@ export function App() {
   const { pathname } = useLocation();
   useEffect(() => { document.documentElement.style.setProperty('--marca', CORES[e.ajustes.cor] ?? CORES.azul); }, [e.ajustes.cor]);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
-  const convite = pathname.startsWith('/entrar/');
+  const convite = pathname.startsWith('/entrar/') || pathname.startsWith('/convite/');
   if (fase === 'carregando') return <Carregando />;
   // No modo real, cada um só abre o seu lado.
   if (!demo && !convite) {
@@ -35,6 +37,7 @@ export function App() {
       <Routes>
         <Route path="/" element={demo ? <Entrar /> : fase === 'fora' ? <Porta /> : <SemTurma />} />
         <Route path="/entrar/:codigo" element={demo ? <Convite /> : <ConviteReal />} />
+        {!demo && <Route path="/convite/:codigo" element={<ConviteProfessor />} />}
         <Route path="/professor" element={<Casca papel="professor" />}>
           <Route index element={<Inicio />} />
           <Route path="turmas" element={<Turmas />} />
@@ -50,6 +53,7 @@ export function App() {
         {fase === 'admin' && (
           <Route path="/admin" element={<Casca papel="admin" />}>
             <Route index element={<PainelAdmin />} />
+            <Route path="contas" element={<ContasAdmin />} />
             <Route path="professores" element={<ProfessoresAdmin />} />
             <Route path="professores/:id" element={<ProfessorAdmin />} />
             <Route path="*" element={<NaoAchei para="/admin" />} />

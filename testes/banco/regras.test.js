@@ -37,6 +37,7 @@ before(async () => {
   assert.equal(r.status, 200, await r.text());
   await semear({
     admins: { chefe: true },
+    convitesProfessor: Object.fromEntries(['a', 'b', 'c', 'd'].map((l) => [l.repeat(32), { criadoEm: 1, expiraEm: l === 'b' ? passado : futuro }])),
     liberados: { prof: true, outro: true },
     perfis: { prof: { nome: 'P', comoChamam: 'Profe', espaco: 'TaskFull', idioma: 'es-ES', cor: 'azul' } },
     professorTurmas: { prof: { t1: true } }, turmas: { t1: turma }, convites: { 'AAA-222': convite },
@@ -195,4 +196,49 @@ test('professor bloqueado perde tudo; os alunos continuam vendo; liberar de novo
   await chefe.por('liberados/prof', true);
   await eva.mudar(entrar);
   await prof.por('publicacoes/t1/x', pub());
+});
+
+const usar = (uid, letra, x) => ({
+  [`convitesProfessor/${letra.repeat(32)}/usadoPor`]: uid, [`convitesProfessor/${letra.repeat(32)}/usadoEm`]: serverTimestamp(),
+  [`pedidos/${uid}`]: { nome: 'C', email: `${uid}@x.com`, em: serverTimestamp(), convite: letra.repeat(32) }, [`liberados/${uid}`]: true, ...x,
+});
+
+test('link de professor: só o administrador cria, lista e cancela', async () => {
+  const c = (x) => ({ para: 'Marta', criadoEm: serverTimestamp(), expiraEm: futuro, ...x });
+  for (const x of [prof, nova, ana, fora]) { await nega(x.por(`convitesProfessor/${'e'.repeat(32)}`, c())); await nega(x.ler('convitesProfessor')); await nega(x.por(`convitesProfessor/${'a'.repeat(32)}`, null)); }
+  await nega(chefe.por('convitesProfessor/curto', c()));
+  await nega(chefe.por(`convitesProfessor/${'e'.repeat(32)}`, c({ expiraEm: Date.now() + 90 * 86_400_000 })));
+  await nega(chefe.por(`convitesProfessor/${'e'.repeat(32)}`, c({ outro: 1 })));
+  await chefe.por(`convitesProfessor/${'e'.repeat(32)}`, c());
+  assert.equal((await fora.ler(`convitesProfessor/${'e'.repeat(32)}`)).para, 'Marta');
+  await chefe.por(`convitesProfessor/${'e'.repeat(32)}`, null);
+  await nega(como('zeca').mudar(usar('zeca', 'e'))); // cancelado
+});
+
+test('link de professor: libera uma conta só, e só dentro do prazo', async () => {
+  const [c1, c2] = ['c1', 'c2'].map(como);
+  await nega(fora.mudar(usar('c1', 'a')));
+  await nega(c1.mudar(usar('c1', 'b'))); // vencido
+  await nega(c1.mudar(usar('c1', 'f'))); // não existe
+  await nega(c1.mudar(usar('c2', 'a'))); // para outra pessoa
+  await nega(c1.por('liberados/c1', true));
+  await nega(c1.mudar(usar('c1', 'a', { [`convitesProfessor/${'a'.repeat(32)}/usadoPor`]: null }))); // sem gastar o convite
+  await nega(c1.mudar(usar('c1', 'a', { [`convitesProfessor/${'a'.repeat(32)}/expiraEm`]: futuro + 1 })));
+  await c1.por('pedidos/c1', { nome: 'C', email: 'c1@x.com', em: serverTimestamp() }); // já tinha pedido antes
+  await c1.mudar(usar('c1', 'a'));
+  await c1.por('perfis/c1', { nome: 'N', comoChamam: 'N', espaco: 'x', idioma: 'es-ES', cor: 'azul' });
+  await nega(c2.mudar(usar('c2', 'a'))); // já usado
+  await nega(c2.por(`convitesProfessor/${'a'.repeat(32)}/usadoPor`, 'c2'));
+});
+
+test('professor bloqueado não volta sozinho com um link', async () => {
+  const c1 = como('c1b');
+  await c1.mudar(usar('c1b', 'c'));
+  await chefe.por('liberados/c1b', null);
+  await nega(c1.mudar(usar('c1b', 'c'))); // o mesmo link de novo
+  await nega(c1.por('liberados/c1b', true));
+  const bloqueado = como('c1');
+  await chefe.por('liberados/c1', null);
+  await nega(bloqueado.mudar(usar('c1', 'd'))); // link novo
+  await chefe.por('liberados/c1', true);
 });

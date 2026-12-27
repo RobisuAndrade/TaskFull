@@ -126,4 +126,6 @@ test('painel junta turmas e números por professor', () => {
   assert.deepEqual(x.total, { professores: 2, turmas: 3, alunos: 3, atividades: 1, materiais: 1, aulas: 1 });
   assert.equal(x.novidades[0].titulo, 'Dois');
   assert.deepEqual(montarAdmin({}).professores, []);
+  const c = montarAdmin({ perfis: { p: { nome: 'Paula' } }, convitesProfessor: { a: { criadoEm: 1, expiraEm: 50 }, b: { criadoEm: 2, expiraEm: 200 }, c: { criadoEm: 3, expiraEm: 50, usadoPor: 'p', usadoEm: 9 } } }, 100).convites;
+  assert.deepEqual(c.map((y) => [y.id, y.situacao, y.professor]), [['c', 'usado', 'Paula'], ['b', 'aberto', null], ['a', 'vencido', null]]);
 });

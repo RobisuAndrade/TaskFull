@@ -22,19 +22,20 @@ function Acesso({ professor }) {
   return (
     <>
       {professor.situacao === 'esperando' && <button type="button" className="btn claro" disabled={enviando} aria-label={`Recusar ${professor.nome}`} onClick={fazer(acoes.recusar, 'Pedido recusado.')}>Recusar</button>}
-      <button type="button" className="btn forte" disabled={enviando} aria-label={`Liberar ${professor.nome}`} onClick={fazer(acoes.liberar, `${professor.nome} já pode usar o site.`)}>Liberar</button>
+      <button type="button" className="btn forte" disabled={enviando} aria-label={`${professor.situacao === 'esperando' ? 'Aceitar' : 'Liberar'} ${professor.nome}`} onClick={fazer(acoes.liberar, `${professor.nome} já pode usar o site.`)}>{professor.situacao === 'esperando' ? 'Aceitar' : 'Liberar'}</button>
     </>
   );
 }
 
-function Pedidos() {
+export function Pedidos({ sempre }) {
   const { admin } = useDados();
   const pedidos = admin.professores.filter((p) => p.situacao === 'esperando');
-  if (!pedidos.length) return null;
+  if (!pedidos.length && !sempre) return null;
   return (
     <section className="bloco">
-      <h2>Esperando liberação</h2>
-      <ul className="lista">
+      <h2>Pedidos de professores</h2>
+      {!pedidos.length && <Vazio titulo="Ninguém esperando">Quem cria conta de professor sem link aparece aqui para você aceitar ou recusar.</Vazio>}
+      {pedidos.length > 0 && <ul className="lista">
         {pedidos.map((p) => (
           <li key={p.id}>
             <Avatar nome={p.nome} />
@@ -42,7 +43,7 @@ function Pedidos() {
             <div className="acesso"><Acesso professor={p} /></div>
           </li>
         ))}
-      </ul>
+      </ul>}
     </section>
   );
 }
@@ -86,7 +87,7 @@ export function ProfessoresAdmin() {
   const resumo = (p) => `${quantos(p.total.turmas, 'turma', 'turmas')} · ${quantos(p.total.alunos, 'aluno', 'alunos')}`;
   const ultima = (p) => (p.ultima ? quando(p.ultima) : 'nada ainda');
   let corpo;
-  if (!lista.length) corpo = <Vazio titulo="Nenhum professor liberado">Quem cria conta de professor pede a liberação, e o pedido aparece aqui.</Vazio>;
+  if (!lista.length) corpo = <Vazio titulo="Nenhum professor liberado">Aceite um pedido ou mande um link em Contas novas.</Vazio>;
   else if (telefone) {
     corpo = (
       <ul className="lista">
@@ -121,7 +122,7 @@ export function ProfessoresAdmin() {
       </div>
     );
   }
-  return <><Topo titulo="Professores" /><Pedidos /><section className="bloco"><h2>Já usam o site</h2>{corpo}</section></>;
+  return <><Topo titulo="Professores"><Link className="btn forte" to="/admin/contas">Convidar</Link></Topo>{corpo}</>;
 }
 
 export function ProfessorAdmin() {

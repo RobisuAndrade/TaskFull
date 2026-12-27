@@ -17,11 +17,11 @@ export const quandoDoId = (id) => {
   return [...id.slice(0, 8)].reduce((n, c) => n * 64 + LETRAS.indexOf(c), 0);
 };
 
-export const PARTES_ADMIN = ['liberados', 'pedidos', 'perfis', 'turmas', 'alunos', 'publicacoes', 'aulas'];
+export const PARTES_ADMIN = ['liberados', 'pedidos', 'perfis', 'turmas', 'alunos', 'publicacoes', 'aulas', 'convitesProfessor'];
 
 // Junta tudo por professor. situacao: 'liberado', 'bloqueado' (já usou o site) ou 'esperando' (nunca foi liberado).
-export function montarAdmin(raw) {
-  const { liberados, pedidos, perfis, turmas, alunos, publicacoes, aulas } = Object.fromEntries(PARTES_ADMIN.map((p) => [p, raw[p] ?? {}]));
+export function montarAdmin(raw, agora = Date.now()) {
+  const { liberados, pedidos, perfis, turmas, alunos, publicacoes, aulas, convitesProfessor } = Object.fromEntries(PARTES_ADMIN.map((p) => [p, raw[p] ?? {}]));
   const novidades = [];
   const daTurma = lista(turmas).map(([id, t]) => {
     const pubs = lista(publicacoes[id]);
@@ -58,5 +58,10 @@ export function montarAdmin(raw) {
       ultima: novidades.find((n) => n.professorId === id)?.em ?? null,
     };
   }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-  return { professores, novidades, total: { professores: professores.filter((p) => p.situacao === 'liberado').length, ...contar(daTurma) } };
+  const convites = lista(convitesProfessor).map(([id, c]) => ({
+    id, para: c.para ?? '', criadoEm: c.criadoEm, expiraEm: c.expiraEm, usadoEm: c.usadoEm ?? null,
+    situacao: c.usadoPor ? 'usado' : c.expiraEm > agora ? 'aberto' : 'vencido',
+    professor: c.usadoPor ? professores.find((p) => p.id === c.usadoPor)?.nome ?? null : null,
+  })).sort((a, b) => b.criadoEm - a.criadoEm);
+  return { professores, novidades, convites, total: { professores: professores.filter((p) => p.situacao === 'liberado').length, ...contar(daTurma) } };
 }

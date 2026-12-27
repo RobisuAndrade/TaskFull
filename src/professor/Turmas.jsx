@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Link2 } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { alunosDa, correcaoDe, entregaDe, media, porTema, publicadasDa } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { DIAS_SEMANA, horaCurta, prazo } from '../lib/datas.js';
 import { Avatar, Campo, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useEnvio, useTelefone } from '../ui/Pecas.jsx';
+import { CopiarLink } from '../ui/CopiarLink.jsx';
 import { CartaoTurma } from './Inicio.jsx';
 
 export function Turmas() {
@@ -39,23 +39,6 @@ export function Turmas() {
         </form>
       )}
       {e.turmas.length ? <div className="grade">{e.turmas.map((t) => <CartaoTurma key={t.id} turma={t} />)}</div> : <Vazio titulo="Nenhuma turma ainda">Crie a primeira para poder publicar atividades.</Vazio>}
-    </>
-  );
-}
-
-function CopiarLink({ turma }) {
-  const { avisar } = useDados();
-  const [manual, setManual] = useState(false);
-  const base = import.meta.env.MODE === 'previa' ? 'https://endereco-do-site' : window.location.origin;
-  const link = `${base}/entrar/${turma.codigo}`;
-  const copiar = async () => {
-    try { await navigator.clipboard.writeText(link); avisar('Link copiado. É só colar no WhatsApp da turma.'); }
-    catch { setManual(true); }
-  };
-  return (
-    <>
-      <button type="button" className="btn" onClick={copiar}><Link2 size={18} aria-hidden="true" />Copiar link do aluno</button>
-      {manual && <div style={{ flexBasis: '100%' }}><Campo rotulo="Copie este link" readOnly value={link} onFocus={(ev) => ev.target.select()} /></div>}
     </>
   );
 }
@@ -169,7 +152,7 @@ export function Turma() {
   return (
     <>
       <Topo titulo={turma.nome} sub={`${DIAS_SEMANA[turma.dia]}, ${horaCurta(turma.horario)} · ${total} ${total === 1 ? 'aluno' : 'alunos'}`} voltar="/professor/turmas">
-        <CopiarLink turma={turma} />
+        <CopiarLink caminho={`/entrar/${turma.codigo}`} rotulo="Copiar link do aluno" copiado="Link copiado. É só colar no WhatsApp da turma." />
         <Link className="btn forte" to={`/professor/publicar?turma=${id}`}>Publicar</Link>
       </Topo>
       <nav className="abas" aria-label="Partes da turma">

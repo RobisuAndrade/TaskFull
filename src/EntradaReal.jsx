@@ -5,7 +5,7 @@ import { emailDoLogin, FINAL_USUARIO } from './lib/admin.js';
 import { DIAS_SEMANA, horaCurta } from './lib/datas.js';
 import { Campo, Carregando, useEnvio } from './ui/Pecas.jsx';
 
-const Moldura = ({ espaco = 'TaskFull', faixa, children }) => (
+export const Moldura = ({ espaco = 'TaskFull', faixa, children }) => (
   <div className="porta"><div className="faixa"><span className="logo">{espaco}</span>{faixa}</div><div className="dentro">{children}</div></div>
 );
 
@@ -21,8 +21,14 @@ const conferir = (f, novo) => {
 
 // Quem cria a conta pelo convite já entra na turma, sem um segundo botão.
 let entrando = null; // { codigo, nome }
+export const pegarEntrando = (codigo) => {
+  if (entrando?.codigo !== codigo) return null;
+  const { nome } = entrando;
+  entrando = null;
+  return nome;
+};
 
-function FormConta({ novo, botao, codigo }) {
+export function FormConta({ novo, botao, codigo }) {
   const { conta, avisar } = useDados();
   const [f, setF] = useState({ nome: '', email: '', senha: '' });
   const [erros, setErros] = useState({});
@@ -129,9 +135,9 @@ export function ConviteReal() {
     return null;
   };
   useEffect(() => {
-    if (fase !== 'semTurma' || !convite || entrando?.codigo !== codigo) return;
-    const { nome: n } = entrando;
-    entrando = null;
+    if (fase !== 'semTurma' || !convite) return;
+    const n = pegarEntrando(codigo);
+    if (!n) return;
     setNome(n);
     enviar(async () => setErro((await juntar(n)) ?? ''));
   }, [fase, convite, codigo]);
