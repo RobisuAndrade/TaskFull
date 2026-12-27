@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from './lib/contexto.jsx';
-import { useEtapa } from './lib/voltar.jsx';
+import { useEtapa, useVoltar } from './lib/voltar.jsx';
 import { emailDoLogin, FINAL_USUARIO } from './lib/admin.js';
 import { vaiTer } from './lib/consultas.js';
 import { linkMeet } from './lib/links.js';
@@ -9,8 +9,8 @@ import { BotaoChamada, Campo, Carregando, useEnvio } from './ui/Pecas.jsx';
 import { SalvarAgenda } from './ui/SalvarAgenda.jsx';
 import { FaixaConvite } from './ui/FaixaConvite.jsx';
 
-export const Moldura = ({ espaco = 'TaskFull', faixa, children }) => (
-  <div className="porta"><div className="faixa"><span className="logo">{espaco}</span>{faixa}</div><div className="dentro">{children}</div></div>
+export const Moldura = ({ espaco = 'TaskFull', inicio, faixa, children }) => (
+  <div className="porta"><div className="faixa">{inicio ? <Link className="logo" to="/">{espaco}</Link> : <span className="logo">{espaco}</span>}{faixa}</div><div className="dentro">{children}</div></div>
 );
 
 export const ehEmail = (t) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
@@ -74,16 +74,16 @@ export function FormConta({ novo, botao, codigo }) {
   );
 }
 
-export function Porta() {
-  const [novo, etapa] = useEtapa('criar', false);
+export function Porta({ novo = false }) {
+  const { concluir } = useVoltar();
   return (
-    <Moldura faixa={<h1>Aulas, atividades e correções no mesmo lugar</h1>}>
+    <Moldura inicio faixa={<h1>Aulas, atividades e correções no mesmo lugar</h1>}>
       <h2 style={{ marginBottom: 18 }}>{novo ? 'Criar conta de professor' : 'Entrar'}</h2>
       <FormConta key={String(novo)} novo={novo} botao={novo ? 'Criar conta' : 'Entrar'} />
       <p style={{ marginTop: 18, textAlign: 'center' }}>
-        <button type="button" className="link" onClick={() => (novo ? etapa.fechar() : etapa.abrir())}>{novo ? 'Já tenho conta' : 'Sou professor e quero criar conta'}</button>
+        {novo ? <button type="button" className="link" onClick={() => concluir('/entrar')}>Já tenho conta</button> : <Link className="link" to="/criar-conta">Sou professor e quero criar conta</Link>}
       </p>
-      {!novo && <p className="suave menor" style={{ textAlign: 'center' }}>É aluno? Crie a conta pelo link que o professor mandou.</p>}
+      <p className="suave menor" style={{ textAlign: 'center' }}>É aluno? Crie a conta pelo link que o professor mandou.</p>
     </Moldura>
   );
 }
@@ -176,7 +176,7 @@ export function ConviteReal() {
 
   if (erroLer) return <Moldura faixa={<h1>Não consegui abrir o convite</h1>}><p>Confira a internet e recarregue a página.</p></Moldura>;
   if (convite === undefined) return <Carregando />;
-  if (!convite) return <Moldura faixa={<h1>Este convite não vale mais</h1>}><p>Peça um link novo para quem dá a aula.</p><Link className="link" to="/">Já tenho conta</Link></Moldura>;
+  if (!convite) return <Moldura faixa={<h1>Este convite não vale mais</h1>}><p>Peça um link novo para quem dá a aula.</p><Link className="link" to="/entrar">Já tenho conta</Link></Moldura>;
 
   const faixa = <FaixaConvite convite={convite} aula={aula} />;
 

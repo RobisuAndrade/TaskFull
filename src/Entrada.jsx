@@ -26,7 +26,7 @@ export function Entrar() {
   return (
     <div className="porta">
       <div className="faixa">
-        <span className="logo">{e.ajustes.espaco}</span>
+        <Link className="logo" to="/">{e.ajustes.espaco}</Link>
         <h1>Aulas, atividades e correções no mesmo lugar</h1>
       </div>
       <div className="dentro">
@@ -64,7 +64,7 @@ export function Convite() {
     return (
       <div className="porta">
         <div className="faixa"><span className="logo">{e.ajustes.espaco}</span><h1>Este convite não vale mais</h1></div>
-        <div className="dentro"><p>Peça um link novo para quem dá a aula.</p><Link className="link" to="/">Já tenho conta</Link></div>
+        <div className="dentro"><p>Peça um link novo para quem dá a aula.</p><Link className="link" to="/entrar">Já tenho conta</Link></div>
       </div>
     );
   }
@@ -95,7 +95,7 @@ export function Convite() {
           <AvisoSenha />
           <button className="btn forte cheio">Entrar na turma</button>
         </form>
-        <p style={{ marginTop: 14, textAlign: 'center' }}>Já tem conta? <Link className="link" to="/">Entrar</Link></p>
+        <p style={{ marginTop: 14, textAlign: 'center' }}>Já tem conta? <Link className="link" to="/entrar">Entrar</Link></p>
       </div>
     </div>
   );

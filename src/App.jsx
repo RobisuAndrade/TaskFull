@@ -4,6 +4,7 @@ import { useDados } from './lib/contexto.jsx';
 import { useTrilha } from './lib/voltar.jsx';
 import { Convite, Entrar } from './Entrada.jsx';
 import { ConviteReal, Porta, SemTurma } from './EntradaReal.jsx';
+import { PaginaInicial } from './PaginaInicial.jsx';
 import { Casca } from './ui/Casca.jsx';
 import { Carregando, NaoAchei } from './ui/Pecas.jsx';
 import { Inicio } from './professor/Inicio.jsx';
@@ -37,14 +38,19 @@ export function App() {
   // No modo real, cada um só abre o seu lado.
   if (!demo && !convite) {
     const casa = fase === 'admin' ? '/admin' : fase === 'professor' ? '/professor' : fase === 'aluno' ? '/aluno' : '/';
-    if (casa === '/' ? pathname !== '/' : !`${pathname}/`.startsWith(`${casa}/`)) return <Navigate to={casa} replace />;
+    // Sem conta aberta: a página inicial, o login e o cadastro. Quem saiu ou guardou um endereço de dentro cai no login.
+    if (fase === 'fora') {
+      if (!['/', '/entrar', '/criar-conta'].includes(pathname)) return <Navigate to={/^\/(professor|aluno|admin)(\/|$)/.test(pathname) ? '/entrar' : '/'} replace />;
+    } else if (casa === '/' ? pathname !== '/' : !`${pathname}/`.startsWith(`${casa}/`)) return <Navigate to={casa} replace />;
   }
   // A primeira parada do professor novo é o perfil, para conferir o nome e dar nome à página.
   if (fase === 'professor' && perfilNovo && pathname !== '/professor/ajustes') return <Navigate to="/professor/ajustes" replace />;
   return (
     <>
       <Routes>
-        <Route path="/" element={demo ? <Entrar /> : fase === 'fora' ? <Porta /> : <SemTurma />} />
+        <Route path="/" element={demo || fase === 'fora' ? <PaginaInicial /> : <SemTurma />} />
+        <Route path="/entrar" element={demo ? <Entrar /> : <Porta />} />
+        <Route path="/criar-conta" element={demo ? <Navigate to="/entrar" replace /> : <Porta novo />} />
         <Route path="/entrar/:codigo/:aulaId?" element={demo ? <Convite /> : <ConviteReal />} />
         <Route path="/acesso/:codigo" element={<AcessoAluno />} />
         {!demo && <Route path="/convite/:codigo" element={<ConviteProfessor />} />}

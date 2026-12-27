@@ -155,7 +155,7 @@ export function AcessoAluno() {
 
   if (erroLer) return <Moldura faixa={<h1>Não consegui abrir o link</h1>}><p>Confira a internet e recarregue a página.</p></Moldura>;
   if (convite === undefined) return <Carregando />;
-  if (!convite || convite.fechado) return <Moldura faixa={<h1>Este link não vale mais</h1>}><p>Peça um link novo para quem dá a aula.</p><Link className="link" to="/">Já tenho conta</Link></Moldura>;
+  if (!convite || convite.fechado) return <Moldura faixa={<h1>Este link não vale mais</h1>}><p>Peça um link novo para quem dá a aula.</p><Link className="link" to="/entrar">Já tenho conta</Link></Moldura>;
 
   const usado = typeof convite.usado === 'string';
   const primeiro = convite.nome.split(' ')[0];
