@@ -188,7 +188,16 @@ export function ProvedorDemo({ children }) {
         const t = e.turmas.find((x) => x.individual && x.codigo === codigo);
         return t ? { ...e.ajustes, alunoId: t.id, nome: t.nome, aulas: aulasDoConvite(e.aulas.filter((a) => a.turmaId === t.id)), ...(t.entrou ? { usado: e.alunos.find((a) => a.id === t.id).usuario } : {}) } : null;
       },
-      criarAluno: async ({ nome, sobrenome, email }, _, c) => { acoes.criarAcesso(c.alunoId, { nome: `${nome} ${sobrenome}`, email, usuario: email ? '' : usuarioPara(nome, sobrenome) }); return null; },
+      usuarioLivre: async (nome, sobrenome) => {
+        let vez = 0;
+        while (e.alunos.some((a) => a.usuario && a.usuario === usuarioPara(nome, sobrenome, vez))) vez += 1;
+        return usuarioPara(nome, sobrenome, vez);
+      },
+      criarAluno: async ({ nome, sobrenome, email }, _, c) => {
+        const usuario = email ? '' : await conta.usuarioLivre(nome, sobrenome);
+        acoes.criarAcesso(c.alunoId, { nome: `${nome} ${sobrenome}`, email, usuario });
+        return null;
+      },
     };
     return { demo: true, fase: 'demo', e, acoes, conta, aviso, avisar };
   }, [estado, acoes, aviso, avisar]);

@@ -138,7 +138,7 @@ function AcoesAluno({ ficha }) {
 }
 
 export function Aluno() {
-  const { e, acoes, avisar } = useDados();
+  const { e, acoes, avisar, conta, demo } = useDados();
   const { id } = useParams();
   const [enviando, enviar] = useEnvio();
   const [marcando, setMarcando] = useState(false);
@@ -182,8 +182,13 @@ export function Aluno() {
             {ficha.entrou ? (
               <>
                 <p style={{ margin: '6px 0 12px' }}>{aluno.usuario ? <>Entra com o usuário <b>{aluno.usuario}</b>.</> : <>Entra com o e-mail <b style={{ overflowWrap: 'anywhere' }}>{aluno.email}</b>.</>}</p>
-                <Confirmar key={ficha.codigo} rotulo="Esqueceu a senha" className="btn claro" pergunta={`Liberar uma senha nova para ${ficha.nome}? A senha e o link atuais param de funcionar. Atividades e notas continuam.`} sim="Liberar" disabled={enviando}
-                  aoConfirmar={() => enviar(async () => { if (await acoes.liberarSenha(id) !== false) avisar('Pronto. Copie o link novo e mande para o aluno criar outra senha.'); })} />
+                <div className="form" style={{ gap: 8 }}>
+                  {aluno.email && !demo && (
+                    <button type="button" className="btn" disabled={enviando} onClick={() => enviar(async () => { avisar(await conta.recuperar(aluno.email) ?? `E-mail enviado para ${aluno.email}. Peça para olhar também no spam.`); })}>Enviar e-mail para trocar a senha</button>
+                  )}
+                  <Confirmar key={ficha.codigo} rotulo={aluno.email ? 'Perdeu o e-mail também' : 'Esqueceu a senha'} className="btn claro" pergunta={`Liberar uma senha nova para ${ficha.nome}? A senha e o link atuais param de funcionar. Atividades e notas continuam.`} sim="Liberar" disabled={enviando}
+                    aoConfirmar={() => enviar(async () => { if (await acoes.liberarSenha(id) !== false) avisar('Pronto. Copie o link novo e mande para o aluno criar outra senha.'); })} />
+                </div>
               </>
             ) : <p style={{ marginTop: 6 }}>Ainda não entrou. Mande o link para {ficha.nome.split(' ')[0]} criar a senha.</p>}
           </section>

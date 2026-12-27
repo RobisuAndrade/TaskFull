@@ -371,6 +371,13 @@
         }
       }
     },
+    "logins": {
+      "$usuario": {
+        ".read": true,
+        ".write": "auth != null && newData.exists() && auth.token.email === $usuario.replace(',', '.') + '@taskfull.local'",
+        ".validate": "newData.val() === true"
+      }
+    },
     "acessos": {
       "$aluno": {
         ".read": "auth != null && (data.val() === auth.uid || (root.child('turmas').child($aluno).child('professorId').val() === auth.uid && root.child('liberados').child(auth.uid).val() === true))",
