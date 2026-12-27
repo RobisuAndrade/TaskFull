@@ -87,7 +87,7 @@ export function Estudo({ destino, aluno, grupo }) {
       ) : <p className="suave" style={{ marginBottom: 24 }}>Para mandar algo só para esta pessoa, use uma <Link to="/professor/materiais/predefinidas">atividade predefinida</Link>.</p>}
       <Lista titulo="Atividades" vazio="Nenhuma atividade ainda" pubs={pubs.filter((p) => p.tipo === 'atividade')} aluno={aluno} />
       <Lista titulo="Materiais de estudo" vazio="Nenhum material ainda" pubs={pubs.filter((p) => p.tipo === 'material')} aluno={aluno} />
-      {aluno && grupo && <p style={{ marginTop: 20 }}><Link className="link" to={`/professor/turmas/${grupo.id}/estudo`}>Ver também o que foi para a turma {grupo.nome}</Link></p>}
+      {aluno && grupo && <p style={{ marginTop: 20 }}><Link className="link" to={`/professor/turmas/${grupo.id}`}>Ver também o que foi para a turma {grupo.nome}</Link></p>}
     </>
   );
 }

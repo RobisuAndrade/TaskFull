@@ -86,6 +86,8 @@ Bloquear um professor não apaga nada.
 
 A conta nova abre em "Seu perfil", com o nome da página em destaque e uma sugestão pronta. O cartão logo abaixo mostra como o aluno vê. Enquanto a página se chamar "TaskFull", o início do professor lembra de dar um nome. Depois, o perfil abre tocando na foto do menu.
 
+Ao salvar, o início mostra "Por onde começar", com "Criar turma" e "Criar link para novo aluno". Depois do primeiro cadastro, os dois botões continuam em "Suas turmas".
+
 ### Renomear ou excluir uma turma
 
 Em "Turmas", cada turma tem os botões Renomear e Excluir. Excluir esconde a turma do professor e dos alunos e desliga os convites, mas não apaga atividades, respostas nem notas. "Restaurar", no fim da mesma tela, traz tudo de volta com o mesmo link. Enquanto isso, o aluno pode entrar em outra turma.
@@ -104,8 +106,9 @@ No banco, o aluno cadastrado é uma turma com `individual: true`, em que ele é 
 
 ### Guias de turma e de aluno
 
-- **Próximas aulas**, **Atividades e estudo**, **Contatos**, **Acesso** e **Lousa**. A turma tem também **Notas**.
-- **Acesso** mostra quando o aluno entrou pela última vez (`ultimosAcessos`, só o professor lê) e tem bloquear, trocar a senha, mudar o e-mail, a turma e o nome.
+- No aluno: **Atividades e estudo**, **Lousa**, **Turmas**, **Próximas aulas**, **Contatos** e **Acesso**. A turma troca Turmas e Contatos por **Alunos e contatos** e **Notas**.
+- **Contatos** guarda o WhatsApp e o e-mail para a professora falar com o aluno. O e-mail de entrar no site é outro, em Acesso.
+- **Acesso** mostra quando o aluno entrou pela última vez (`ultimosAcessos`, só o professor lê) e tem bloquear, trocar a senha, mudar o e-mail e o nome. O link do aluno aparece pronto; só muda ao liberar senha nova ou trocar o e-mail.
 - **Bloquear** vale nas regras do banco. Para o aluno cadastrado, a conta sai de `acessos` e fica guardada em `bloqueados`, e desbloquear a devolve. Para quem entrou pelo link da turma, as regras olham `bloqueados/{turma}/{conta}`.
 - **Mudar o e-mail** gera um link novo com o e-mail já preenchido, e a conta antiga para. O Firebase só deixa cada pessoa mudar o próprio login; mudar o de outra exigiria um servidor. Quem entrou pelo link da turma não tem essa opção.
 
