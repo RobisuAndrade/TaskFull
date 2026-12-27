@@ -30,6 +30,7 @@ Abra http://localhost:5173. Para ver professor e aluno ao mesmo tempo, abra duas
 
 ## Onde fica cada coisa
 
+- `src/PaginaInicial.jsx`: o que vê quem abre o site sem link e sem conta aberta. O login fica em `/entrar` e o cadastro em `/criar-conta`
 - `src/professor`, `src/aluno` e `src/admin`: as telas
 - `src/lousa`: a lousa da aula
 - `src/ui`: peças usadas nos dois lados (áudio, texto corrigido, menu)

@@ -39,7 +39,7 @@ export function ConviteProfessor() {
   if (fase === 'professor') return <Navigate to="/professor" replace />;
   if (erroLer) return <Moldura faixa={<h1>Não consegui abrir o convite</h1>}><p>Confira a internet e recarregue a página.</p></Moldura>;
   if (vale === undefined) return <Carregando />;
-  if (!vale) return <Moldura faixa={<h1>Este convite não vale mais</h1>}><p>Ele já foi usado, venceu ou foi cancelado. Peça um link novo para quem cuida do site.</p><Link className="link" to="/">Já tenho conta</Link></Moldura>;
+  if (!vale) return <Moldura faixa={<h1>Este convite não vale mais</h1>}><p>Ele já foi usado, venceu ou foi cancelado. Peça um link novo para quem cuida do site.</p><Link className="link" to="/entrar">Já tenho conta</Link></Moldura>;
 
   const faixa = <><h1>Crie sua conta de professor</h1><p style={{ marginTop: 12 }}>Você foi convidado para dar aulas aqui.</p></>;
   if (fase === 'admin' || fase === 'aluno') {
