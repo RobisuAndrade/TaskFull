@@ -40,6 +40,14 @@ export function ProvedorDemo({ children }) {
   const acoes = useMemo(() => {
     const mudar = (fn) => setEstado((antes) => { const e = structuredClone(antes); fn(e); return e; });
     return {
+      gravarNo: (mudancas) => mudar((e) => {
+        for (const [caminho, valor] of Object.entries(mudancas)) {
+          const partes = caminho.split('/');
+          const fim = partes.pop();
+          const no = partes.reduce((o, p) => (o[p] ??= {}), e);
+          if (valor === null) delete no[fim]; else no[fim] = valor;
+        }
+      }),
       recomecar: () => setEstado(criarExemplo()),
       salvarAjustes: (dados) => mudar((e) => { Object.assign(e.ajustes, dados); }),
       entrarComoAluno: (id) => mudar((e) => { e.alunoAtual = id; }),

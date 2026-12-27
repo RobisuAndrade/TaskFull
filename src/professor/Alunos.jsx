@@ -6,6 +6,7 @@ import { deCampos, diaLongo, hora, paraCampoData, quando, somaDias } from '../li
 import { Avatar, Campo, Confirmar, NaoAchei, Selo, Topo, Vazio, useEnvio } from '../ui/Pecas.jsx';
 import { CopiarLink } from '../ui/CopiarLink.jsx';
 import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
+import { ListaLousas } from '../lousa/ListaLousas.jsx';
 import { FormAula } from './Agenda.jsx';
 import { Conteudo } from './Turmas.jsx';
 
@@ -165,6 +166,10 @@ export function Aluno() {
           <section className="bloco">
             <h2>Só para {ficha.nome.split(' ')[0]}</h2>
             <Conteudo turma={ficha} />
+          </section>
+          <section className="bloco">
+            <h2>Lousa</h2>
+            <ListaLousas turma={ficha} />
           </section>
         </div>
         <div className="form" style={{ alignContent: 'start' }}>
