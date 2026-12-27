@@ -71,6 +71,10 @@ No painel, em "Contas novas":
 
 Bloquear um professor não apaga nada.
 
+### Primeira entrada do professor
+
+A conta nova abre em "Seu perfil", com o nome da página em destaque e uma sugestão pronta. O cartão logo abaixo mostra como o aluno vê. Enquanto a página se chamar "TaskFull", o início do professor lembra de dar um nome. Depois, o perfil abre tocando na foto do menu.
+
 ### Renomear ou excluir uma turma
 
 Em "Turmas", cada turma tem os botões Renomear e Excluir. Excluir esconde a turma do professor e dos alunos e desliga os convites, mas não apaga atividades, respostas nem notas. "Restaurar", no fim da mesma tela, traz tudo de volta com o mesmo link. Enquanto isso, o aluno pode entrar em outra turma.
@@ -91,6 +95,12 @@ Em "Materiais", aba "Atividades predefinidas". A professora escreve as frases, t
 
 Enquanto o aluno preenche, a professora vê ao vivo e já pode comentar cada resposta. O site confere sozinho e sugere a nota; ela decide. O aluno só vê comentários e respostas certas depois da devolução.
 
+### Financeiro
+
+O professor marca à mão quem está em dia e quem está pendente. O site não cobra nem recebe pagamento. No computador fica no menu; no telefone, é uma guia dentro de "Alunos".
+
+Só o próprio professor lê e grava essas marcações (`financeiro/{professor}/{aluno}`). Nem o aluno nem o administrador têm acesso.
+
 ### Convidar um aluno
 
 - **Link da turma** (na turma): mostra o nome do professor, a turma, o dia e o horário.
@@ -105,6 +115,9 @@ Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o ca
 - Escrever, desenhar, marca-texto, borracha e imagem (também com Ctrl+V). Tudo é salvo sozinho.
 - A busca abre o Google em uma janela ao lado, porque ele não deixa abrir dentro de outro site.
 - As guias abrem ao passar o mouse (no telefone, no botão "Guias"). "Aulas passadas" mostra o que foi escrito antes naquela turma. As prontas ficam em `src/lib/guias.js`; o professor cria as próprias no site.
+- "Fixar menu" deixa o menu sempre na tela; solto, ele aparece ao levar o mouse até a borda. Cada guia aberta também pode ser fixada, e a lousa encolhe para não ficar coberta.
+- Em Materiais, "Atividades predefinidas", cada frase e cada atividade tem o interruptor "Aparece na lousa".
+- "Meus materiais" traz o que está em Materiais. Um material pode ser "Só para mim", sem turma nem aluno. Imagens vão para a lousa; os outros arquivos são baixados.
 
 ### Salvar a aula na agenda
 

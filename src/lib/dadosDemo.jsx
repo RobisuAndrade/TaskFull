@@ -59,6 +59,7 @@ export function ProvedorDemo({ children }) {
       // Na demonstração, quem está na tela é o professor ou o aluno, conforme o endereço.
       salvarFoto: (foto) => mudar((e) => { for (const x of /\/aluno(\/|$)/.test(window.location.href) ? e.alunos.filter((a) => a.id === e.alunoAtual) : [e.ajustes]) x.foto = foto; }),
       enviarArquivo: async (arquivo) => { const id = novoId(); arquivos.set(id, await emBase64(arquivo)); return id; },
+      lerAnexo: async ({ id }) => arquivos.get(id) ?? (avisar('Na demonstração, este arquivo é só um exemplo.'), null),
       baixarAnexo: async ({ id, nome }) => (arquivos.has(id) ? baixar(arquivos.get(id), nome, tipoArquivo(nome)) : avisar('Na demonstração, este arquivo é só um exemplo.')),
       criarTurma: (dados) => { const id = novoId(); mudar((e) => { e.turmas.push({ id, codigo: novoCodigo(), ...dados }); }); return id; },
       renomearTurma: (id, nome) => mudar((e) => { e.turmas.find((t) => t.id === id).nome = nome; }),
@@ -101,6 +102,11 @@ export function ProvedorDemo({ children }) {
       salvarPublicacao: (dados) => {
         const id = dados.id ?? novoId();
         mudar((e) => {
+          if (dados.status === 'guardado') {
+            e.publicacoes = e.publicacoes.filter((p) => p.id !== id);
+            e.guardados = [...e.guardados.filter((p) => p.id !== id), { criadaEm: Date.now(), ...e.guardados.find((p) => p.id === id), ...dados, id }];
+            return;
+          }
           const antiga = e.publicacoes.find((p) => p.id === id);
           if (antiga) {
             const estreia = antiga.status === 'rascunho' && dados.status === 'publicada';
@@ -113,6 +119,7 @@ export function ProvedorDemo({ children }) {
         for (const x of e.entregas) if (x.pubId === id) delete e.correcoes[x.id];
         e.entregas = e.entregas.filter((x) => x.pubId !== id);
         e.publicacoes = e.publicacoes.filter((p) => p.id !== id);
+        e.guardados = e.guardados.filter((p) => p.id !== id);
         e.lembretes = e.lembretes.filter((l) => l.pubId !== id);
       }),
       marcarVisto: (pubId, alunoId) => mudar((e) => {
@@ -138,6 +145,7 @@ export function ProvedorDemo({ children }) {
         e.lembretes = e.lembretes.filter((l) => !(l.pubId === pubId && l.alunoId === alunoId));
       }),
       salvarCorrecao: (entregaId, dados) => mudar((e) => { e.correcoes[entregaId] = { ...e.correcoes[entregaId], ...dados }; }),
+      marcarPagamento: (alunoId, situacao) => mudar((e) => { e.financeiro[alunoId] = { situacao, em: Date.now() }; }),
       salvarModelo: (dados) => {
         const id = dados.id ?? novoId();
         mudar((e) => { e.modelos = [...e.modelos.filter((m) => m.id !== id), { ...dados, id, mudadoEm: Date.now() }]; });
@@ -161,7 +169,7 @@ export function ProvedorDemo({ children }) {
   }, [avisar]);
 
   const valor = useMemo(() => {
-    const e = semExcluidas(estado);
+    const e = { ...semExcluidas(estado), lousaMostra: estado.lousaMostra?.demo ?? {} };
     const conta = {
       lerConviteAluno: async (codigo) => {
         const t = e.turmas.find((x) => x.individual && x.codigo === codigo);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { BookOpen, ChevronLeft, Eraser, Hand, Highlighter, ImagePlus, Minus, Pencil, Plus, Redo2, Trash2, Type, Undo2, X } from 'lucide-react';
+import { BookOpen, ChevronLeft, Eraser, Hand, Highlighter, ImagePlus, Minus, PanelRight, Pencil, Pin, PinOff, Plus, Redo2, Trash2, Type, Undo2, X } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { useJanela, useVoltar } from '../lib/voltar.jsx';
 import { mesmoDia, diaLongo } from '../lib/datas.js';
@@ -11,7 +11,7 @@ import { ProximaAula } from '../ui/ProximaAula.jsx';
 import { Busca, Guias } from './Apoio.jsx';
 import { Quadro } from './Quadro.jsx';
 import { SemRegras } from './ListaLousas.jsx';
-import { useNo } from './dados.js';
+import { useEscolha, useNo } from './dados.js';
 import { encolherImagem } from './imagem.js';
 import './lousa.css';
 
@@ -56,6 +56,7 @@ function Aberta({ turma, id, lousas }) {
   const { voltar: sair } = useVoltar();
   const arquivo = useRef();
   const z = zoom ?? cabe;
+  const [menuFixo, setMenuFixo] = useEscolha('menu-fixo', true);
 
   const atual = useRef();
   atual.current = { existe: Boolean(lousa), titulo, textos: lousa?.textos ?? {}, desenhos: desenhos ?? {} };
@@ -96,7 +97,15 @@ function Aberta({ turma, id, lousas }) {
   const lugarLivre = () => dentro({ x: 40, y: fundo(atual.current.textos, atual.current.desenhos) + 50 });
   const colocar = (texto) => {
     const lugar = lugarLivre();
-    mudar({ [`textos/${novoIdLousa()}`]: { ...lugar, texto: texto.slice(0, 4000), cor, tam: 'm' } });
+    // O banco aceita até 4000 letras por texto: o que passar disso continua em outra caixa, logo abaixo.
+    const caixas = {};
+    let y = lugar.y;
+    for (let i = 0; i < texto.length; i += 4000) {
+      const caixa = { ...dentro({ x: lugar.x, y }), texto: texto.slice(i, i + 4000), cor, tam: 'm' };
+      caixas[`textos/${novoIdLousa()}`] = caixa;
+      y = fundo({ caixa }) + 30;
+    }
+    mudar(caixas);
     if (telefone) { guias.fechar(); avisar('Está na lousa.'); }
     mostrar(lugar.y);
   };
@@ -109,6 +118,7 @@ function Aberta({ turma, id, lousas }) {
       mudar({ [`desenhos/${item}`]: { tipo: 'imagem', ...lugar, w: largura, h: Math.round((largura * h) / w), src } });
       if (ferramenta !== 'mao' && ferramenta !== 'texto') setFerramenta('mao');
       setAtivo(item);
+      guias.fechar();
       mostrar(lugar.y);
     } catch (x) { console.error(x); avisar('Não consegui abrir essa imagem. Tente em JPG ou PNG.'); }
   };
@@ -158,7 +168,7 @@ function Aberta({ turma, id, lousas }) {
   };
   const salvarTitulo = () => { if (lousa ? titulo.trim() !== (lousa.titulo ?? '') : titulo.trim() && titulo !== aulaHoje?.assunto) gravar({ [`lousas/${turma.id}/${id}/titulo`]: titulo.trim() }); };
   const mudarZoom = (n) => setZoom(Math.min(2.4, Math.max(0.4, Math.round((z + n) * 10) / 10)));
-  const apoio = <><Busca /><Guias telefone={telefone} turma={turma} lousas={lousas} atual={id} colocar={colocar} /></>;
+  const apoio = <><Busca /><Guias telefone={telefone} turma={turma} lousas={lousas} atual={id} colocar={colocar} colocarImagem={colocarImagem} /></>;
   const estado = !demo && !conectado ? 'Sem internet. Não feche a página.' : salvando ? 'Salvando…' : lousa ? 'Salvo' : '';
 
   return (
@@ -198,7 +208,15 @@ function Aberta({ turma, id, lousas }) {
 
       <div className="lousa-meio">
         <Quadro rolagem={rolagem} z={z} textos={lousa?.textos} desenhos={desenhos} ferramenta={ferramenta} cor={cor} ativo={ativo} setAtivo={setAtivo} mudar={mudar} atual={atual} idioma={e.ajustes.idioma} />
-        {!telefone && <aside className="lousa-lado" aria-label="Apoio da aula">{apoio}</aside>}
+        {!telefone && (
+          <div className={`lousa-canto ${menuFixo ? '' : 'solto'}`}>
+            {!menuFixo && <button type="button" className="lousa-aba" onClick={(ev) => ev.currentTarget.focus()}><PanelRight size={18} aria-hidden="true" />Menu</button>}
+            <aside className="lousa-lado" aria-label="Apoio da aula">
+              <button type="button" className="lousa-fixar" aria-pressed={menuFixo} title={menuFixo ? 'O menu passa a aparecer só quando você leva o mouse até a borda' : 'O menu passa a aparecer sempre'} onClick={() => setMenuFixo(!menuFixo)}>{menuFixo ? <PinOff size={16} aria-hidden="true" /> : <Pin size={16} aria-hidden="true" />}{menuFixo ? 'Soltar menu' : 'Fixar menu'}</button>
+              {apoio}
+            </aside>
+          </div>
+        )}
       </div>
 
       {telefone && (
