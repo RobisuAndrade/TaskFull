@@ -113,6 +113,18 @@ main:focus { outline: none; }
 /* Texto comprido: o comentário, a nota e a prévia acompanham a rolagem. */
 @media (min-width: 1080px) and (min-height: 740px) { .acompanha { position: sticky; top: 24px; align-self: start; } }
 
+/* Cor fixa de cada dia da semana: --dia (forte, aceita texto branco) e --dia-suave (fundo, com texto escuro). */
+[data-dia='0'] { --dia: #566079; --dia-suave: #e6e9f0; }
+[data-dia='1'] { --dia: #1f5fd6; --dia-suave: #dbe7ff; }
+[data-dia='2'] { --dia: #0f7a45; --dia-suave: #d3f2de; }
+[data-dia='3'] { --dia: #b35300; --dia-suave: #ffe2c4; }
+[data-dia='4'] { --dia: #7338c9; --dia-suave: #ebdffc; }
+[data-dia='5'] { --dia: #c0246c; --dia-suave: #ffdbeb; }
+[data-dia='6'] { --dia: #0a7680; --dia-suave: #c9eff1; }
+.selo-dia { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 6px; background: var(--dia-suave); color: var(--tinta); font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+.dias { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; }
+.selo-dia::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--dia); }
+
 /* Peças */
 .avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--c, var(--sol)); color: var(--tinta); font-weight: 700; font-size: .9375rem; }
 img.avatar { object-fit: cover; background: var(--linha); }
