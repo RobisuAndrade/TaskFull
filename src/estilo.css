@@ -384,6 +384,9 @@ tbody th { font-weight: 600; }
 .janelinha.passou { background: var(--dia-suave, var(--marca-suave)); color: var(--tinta); }
 .janelinha.cancelada { background: var(--vermelho-suave); color: var(--vermelho); text-decoration: line-through; }
 .janelinha.fora, .grade-legenda .fora::before { background: repeating-linear-gradient(135deg, var(--tinta) 0 7px, #2b3a5c 7px 14px); }
+.janelinha.experimental { border: 2.5px solid var(--sol); }
+.grade-legenda .experimental::before { border: 2.5px solid var(--sol); background: var(--tinta-2); }
+.evento .selo { width: fit-content; max-width: 100%; margin-top: 4px; padding: 2px 6px; font-size: .75rem; }
 .janelinha.escolhido { box-shadow: 0 0 0 2px var(--tinta); }
 .janelinha.alvo { z-index: 2; border: 2px dashed var(--tinta); background: rgb(255 201 60 / .75); pointer-events: none; }
 .arrastavel, .janelinha:not(.passou, .fora, .alvo) { cursor: grab; }
@@ -638,3 +641,15 @@ input.espaco:focus { outline: 2px solid var(--marca); outline-offset: 1px; }
   .do-aluno .largura { grid-template-columns: 1fr 1fr; gap: 64px; }
   .comecar { grid-template-columns: 1fr auto; align-items: center; }
 }
+
+/* Aulas experimentais */
+.experimentais { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+.experimental.cartao { display: grid; align-content: start; gap: 14px; }
+.experimental h3 a { color: var(--tinta); }
+.decidir { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.decidir .btn { padding-inline: 8px; }
+.btn.vai { background: var(--verde); border-color: var(--verde); color: #fff; }
+@media (hover: hover) { .btn.vai:not(:disabled):hover { background: color-mix(in oklab, var(--verde), #000 14%); } }
+.recado .decidir { flex: 0 1 320px; }
+@media (max-width: 899px) { .abas.de-alunos a { flex: 1 0 auto; padding-inline: 3px; font-size: .9375rem; } }
+@media (max-width: 359px) { .abas.de-alunos a { font-size: .8125rem; } }

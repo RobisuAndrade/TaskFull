@@ -19,9 +19,10 @@ export function diasDeAula(e, turmaIds, agora = Date.now()) {
 // Cada pessoa uma vez só: quem foi cadastrado e quem entrou pelo link da turma.
 export function todosAlunos(e) {
   const de = (id) => { const { foto, email = '', usuario = '', bloqueado = false, ultimoAcesso = null } = e.alunos.find((a) => a.id === id) ?? {}; return { foto, email, usuario, bloqueado, ultimoAcesso }; };
-  const fichas = fichasDe(e).map((t) => ({ id: t.id, nome: t.nome, ...de(t.id), turmaIds: [t.id, t.grupo].filter(Boolean), para: `/professor/alunos/${t.id}`, turma: gruposDe(e).find((g) => g.id === t.grupo)?.nome, esperando: !t.entrou }));
+  // Quem está em aula experimental ainda não é aluno: fica só na tela Experimentais.
+  const fichas = fichasDe(e).map((t) => ({ id: t.id, nome: t.nome, ...de(t.id), turmaIds: [t.id, t.grupo].filter(Boolean), para: `/professor/alunos/${t.id}`, turma: gruposDe(e).find((g) => g.id === t.grupo)?.nome, esperando: !t.entrou, experimental: t.experimental }));
   const daTurma = e.alunos.filter((a) => !fichas.some((f) => f.id === a.id)).map((a) => ({ id: a.id, nome: a.nome, ...de(a.id), turmaIds: [a.turmaId], para: `/professor/alunos/${a.id}`, turma: e.turmas.find((t) => t.id === a.turmaId)?.nome, peloLink: true }));
-  return [...fichas, ...daTurma].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  return [...fichas.filter((f) => !f.experimental), ...daTurma].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 export const publicadasDa = (e, turmaId) => e.publicacoes.filter((p) => p.turmaId === turmaId && p.status === 'publicada');
 export const entregaDe = (e, pubId, alunoId) => e.entregas.find((x) => x.pubId === pubId && x.alunoId === alunoId);

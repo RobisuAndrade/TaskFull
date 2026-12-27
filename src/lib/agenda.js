@@ -20,7 +20,7 @@ export function eventoDaAula({ aula, turma, alunos = [], comoChamam, professor, 
   const comQuem = professor ? turma.nome : comoChamam;
   return {
     id: aula.id,
-    titulo: so ? `Aula com ${comQuem}` : `Aula: ${turma.nome}`,
+    titulo: so ? `Aula com ${comQuem}${turma.experimental ? ' (experimental)' : ''}` : `Aula: ${turma.nome}`,
     inicio: aula.inicio,
     minutos: aula.minutos,
     vezes,

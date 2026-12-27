@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { alunosDa, entregaDe, faltamEntregar, gruposDe, paraCorrigir, proximasAulas, ultimaAtividade } from '../lib/consultas.js';
 import { semNomeProprio } from '../lib/montar.js';
+import { experimentais } from '../lib/experimental.js';
 import { horaCurta, quando } from '../lib/datas.js';
 import { Avatar, CartaoAula, Selo, Topo, Vazio, useTelefone } from '../ui/Pecas.jsx';
 import { SeloDia } from '../ui/Dias.jsx';
@@ -59,6 +60,7 @@ export function Inicio() {
   const fila = paraCorrigir(e);
   const aula = proximasAulas(e, Date.now())[0];
   const telefone = useTelefone();
+  const decidir = experimentais(e).filter((x) => x.fase === 'decidir').map((x) => x.ficha.nome);
   const pendentes = e.turmas.map((t) => ultimaAtividade(e, t.id)).filter(Boolean)
     .map((pub) => ({ pub, faltam: faltamEntregar(e, pub) })).filter((x) => x.faltam.length);
   const proxima = (
@@ -72,6 +74,7 @@ export function Inicio() {
     <>
       <Topo titulo={`Olá, ${e.ajustes.nome}`}><Link className="btn forte" to="/professor/publicar">Publicar</Link></Topo>
       {semNomeProprio(e.ajustes) && <div className="recado sem-nome"><p>Sua página ainda não tem um nome seu. É ele que os alunos veem.</p><Link className="btn claro" to="/professor/ajustes">Dar um nome</Link></div>}
+      {decidir.length > 0 && <div className="recado sem-nome"><p>{decidir.length === 1 ? <><b>{decidir[0]}</b> fez a aula experimental. Vai ser aluno?</> : <><b>{decidir.length} pessoas</b> fizeram a aula experimental e esperam a sua resposta.</>}</p><Link className="btn claro" to="/professor/experimentais">Decidir</Link></div>}
       <div className="colunas lado">
         <div>
           {telefone && proxima}

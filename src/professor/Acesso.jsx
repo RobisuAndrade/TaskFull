@@ -83,8 +83,8 @@ function AcoesAluno({ ficha }) {
   return (
     <div className="fichas acoes-turma">
       <button type="button" className="btn claro" onClick={() => { setNome(ficha.nome); etapa.abrir(); }}>Trocar nome</button>
-      <Confirmar rotulo="Excluir aluno" pergunta={`Excluir ${ficha.nome}? A pessoa deixa de entrar e as aulas saem da agenda. Atividades e notas ficam guardadas, e dá para restaurar.`} sim="Excluir aluno" disabled={enviando}
-        aoConfirmar={() => enviar(async () => { concluir('/professor/alunos', { longe: true }); if (await acoes.excluirAluno(ficha.id) !== false) avisar('Aluno excluído. Para trazer de volta, use Restaurar, no fim da tela Alunos.'); })} />
+      {!ficha.experimental && <Confirmar rotulo="Excluir aluno" pergunta={`Excluir ${ficha.nome}? A pessoa deixa de entrar e as aulas saem da agenda. Atividades e notas ficam guardadas, e dá para restaurar.`} sim="Excluir aluno" disabled={enviando}
+        aoConfirmar={() => enviar(async () => { concluir('/professor/alunos', { longe: true }); if (await acoes.excluirAluno(ficha.id) !== false) avisar('Aluno excluído. Para trazer de volta, use Restaurar, no fim da tela Alunos.'); })} />}
     </div>
   );
 }
@@ -133,7 +133,7 @@ export function AcessoDoAluno({ aluno, ficha, grupo }) {
         <section className="bloco">
           <h2>Cadastro</h2>
           <div className="form">
-            <Campo rotulo="Turma" filho="select" disabled={enviando} dica="Na turma, o aluno também vê as aulas e atividades dela." value={grupo?.id ?? ''} onChange={mudarGrupo}><option value="">Sem turma</option>{gruposDe(e).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</Campo>
+            {!ficha.experimental && <Campo rotulo="Turma" filho="select" disabled={enviando} dica="Na turma, o aluno também vê as aulas e atividades dela." value={grupo?.id ?? ''} onChange={mudarGrupo}><option value="">Sem turma</option>{gruposDe(e).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</Campo>}
             <AcoesAluno key={ficha.id} ficha={ficha} />
           </div>
         </section>

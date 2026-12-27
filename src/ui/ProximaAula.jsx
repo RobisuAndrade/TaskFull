@@ -22,7 +22,7 @@ export function ProximaAula({ papel }) {
   const agora = useAgora();
   const aula = proximasAulas(e, agora, papel === 'aluno' ? turmasDoAluno(e, e.alunoAtual).map((t) => t.id) : undefined)[0];
   const turma = aula && e.turmas.find((t) => t.id === aula.turmaId);
-  const comQuem = turma && (papel === 'aluno' && turma.individual ? e.ajustes.comoChamam : turma.nome);
+  const comQuem = turma && `${papel === 'aluno' && turma.individual ? e.ajustes.comoChamam : turma.nome}${turma.experimental ? ' (experimental)' : ''}`;
   const etapas = aula && { agenda: { semana: inicioDaSemana(aula.inicio), escolhida: aula.id, modo: 'ver' } };
   return (
     <Link className={`proxima ${aula && aula.inicio <= agora ? 'agora' : ''}`} to={`/${papel}/agenda`} state={etapas ? { etapas } : null}>

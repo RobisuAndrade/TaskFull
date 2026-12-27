@@ -33,7 +33,7 @@ export function Casca({ papel }) {
   const pedidos = admin?.professores.filter((p) => p.situacao === 'esperando').length ?? 0;
   // No telefone, o Financeiro é uma guia dentro de Alunos: seis itens apertam o menu de baixo.
   const itens = MENU[papel].filter(([para]) => !telefone || para !== 'financeiro');
-  const emAlunos = pathname.startsWith('/professor/turmas') || (telefone && pathname.startsWith('/professor/financeiro'));
+  const emAlunos = /^\/professor\/(turmas|experimentais)/.test(pathname) || (telefone && pathname.startsWith('/professor/financeiro'));
   const nome = papel === 'admin' ? usuario.displayName || 'Administrador' : papel === 'professor' ? e.ajustes.comoChamam : aluno.nome;
   return (
     <div className="app com-lateral">

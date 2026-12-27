@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from '../lib/contexto.jsx';
-import { useEtapa, useGuardado } from '../lib/voltar.jsx';
+import { useEtapa, useGuardado, useVoltar } from '../lib/voltar.jsx';
 import { diasDeAula, fichasDe, gruposDe, todosAlunos } from '../lib/consultas.js';
 import { combina } from '../lib/busca.js';
 import { DIAS_SEMANA, horaCurta, paraCampoData, quando, somaDias } from '../lib/datas.js';
@@ -11,6 +11,7 @@ import { ListaLousas } from '../lousa/ListaLousas.jsx';
 import { CartaoContato, ERRO_TELEFONE } from './Contato.jsx';
 import { lerTelefone } from '../lib/folgas.js';
 import { AcessoDoAluno, LinkDoAluno } from './Acesso.jsx';
+import { DecidirExperimental } from './Experimentais.jsx';
 import { Aulas } from './Aulas.jsx';
 import { planejarAulas, SEM_REPETIR } from '../lib/repetir.js';
 import { Repetir } from './Repetir.jsx';
@@ -19,8 +20,8 @@ import { Estudo } from './Estudo.jsx';
 export function AbasAlunos({ aba }) {
   const telefone = useTelefone();
   return (
-    <nav className="abas" aria-label="Alunos e turmas">
-      {[['alunos', 'Alunos'], ['turmas', 'Turmas'], ...(telefone ? [['financeiro', 'Financeiro']] : [])].map(([k, r]) => <Link key={k} to={`/professor/${k}`} className={aba === k ? 'sim' : ''} aria-current={aba === k ? 'page' : undefined}>{r}</Link>)}
+    <nav className="abas de-alunos" aria-label="Alunos e turmas">
+      {[['alunos', 'Alunos'], ['turmas', 'Turmas'], ['experimentais', 'Experimentais'], ...(telefone ? [['financeiro', 'Financeiro']] : [])].map(([k, r]) => <Link key={k} to={`/professor/${k}`} className={aba === k ? 'sim' : ''} aria-current={aba === k ? 'page' : undefined}>{r}</Link>)}
     </nav>
   );
 }
@@ -79,7 +80,7 @@ function NovoAluno({ aoFechar }) {
 function Excluidos() {
   const { e, acoes, avisar } = useDados();
   const [enviando, enviar] = useEnvio();
-  const lista = e.turmasExcluidas.filter((t) => t.individual);
+  const lista = e.turmasExcluidas.filter((t) => t.individual && !t.experimental);
   if (!lista.length) return null;
   return (
     <section className="bloco" style={{ marginTop: 32 }}>
@@ -144,7 +145,8 @@ export function Alunos() {
 const GUIAS = [['aulas', 'Próximas aulas', 'Aulas'], ['estudo', 'Atividades e estudo', 'Estudo'], ['contatos', 'Contatos'], ['acesso', 'Acesso'], ['lousa', 'Lousa']];
 
 export function Aluno() {
-  const { e } = useDados();
+  const { e, avisar } = useDados();
+  const { concluir } = useVoltar();
   const { id, aba = 'aulas' } = useParams();
   const ficha = fichasDe(e).find((t) => t.id === id);
   const aluno = e.alunos.find((a) => a.id === id && (!ficha || a.turmaId === id));
@@ -158,10 +160,16 @@ export function Aluno() {
   const atual = guias.some(([k]) => k === aba) ? aba : 'aulas';
   return (
     <>
-      <Topo titulo={nome} sub={grupo?.nome ?? 'Sem turma'} voltar="/professor/alunos">
+      <Topo titulo={nome} sub={ficha?.experimental ? 'Aula experimental' : grupo?.nome ?? 'Sem turma'} voltar={ficha?.experimental ? '/professor/experimentais' : '/professor/alunos'}>
         {ficha && !ficha.entrou && !aluno.bloqueado && atual !== 'acesso' && <LinkDoAluno key={ficha.codigo} ficha={ficha} />}
       </Topo>
       {(dias.length > 0 || aluno.bloqueado) && <div className="dias da-pagina">{aluno.bloqueado && <Selo cor="vermelho">Bloqueado</Selo>}{dias.map((x) => <SeloDia key={`${x.dia}${x.horario}`} dia={x.dia} hora={horaCurta(x.horario)} />)}</div>}
+      {ficha?.experimental && (
+        <div className="recado sem-nome">
+          <p><b>{nome} vai continuar?</b> Se for ser aluno, o link, a senha, as aulas e a lousa ficam iguais.</p>
+          <DecidirExperimental ficha={ficha} aoDecidir={(vai) => { avisar(vai ? `${nome} agora está em Alunos. Já dá para marcar as próximas aulas.` : `${nome} foi para os arquivados.`); if (!vai) concluir('/professor/experimentais', { longe: true }); }} />
+        </div>
+      )}
       <Guias rotulo="Partes do aluno" base={`/professor/alunos/${id}`} aba={atual} guias={guias} />
       {atual === 'aulas' && <Aulas turmas={turmas} marcarEm={(ficha ?? grupo).id} />}
       {atual === 'estudo' && <Estudo destino={ficha} aluno={aluno} grupo={grupo} />}

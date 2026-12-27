@@ -16,10 +16,12 @@ import { EtiquetaArraste, Grade } from './Grade.jsx';
 import { planejarAulas, SEM_REPETIR } from '../lib/repetir.js';
 import { Repetir } from './Repetir.jsx';
 import { PainelMudanca } from './Mudanca.jsx';
+import { DecidirExperimental } from './Experimentais.jsx';
 import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
 
 const classeAula = (a, agora) => `evento ${a.semAula ? 'cancelada' : a.inicio + a.minutos * 60_000 < agora ? 'passou' : ''}`;
 const EventoFolga = ({ folga, aberta, aoAbrir }) => <button type="button" className="evento fora" aria-pressed={aberta === folga.id} onClick={() => aoAbrir(folga.id)}><b>{TIPOS_FOLGA[folga.tipo].nome}</b><small>{horasFolga(folga) || 'Dia inteiro'}</small></button>;
+const ehExperimental = (turmas, a) => turmas.find((t) => t.id === a.turmaId)?.experimental;
 const diaDaSemana = (d) => new Date(d).getDay();
 // O que muda no cartão da aula quando dá para arrastar.
 const arrastavel = (a, pegar, arraste) => (pegar && podeMudar(a) ? { classe: `arrastavel ${arraste?.aula.id === a.id ? 'saindo' : ''}`, onPointerDown: pegar(a) } : { classe: '' });
@@ -60,7 +62,7 @@ function SemanaTelefone({ inicio, aulas, entregas, turmas, escolhida, dia: tocad
         {folgasDoDia(folgas, dia).map((f) => <EventoFolga key={f.id} folga={f} aberta={folgaAberta} aoAbrir={aoAbrirFolga} />)}
         {doDia.map((a) => { const { classe, ...toque } = arrastavel(a, pegar, arraste); return (
           <button type="button" key={a.id} className={`${classeAula(a, agora)} ${classe}`} {...toque} aria-pressed={escolhida === a.id} onClick={() => aoEscolher(a.id)}>
-            <b className="numeros">{hora(a.inicio)}</b><span>{turmas.find((t) => t.id === a.turmaId)?.nome}{a.assunto && <small>{a.assunto}</small>}{a.semAula && <small>Não vai ter aula</small>}</span>
+            <b className="numeros">{hora(a.inicio)}</b><span>{turmas.find((t) => t.id === a.turmaId)?.nome}{a.assunto && <small>{a.assunto}</small>}{pegar && ehExperimental(turmas, a) && <small className="selo sol">Experimental</small>}{a.semAula && <small>Não vai ter aula</small>}</span>
           </button>
         ); })}
         {prazos.map((p) => <Link key={p.id} className="evento entrega" to={linkEntrega(p)}><b>Entrega</b><span>{p.titulo}</span></Link>)}
@@ -86,7 +88,7 @@ function SemanaComputador({ inicio, aulas, entregas, turmas, escolhida, aoEscolh
             {folgasDoDia(folgas, dia).map((f) => <EventoFolga key={f.id} folga={f} aberta={folgaAberta} aoAbrir={aoAbrirFolga} />)}
             {aulas.filter((a) => mesmoDia(a.inicio, dia)).sort((a, b) => a.inicio - b.inicio).map((a) => { const { classe, ...toque } = arrastavel(a, pegar, arraste); return (
               <button type="button" key={a.id} className={`${classeAula(a, agora)} ${classe}`} {...toque} aria-pressed={escolhida === a.id} onClick={() => aoEscolher(a.id)}>
-                <b className="numeros">{hora(a.inicio)}</b>{turmas.find((t) => t.id === a.turmaId)?.nome}{a.semAula && <small>Não vai ter aula</small>}
+                <b className="numeros">{hora(a.inicio)}</b>{turmas.find((t) => t.id === a.turmaId)?.nome}{pegar && ehExperimental(turmas, a) && <small className="selo sol">Experimental</small>}{a.semAula && <small>Não vai ter aula</small>}
               </button>
             ); })}
             {entregas.filter((p) => mesmoDia(p.prazo, dia)).map((p) => <Link key={p.id} className="evento entrega" to={linkEntrega(p)}><b>Entrega</b>{p.titulo}</Link>)}
@@ -149,6 +151,7 @@ export function FormAula({ aula, turmaFixa, inicio: tocado, aoFechar, aoSalvar }
     <form className="form" noValidate onSubmit={salvar}>
       <h2>{aula ? 'Editar aula' : 'Nova aula'}</h2>
       {!turmaFixa && <Campo rotulo="Com quem" filho="select" value={f.turmaId} onChange={(ev) => poe({ turmaId: ev.target.value, ...(aula || tocado ? {} : { horario: e.turmas.find((t) => t.id === ev.target.value).horario ?? f.horario }) })}><OpcoesTurma turmas={e.turmas} /></Campo>}
+      {!turmaFixa && !aula && <p className="menor">É uma pessoa nova? <Link className="link" to="/professor/experimentais" state={{ etapas: { novo: tocado ?? true } }}>Marcar aula experimental</Link></p>}
       <Campo rotulo="Dia" type="date" value={f.data} erro={erros.data} onChange={muda('data')} />
       <Campo rotulo="Horário" type="time" value={f.horario} erro={erros.horario} onChange={muda('horario')} />
       <Campo rotulo="Duração" filho="select" value={f.minutos} onChange={muda('minutos')}>{[30, 45, 60, 90, 120].map((m) => <option key={m} value={m}>{m} minutos</option>)}</Campo>
@@ -221,7 +224,7 @@ export function Agenda() {
     const a = recem && e.aulas.findLast((x) => x.inicio === recem.inicio && x.turmaId === recem.turmaId);
     if (a) { agenda.trocar({ ...noDia(recem), escolhida: a.id }); setRecem(null); }
   }, [recem, e.aulas]);
-  if (!e.turmas.length) return <><Topo titulo="Agenda" /><Vazio titulo="Cadastre um aluno ou crie uma turma primeiro"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link></Vazio></>;
+  if (!e.turmas.length) return <><Topo titulo="Agenda" /><Vazio titulo="Cadastre um aluno ou crie uma turma primeiro"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link> <Link className="btn" to="/professor/experimentais">Marcar aula experimental</Link></Vazio></>;
   return (
     <>
       <Topo titulo="Agenda">
@@ -258,6 +261,7 @@ export function Agenda() {
               <h2>{turma.nome}</h2>
               <p>{diaLongo(aula.inicio)}, {hora(aula.inicio)}</p>
               <p className="suave">{aula.minutos} minutos{aula.assunto && ` · ${aula.assunto}`}</p>
+              {turma.experimental && <div className="form" style={{ gap: 10, marginTop: 12 }}><p><Selo cor="sol">Aula experimental</Selo></p><DecidirExperimental key={turma.id} ficha={turma} /></div>}
               <div className="form" style={{ gap: 8, marginTop: 14 }}>
                 {aula.meet ? <BotaoChamada aula={aula} texto="Abrir chamada" /> : <button type="button" className="btn sol cheio" onClick={() => agenda.abrir({ modo: 'editar' })}>Adicionar link do Meet</button>}
                 {turma.individual && <CopiarLink key={aula.id} caminho={`/acesso/${turma.codigo}`} rotulo="Copiar link do aluno" copiado={`Link de ${turma.nome} copiado. Mande só para essa pessoa.`} className="btn cheio" />}

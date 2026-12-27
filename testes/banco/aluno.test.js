@@ -101,6 +101,27 @@ test('financeiro: a professora marca quem ela cadastrou, e a aluna não vê', as
   await nega(marina.por(`financeiro/prof/${F}`, x));
 });
 
+test('aula experimental: cadastra, arquiva, traz de volta e vira aluno com o mesmo link', async () => {
+  const E = '-FichaExperimental00';
+  const cod = 'f'.repeat(32);
+  const m = cadastro(E, 'prof', cod);
+  m[`turmas/${E}`].experimental = true;
+  m[`convitesAluno/${cod}`].experimental = true;
+  await prof.mudar(m);
+  await nega(prof.por('turmas/t1/experimental', true)); // uma turma não pode ser experimental
+  await nega(prof.por(`turmas/${E}/experimental`, 'sim'));
+  await nega(outro.por(`turmas/${E}/experimental`, null));
+  assert.equal(await fora.ler(`convitesAluno/${cod}/experimental`), true);
+  const rafael = como('rafael');
+  await prof.mudar({ [`turmas/${E}/excluidaEm`]: serverTimestamp(), [`convitesAluno/${cod}/fechado`]: true });
+  await nega(rafael.mudar(entrar('rafael', cod, {}, E)));
+  await prof.mudar({ [`turmas/${E}/excluidaEm`]: null, [`convitesAluno/${cod}/fechado`]: null });
+  await rafael.mudar(entrar('rafael', cod, {}, E));
+  await nega(rafael.por(`turmas/${E}/experimental`, null));
+  await prof.mudar({ [`turmas/${E}/experimental`]: null, [`convitesAluno/${cod}/experimental`]: null });
+  assert.equal((await rafael.ler(`turmas/${E}`)).experimental, undefined);
+});
+
 test('atividade só para ela: entrega e correção; colegas não veem', async () => {
   await prof.por(`publicacoes/${F}/i1`, pub);
   await nega(ana.ler(`publicacoes/${F}`));

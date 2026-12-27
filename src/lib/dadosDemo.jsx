@@ -65,14 +65,15 @@ export function ProvedorDemo({ children }) {
       renomearTurma: (id, nome) => mudar((e) => { e.turmas.find((t) => t.id === id).nome = nome; }),
       excluirTurma: (id) => mudar((e) => { e.turmas.find((t) => t.id === id).excluidaEm = Date.now(); }),
       restaurarTurma: (id) => mudar((e) => { delete e.turmas.find((t) => t.id === id).excluidaEm; }),
-      cadastrarAluno: ({ nome, grupo }) => {
+      cadastrarAluno: ({ nome, grupo, experimental }) => {
         const id = novoId();
         mudar((e) => {
-          e.turmas.push({ id, nome, codigo: id, individual: true, grupo, entrou: false });
+          e.turmas.push({ id, nome, codigo: id, individual: true, grupo, experimental, entrou: false });
           for (const turmaId of [id, grupo].filter(Boolean)) e.alunos.push({ id, turmaId, nome, email: '', usuario: '' });
         });
         return id;
       },
+      marcarExperimental: (id, sim) => mudar((e) => { e.turmas.find((t) => t.id === id).experimental = sim; }),
       renomearAluno: (id, nome) => mudar((e) => { for (const x of [...e.turmas.filter((t) => t.id === id), ...e.alunos.filter((a) => a.id === id)]) x.nome = nome; }),
       mudarGrupo: (id, grupo) => mudar((e) => {
         const a = e.alunos.find((x) => x.id === id && x.turmaId === id);
@@ -190,7 +191,7 @@ export function ProvedorDemo({ children }) {
     const conta = {
       lerConviteAluno: async (codigo) => {
         const t = e.turmas.find((x) => x.individual && x.codigo === codigo);
-        return t ? { ...e.ajustes, alunoId: t.id, nome: t.nome, email: t.emailNovo, aulas: aulasDoConvite(e.aulas.filter((a) => a.turmaId === t.id)), ...(t.entrou ? { usado: e.alunos.find((a) => a.id === t.id).usuario } : {}) } : null;
+        return t ? { ...e.ajustes, alunoId: t.id, nome: t.nome, email: t.emailNovo, experimental: t.experimental, aulas: aulasDoConvite(e.aulas.filter((a) => a.turmaId === t.id)), ...(t.entrou ? { usado: e.alunos.find((a) => a.id === t.id).usuario } : {}) } : null;
       },
       usuarioLivre: async (nome, sobrenome) => {
         let vez = 0;
