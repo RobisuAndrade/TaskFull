@@ -10,6 +10,7 @@ import { deCampos, inicioDaSemana, paraCampoData, proximoDiaSemana } from '../sr
 import { emailDoLogin, montarAdmin, quandoDoId, usuarioPara } from '../src/lib/admin.js';
 import { LIMITE_ARQUIVO, nomeCurto, recusaArquivo, rotuloArquivo, semUso, tamanhoArquivo, tipoArquivo } from '../src/lib/arquivos.js';
 import { acessoTrocado, aulasDoConvite, caminhos, montarEstado, papelDe, semNomeProprio, sugerirEspaco } from '../src/lib/montar.js';
+import { aproximar, encaixar, ladoDo, mover, recorteInicial } from '../src/lib/recorte.js';
 import { criarExemplo } from '../src/lib/exemplo.js';
 import { correcaoDe, faltamEntregar, media, paraCorrigir, porTema, proximasAulas, situacao, todosAlunos, ultimaAtividade } from '../src/lib/consultas.js';
 
@@ -337,4 +338,18 @@ test('nome da página: sugere pelo primeiro nome e cabe no limite', () => {
   assert.equal(sugerirEspaco('Maximilianofernando'), '');
   assert.ok(semNomeProprio(montarEstado({ 'liberados/p': true, 'perfis/p': null }, 'p').ajustes));
   assert.ok(!semNomeProprio({ espaco: 'Espaço de Lucía' }));
+});
+
+test('recorte da foto: nunca sai da imagem e aproxima no ponto escolhido', () => {
+  const img = { w: 1200, h: 1800 };
+  const r = recorteInicial(img);
+  assert.deepEqual(r, { zoom: 1, x: 600, y: 780 });
+  assert.equal(mover(img, r, 0, 5).y, 600);
+  assert.equal(mover(img, r, 0, -5).y, 1200);
+  assert.equal(encaixar(img, { ...r, zoom: 99 }).zoom, 4);
+  // O ponto embaixo do dedo continua no mesmo lugar do quadro.
+  const noQuadro = (q, px) => q.x + (px - 0.5) * ladoDo(img, q.zoom);
+  const z = aproximar(img, r, 2, 0.3, 0.6);
+  assert.ok(Math.abs(noQuadro(z, 0.3) - noQuadro(r, 0.3)) < 1e-9);
+  assert.equal(aproximar(img, aproximar(img, r, 4, 0, 0), 1).x, 600);
 });

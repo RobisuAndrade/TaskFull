@@ -142,7 +142,7 @@ O arquivo para iPhone e Samsung sai de `api/agenda.js` (na Vercel) ou do própri
 
 Ficam no próprio Realtime Database, que funciona no plano grátis. O Cloud Storage do Firebase exige o plano Blaze.
 
-- **Foto** (`fotos`): o navegador corta e encolhe para 256 × 256 antes de enviar. Só o professor e a própria pessoa veem a foto do aluno.
+- **Foto** (`fotos`): a pessoa escolhe o recorte e o navegador encolhe para 256 × 256 antes de enviar. Só o professor e a própria pessoa veem a foto do aluno.
 - **Documento** (`arquivos`): Word, PDF, PowerPoint, Excel, imagem ou MP3, até 5 MB cada e 5 por publicação. Só é baixado quando alguém toca nele. "Usar de novo" aproveita o mesmo arquivo, e ele é apagado quando nenhuma publicação usa mais.
 
 O plano grátis tem 1 GB guardado e 10 GB baixados por mês, somando tudo. Um documento ocupa no banco um terço a mais do que no computador. Para arquivos maiores, cole um link do Google Drive.
