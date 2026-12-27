@@ -365,7 +365,7 @@ tbody th { font-weight: 600; }
 }
 
 /* Quadro da semana: horários do lado, dias em cima */
-.quadro-horas { --lado: 38px; --hora: 36px; margin-bottom: 18px; user-select: none; -webkit-user-select: none; }
+.quadro-horas { --lado: 38px; --hora: 40px; margin-bottom: 18px; user-select: none; -webkit-user-select: none; }
 .grade-topo, .grade-entregas, .grade-corpo { display: grid; grid-template-columns: var(--lado) repeat(7, minmax(0, 1fr)); gap: 4px; }
 .grade-topo { position: sticky; z-index: 3; top: 0; padding: 4px 0 6px; background: var(--fundo); }
 .grade-nome { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 6px; padding: 5px 2px; border-radius: 8px 8px 4px 4px; border-bottom: 4px solid var(--dia, var(--marca)); background: var(--fundo-2); color: var(--tinta-2); font-size: .8125rem; font-weight: 600; }
@@ -384,6 +384,8 @@ tbody th { font-weight: 600; }
 .janelinha { position: absolute; left: calc(100% * var(--faixa, 0) / var(--faixas, 1)); width: calc(100% / var(--faixas, 1)); padding: 1px 0; }
 .janelinha > button { display: block; width: 100%; height: 100%; padding: 2px 6px; overflow: hidden; border: 0; border-radius: 7px; background: var(--dia, var(--marca)); color: #fff; font-size: .8125rem; font-weight: 600; line-height: 1.2; text-align: left; white-space: nowrap; text-overflow: ellipsis; touch-action: manipulation; }
 .janelinha > button .numeros { display: block; font-size: .75rem; font-weight: 500; }
+.janelinha.curta > button { padding-block: 0; }
+.janelinha.curta > button .numeros { display: inline; margin-right: 4px; }
 .janelinha.passou > button { background: var(--dia-suave, var(--marca-suave)); color: var(--tinta); }
 .janelinha.cancelada > button { background: var(--vermelho-suave); color: var(--vermelho); text-decoration: line-through; }
 .janelinha.fora > button { display: flex; align-items: flex-start; justify-content: flex-start; }
@@ -396,7 +398,7 @@ tbody th { font-weight: 600; }
 .saindo { opacity: .4; }
 /* A borda de baixo, para puxar. A área de toque passa um pouco para fora da aula. */
 .puxador { position: absolute; z-index: 1; inset: auto 0 -3px; height: 10px; cursor: ns-resize; -webkit-touch-callout: none; }
-.puxador::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 18px; height: 3px; margin-left: -9px; border-radius: 2px; background: rgb(255 255 255 / .85); }
+.puxador::after { content: ''; position: absolute; left: 50%; bottom: 5.5px; width: 18px; height: 2.5px; margin-left: -9px; border-radius: 2px; background: rgb(255 255 255 / .85); }
 .grade-legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
 .grade-legenda span::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 4px; vertical-align: -1px; }
 .grade-legenda .cancelada::before { background: var(--vermelho-suave); box-shadow: inset 0 0 0 1px var(--vermelho); }
@@ -406,18 +408,19 @@ tbody th { font-weight: 600; }
 .etiqueta-arraste.nao { background: var(--vermelho); }
 .dois-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--minimo, 150px), 1fr)); gap: 12px; align-items: start; }
 @media (max-width: 899px) {
-  .quadro-horas { --lado: 26px; --hora: 34px; }
+  .quadro-horas { --lado: 26px; --hora: 38px; }
   .grade-topo, .grade-entregas, .grade-corpo { gap: 2px; }
   .grade-topo { top: calc(44px + env(safe-area-inset-top)); }
   .grade-nome { display: grid; justify-items: center; font-size: .75rem; }
   .grade-horas { font-size: .6875rem; }
   .grade-horas span { padding-right: 2px; }
-  .grade-entregas a { padding: 3px; font-size: .6875rem; }
+  .grade-entregas a { padding: 3px 0; font-size: .6875rem; text-align: center; }
+  .grade-entregas a > * { text-overflow: clip; }
   .grade-entregas a > span { display: none; }
   .janelinha > button { padding: 2px 3px; font-size: .6875rem; text-overflow: clip; }
   .janelinha > button .numeros { font-size: .6875rem; }
   .puxador { bottom: -11px; height: 21px; }
-  .puxador::after { bottom: 13px; }
+  .puxador::after { bottom: 13.5px; }
 }
 
 /* Salvar na agenda: caixa no meio da tela; no telefone, sobe de baixo */

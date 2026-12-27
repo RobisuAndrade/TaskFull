@@ -63,7 +63,7 @@ export function Grade({ dias, aulas, turmas, entregas, linkEntrega, folgas = [],
               const muda = pegar && podeMudar(a, agora);
               const texto = [`${hora(a.inicio)} às ${hora(fimDa(a))}`, t, experimental(a) && 'aula experimental', a.semAula && 'não vai ter aula'].filter(Boolean).join(', ');
               return (
-                <div key={a.id} className={`janelinha ${a.semAula ? 'cancelada' : podeMudar(a, agora) ? '' : 'passou'} ${a.id === escolhida ? 'escolhido' : ''} ${arraste?.aula.id === a.id ? 'saindo' : ''} ${experimental(a) ? 'experimental' : ''} ${muda ? 'arrastavel' : ''}`}
+                <div key={a.id} className={`janelinha ${a.semAula ? 'cancelada' : podeMudar(a, agora) ? '' : 'passou'} ${a.id === escolhida ? 'escolhido' : ''} ${arraste?.aula.id === a.id ? 'saindo' : ''} ${experimental(a) ? 'experimental' : ''} ${muda ? 'arrastavel' : ''} ${a.minutos < 45 ? 'curta' : ''}`}
                   style={{ ...daAula(a.inicio, a.minutos), '--faixa': faixa, '--faixas': n }}>
                   <button type="button" title={texto} aria-label={`${texto}, ${diaLongo(d)}`} aria-pressed={a.id === escolhida} onPointerDown={muda ? pegar(a, 'mover', ondePegou(a)) : undefined} onClick={(ev) => { ev.stopPropagation(); aoEscolher(a.id); }}>
                     <span className="numeros">{hora(a.inicio)}</span>{t}

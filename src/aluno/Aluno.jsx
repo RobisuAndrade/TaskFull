@@ -147,7 +147,7 @@ export function AgendaAluno() {
   return (
     <>
       <Topo titulo="Agenda" sub={lugar}><SalvarTodas turmas={turmas} className="btn" /></Topo>
-      <div className="colunas lado agenda do-aluno">
+      <div className="colunas lado agenda">
         <section aria-label="Semana">
           <NavegarSemana inicio={semana} aoMudar={mudarSemana} />
           <Grade enxuto dias={dias} aulas={aulas} entregas={pubs.filter((p) => p.prazo)} turmas={turmas} escolhida={escolhida} aoEscolher={escolher} linkEntrega={(p) => `/aluno/atividade/${p.id}`} />
