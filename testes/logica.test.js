@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { desmarcar, dividir, lerNota, marcar, montar } from '../src/lib/correcao.js';
-import { linkGoogleAgenda, linkMeet, linkSeguro } from '../src/lib/links.js';
+import { arquivoAgenda, eventoDaAula, lerEvento, linkArquivo, linkGoogleAgenda, responderAgenda, seguidas } from '../src/lib/agenda.js';
+import { linkMeet, linkSeguro } from '../src/lib/links.js';
 import { deCampos, inicioDaSemana, paraCampoData, proximoDiaSemana } from '../src/lib/datas.js';
 import { emailDoLogin, montarAdmin, quandoDoId } from '../src/lib/admin.js';
 import { caminhos, montarEstado, papelDe } from '../src/lib/montar.js';
@@ -147,4 +148,48 @@ test('painel junta turmas e números por professor', () => {
   assert.deepEqual(montarAdmin({}).professores, []);
   const c = montarAdmin({ perfis: { p: { nome: 'Paula' } }, convitesProfessor: { a: { criadoEm: 1, expiraEm: 50 }, b: { criadoEm: 2, expiraEm: 200 }, c: { criadoEm: 3, expiraEm: 50, usadoPor: 'p', usadoEm: 9 } } }, 100).convites;
   assert.deepEqual(c.map((y) => [y.id, y.situacao, y.professor]), [['c', 'usado', 'Paula'], ['b', 'aberto', null], ['a', 'vencido', null]]);
+});
+
+test('evento da agenda leva o nome certo para cada lado', () => {
+  const alunos = [{ id: 'ana', nome: 'Ana' }, { id: 'bia', nome: 'Bia' }];
+  const base = { id: 'x', inicio: agora, minutos: 60, assunto: 'Ser y estar', meet: 'exemplo', turmaId: 'a2' };
+  const lado = (aula, professor) => eventoDaAula({ aula, turma: { nome: 'A2' }, alunos, comoChamam: 'Profe Lucía', professor });
+  assert.equal(lado(base, true).titulo, 'Aula: A2');
+  assert.match(lado(base, true).detalhes, /Alunos: Ana, Bia/);
+  assert.doesNotMatch(lado(base, false).detalhes, /Ana|Bia/);
+  assert.equal(lado(base, true).meet, '');
+  const so = { ...base, alunoId: 'bia' };
+  assert.equal(lado(so, true).titulo, 'Aula com Bia');
+  assert.doesNotMatch(lado(so, true).detalhes, /Ana/);
+  assert.equal(lado(so, false).titulo, 'Aula com Profe Lucía');
+});
+
+test('sequência para quando falta uma semana ou muda o horário', () => {
+  const s = 7 * 86_400_000;
+  const a = (n, resto) => ({ inicio: agora + n * s, minutos: 60, turmaId: 'a2', meet: '', ...resto });
+  const aulas = [a(0), a(1), a(2, { turmaId: 'b1' }), a(3)];
+  assert.equal(seguidas(aulas, aulas[0]), 2);
+  assert.equal(seguidas(aulas, aulas[3]), 1);
+});
+
+test('arquivo da agenda: vai e volta pelo endereço, com acentos, vírgulas e linhas curtas', async () => {
+  const ev = { id: '-Oab_1', titulo: 'Aula com José, o "Zé"', inicio: Date.UTC(2027, 0, 5, 22), minutos: 90, vezes: 8, detalhes: `Tema; ${'ñ'.repeat(80)}\nfim`, meet: 'https://meet.google.com/abc-defg-hij' };
+  assert.deepEqual(lerEvento(new URL(linkArquivo(ev), 'http://x').searchParams), ev);
+  const ics = arquivoAgenda(ev);
+  for (const l of ics.split('\r\n')) assert.ok(new TextEncoder().encode(l).length <= 75);
+  const inteiro = ics.replaceAll('\r\n ', '');
+  assert.match(inteiro, /DTSTART:20270105T220000Z\r\nDTEND:20270105T233000Z\r\nRRULE:FREQ=WEEKLY;COUNT=8/);
+  assert.match(inteiro, /SUMMARY:Aula com José\\, o "Zé"/);
+  assert.match(inteiro, /DESCRIPTION:Tema\\; ñ+\\nfim\\nChamada/);
+  const r = responderAgenda(linkArquivo(ev));
+  assert.match(r.headers.get('content-type'), /text\/calendar/);
+});
+
+test('endereço da agenda recusa dados estranhos e não deixa criar linhas novas', () => {
+  const ev = { id: 'x', titulo: 'Aula: A2', inicio: agora, minutos: 60, vezes: 1, detalhes: '', meet: '' };
+  const ler = (d) => lerEvento(new URL(linkArquivo({ ...ev, ...d }), 'http://x').searchParams);
+  for (const d of [{ titulo: 'Seu banco' }, { minutos: 0 }, { inicio: 'x' }, { vezes: 9999 }, { id: 'a\r\nB:1' }]) assert.equal(ler(d), null);
+  assert.equal(ler({ meet: 'https://golpe.com' }).meet, '');
+  assert.doesNotMatch(arquivoAgenda(ler({ titulo: 'Aula: A2\r\nATTACH:x', detalhes: 'a\r\nATTACH:x' })), /^ATTACH/m);
+  assert.equal(responderAgenda('/api/agenda').status, 400);
 });

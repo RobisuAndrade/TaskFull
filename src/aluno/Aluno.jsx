@@ -5,7 +5,8 @@ import { useDados } from '../lib/contexto.jsx';
 import { correcaoDe, entregaDe, media, porTema, proximasAulas, publicadasDa, situacao } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { diaLongo, hora, inicioDaSemana, prazo, quando } from '../lib/datas.js';
-import { BotaoChamada, CartaoAula, ConteudoPub, IconePub, LinkAgenda, NaoAchei, Selo, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
+import { BotaoChamada, CartaoAula, ConteudoPub, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
+import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
 import { NavegarSemana, Semana } from '../professor/Agenda.jsx';
 
 export function useAluno() {
@@ -124,9 +125,9 @@ export function AgendaAluno() {
         <section className="cartao estreito" style={{ marginTop: 20 }} aria-label="Aula escolhida">
           <h2>{diaLongo(aula.inicio)}, {hora(aula.inicio)}</h2>
           <p className="suave">{aula.minutos} minutos{aula.assunto && ` · ${aula.assunto}`}</p>
-          <div className="form" style={{ gap: 8, marginTop: 14 }}><BotaoChamada aula={aula} texto="Entrar na chamada" /><LinkAgenda aula={aula} turma={turma} className="btn cheio" /></div>
+          <div className="form" style={{ gap: 8, marginTop: 14 }}><BotaoChamada aula={aula} texto="Entrar na chamada" /><SalvarAgenda aula={aula} turma={turma} className="btn cheio" /></div>
         </section>
-      ) : !telefone && <p className="suave" style={{ marginTop: 14 }}>Clique em uma aula para entrar na chamada ou pôr na sua agenda.</p>}
+      ) : !telefone && <p className="suave" style={{ marginTop: 14 }}>Clique em uma aula para entrar na chamada ou salvar na sua agenda.</p>}
     </>
   );
 }
