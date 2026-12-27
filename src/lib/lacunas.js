@@ -113,3 +113,14 @@ export const preenchidas = (respostas) => Object.values(respostas ?? {}).filter(
 export const itensDevolvidos = (avaliados) => Object.fromEntries(avaliados.map((i) => [i.k, {
   ok: i.certo, sobre: i.resposta, ...(i.certo ? {} : { certa: i.certa }), ...(i.porque ? { porque: i.porque } : {}), ...(i.comentario.trim() ? { comentario: i.comentario.trim() } : {}),
 }]));
+
+// A atividade na lousa: espaço em branco no lugar da resposta, e as opções em ordem alfabética, para não entregar a certa.
+export function comEspacos(conteudo, lacunas) {
+  let texto = '';
+  let i = 0;
+  for (const l of lacunas.filter(pedeResposta).sort((a, b) => a.ini - b.ini)) {
+    texto += `${conteudo.slice(i, l.ini)}____${l.tipo === 'escolher' ? ` (${opcoesDe(l).join(' / ')})` : ''}`;
+    i = l.fim;
+  }
+  return texto + conteudo.slice(i);
+}

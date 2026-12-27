@@ -404,3 +404,21 @@ test('atividade predefinida: respostas ao vivo, entrega sem prazo e correção p
   await nega(ana.por('entregas/t1/ana/ex', entregar('el')));
   await nega(ana.por('andamento/t1/ana/ex', vivo('el')));
 });
+
+test('material sem aluno e escolhas da lousa: só a própria professora', async () => {
+  const m = { tipo: 'material', titulo: 'Verbos', texto: 'x', tema: '', link: '', criadaEm: 1 };
+  await prof.por('materiais/prof/m1', m);
+  assert.equal((await prof.ler('materiais/prof')).m1.titulo, 'Verbos');
+  await nega(prof.por('materiais/prof/m2', { ...m, tipo: 'atividade' }));
+  await nega(prof.por('materiais/prof/m2', { ...m, turmaId: 't1' }));
+  await nega(prof.por('materiais/prof/m2', { ...m, anexos: [{ id: 'naoexiste', nome: 'a.pdf', tamanho: 1 }] }));
+  await prof.por('lousaMostra/prof/presente_0', false);
+  await nega(prof.por('lousaMostra/prof/presente_0', 'sim'));
+  for (const quem of [outro, ana, chefe, fora]) {
+    await nega(quem.ler('materiais/prof'));
+    await nega(quem.ler('lousaMostra/prof'));
+    await nega(quem.por('materiais/prof/m3', m));
+    await nega(quem.por('lousaMostra/prof/presente_1', false));
+  }
+  await nega(ana.por('materiais/ana/m1', m));
+});

@@ -15,10 +15,10 @@ export function Publicar() {
   const { e } = useDados();
   const { id } = useParams();
   const [busca] = useSearchParams();
-  const base = e.publicacoes.find((p) => p.id === (id ?? busca.get('copiar')));
+  const base = [...e.publicacoes, ...e.guardados].find((p) => p.id === (id ?? busca.get('copiar')));
   if (id && !base) return <NaoAchei para="/professor" />;
   if (base?.partes) return <Navigate to={`/professor/acompanhar/${base.id}`} replace />;
-  if (!e.turmas.length) return <><Topo titulo="Nova publicação" /><Vazio titulo="Cadastre um aluno ou crie uma turma primeiro"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link></Vazio></>;
+  if (!e.turmas.length && busca.get('tipo') !== 'material' && !(id && base.tipo === 'material')) return <><Topo titulo="Nova publicação" /><Vazio titulo="Cadastre um aluno ou crie uma turma primeiro"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link></Vazio></>;
   return <Formulario key={id ?? busca.toString()} base={base} editando={Boolean(id)} turmaInicial={busca.get('turma')} tipoInicial={busca.get('tipo') === 'material' ? 'material' : 'atividade'} />;
 }
 
@@ -32,7 +32,8 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
   const doInicio = () => ({
     tipo: base?.tipo ?? tipoInicial, titulo: base?.titulo ?? '', texto: base?.texto ?? '', tema: base?.tema ?? '',
     anexos: base?.anexos ?? [], link: base?.link ?? '', respostas: demo && base?.respostas?.length ? base.respostas : ['texto'],
-    turmaId: (editando && base.turmaId) || e.turmas.find((t) => t.id === turmaInicial)?.id || e.turmas[0].id,
+    // Vazio: a professora guarda só para ela, sem turma nem aluno.
+    turmaId: editando && base.status === 'guardado' ? '' : (editando && base.turmaId) || e.turmas.find((t) => t.id === turmaInicial)?.id || (!base && tipoInicial === 'material' ? '' : e.turmas[0]?.id ?? ''),
     data: paraCampoData(base?.prazo && (editando || base.prazo > Date.now()) ? base.prazo : somaDias(Date.now(), 7)),
   });
   const [f, setF] = useState(() => semSalvar.get(chave) ?? doInicio());
@@ -51,18 +52,20 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
   }, [mudou, f, chave]);
   const muda = (k) => (ev) => poe({ [k]: ev.target.value });
   const atividade = f.tipo === 'atividade';
+  const soMeu = !f.turmaId;
+  const guardado = editando && base.status === 'guardado';
   const total = alunosDa(e, f.turmaId).length;
-  const casa = (id) => casaDaTurma(e.turmas.find((t) => t.id === id));
+  const casa = (id) => !id ? '/professor/materiais' : casaDaTurma(e.turmas.find((t) => t.id === id));
   const publicada = editando && base.status === 'publicada';
   const fimDoPrazo = f.data ? deCampos(f.data, '23:59') : null;
-  const temas = [...new Set(e.publicacoes.filter((p) => p.turmaId === f.turmaId).map((p) => p.tema).filter(Boolean))];
+  const temas = [...new Set((soMeu ? e.guardados : e.publicacoes).filter((p) => soMeu || p.turmaId === f.turmaId).map((p) => p.tema).filter(Boolean))];
 
   const salvar = (status) => {
     const x = {};
     const link = linkSeguro(f.link);
     if (!f.titulo.trim()) x.titulo = 'Escreva um título.';
     if (f.link.trim() && !link) x.link = 'Este link não parece certo. Copie o endereço inteiro, com https://';
-    if (status === 'publicada') {
+    if (status !== 'rascunho') {
       if (atividade && !f.texto.trim()) x.texto = 'Explique o que o aluno deve fazer.';
       if (atividade && !f.respostas.length) x.respostas = 'Escolha pelo menos um jeito de responder.';
       if (atividade && !fimDoPrazo) x.data = 'Escolha até quando entregar.';
@@ -88,7 +91,7 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
     });
     if (ok === false) return;
     esquecer();
-    avisar(status === 'rascunho' ? 'Rascunho salvo. Só você vê.' : publicada ? 'Mudanças salvas.' : 'Publicado. Os alunos já podem ver.');
+    avisar(status === 'guardado' ? 'Material guardado. Só você vê, e ele aparece na lousa em “Meus materiais”.' : status === 'rascunho' ? 'Rascunho salvo. Só você vê.' : publicada ? 'Mudanças salvas.' : 'Publicado. Os alunos já podem ver.');
     navegar(casa(f.turmaId));
     });
   };
@@ -97,20 +100,20 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
 
   return (
     <>
-      <Topo titulo={editando ? 'Editar publicação' : telefone ? 'Publicar' : 'Nova publicação'} voltar={editando ? casa(base.turmaId) : e.turmas.some((t) => t.id === turmaInicial) ? casa(turmaInicial) : '/professor'}>
-        {!publicada && (
+      <Topo titulo={guardado ? 'Editar material' : editando ? 'Editar publicação' : soMeu ? 'Novo material' : telefone ? 'Publicar' : 'Nova publicação'} voltar={editando ? casa(base.turmaId) : e.turmas.some((t) => t.id === turmaInicial) ? casa(turmaInicial) : tipoInicial === 'material' ? '/professor/materiais' : '/professor'}>
+        {!publicada && !guardado && e.turmas.length > 0 && (
           <div className="alternar" role="radiogroup" aria-label="Tipo de publicação">
-            {[['material', 'Material'], ['atividade', 'Atividade']].map(([v, r]) => <Ficha key={v} tipo="radio" name="tipo" checked={f.tipo === v} onChange={() => poe({ tipo: v })}>{r}</Ficha>)}
+            {[['material', 'Material'], ['atividade', 'Atividade']].map(([v, r]) => <Ficha key={v} tipo="radio" name="tipo" checked={f.tipo === v} onChange={() => poe({ tipo: v, ...(v === 'atividade' && soMeu ? { turmaId: e.turmas[0].id } : {}) })}>{r}</Ficha>)}
           </div>
         )}
       </Topo>
       <div className="colunas lado">
-        <form className="form" noValidate onSubmit={(ev) => { ev.preventDefault(); salvar('publicada'); }}>
+        <form className="form" noValidate onSubmit={(ev) => { ev.preventDefault(); salvar(soMeu ? 'guardado' : 'publicada'); }}>
           {recuperado && <div className="recado"><p style={{ flex: 1 }}>Recuperei o que você tinha escrito e não salvou. <button type="button" className="link" onClick={() => { setF(doInicio()); esquecer(); }}>Descartar</button></p></div>}
           <Campo rotulo="Título" maxLength={100} value={f.titulo} erro={erros.titulo} onChange={muda('titulo')} />
           <Campo rotulo={atividade ? 'O que o aluno deve fazer' : 'Texto do material'} filho="textarea" maxLength={5000} value={f.texto} erro={erros.texto} onChange={muda('texto')} />
           <div className="duplo">
-            <Campo rotulo="Para quem" filho="select" disabled={publicada} value={f.turmaId} onChange={muda('turmaId')}><OpcoesTurma turmas={e.turmas} /></Campo>
+            <Campo rotulo="Para quem" filho="select" disabled={publicada || guardado} dica={guardado ? 'Para mandar a um aluno, use Enviar na lista de Materiais.' : undefined} value={f.turmaId} onChange={muda('turmaId')}>{!atividade && <option value="">Só para mim</option>}<OpcoesTurma turmas={e.turmas} /></Campo>
             <div>
               <Campo rotulo="Tema da aula" list={idTemas} maxLength={60} placeholder="Ex.: Tema 4: El futuro" value={f.tema} onChange={muda('tema')} />
               <datalist id={idTemas}>{temas.map((t) => <option key={t} value={t} />)}</datalist>
@@ -133,23 +136,23 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
             </>
           )}
           <div className="fichas barra-acao">
-            <button className="btn forte" disabled={enviando}>{enviando && f.anexos.some((a) => !a.id) ? 'Enviando arquivo' : publicada ? 'Salvar mudanças' : total ? `Publicar para ${total} ${total === 1 ? 'aluno' : 'alunos'}` : 'Publicar'}</button>
-            {!publicada && <button type="button" className="btn" disabled={enviando} onClick={() => salvar('rascunho')}>{telefone ? 'Rascunho' : 'Salvar rascunho'}</button>}
+            <button className="btn forte" disabled={enviando}>{enviando && f.anexos.some((a) => !a.id) ? 'Enviando arquivo' : publicada || guardado ? 'Salvar mudanças' : soMeu ? 'Guardar material' : total ? `Publicar para ${total} ${total === 1 ? 'aluno' : 'alunos'}` : 'Publicar'}</button>
+            {!publicada && !soMeu && <button type="button" className="btn" disabled={enviando} onClick={() => salvar('rascunho')}>{telefone ? 'Rascunho' : 'Salvar rascunho'}</button>}
             {!telefone && excluir}
           </div>
           {telefone && excluir}
           {confirmar && (
             <div className="cartao" role="alert">
               <b>Excluir “{base.titulo}”?</b>
-              <p className="suave">{base.tipo === 'atividade' ? 'As respostas e correções dos alunos também são apagadas.' : 'Os alunos deixam de ver este material.'} Não dá para desfazer.</p>
+              <p className="suave">{base.tipo === 'atividade' ? 'As respostas e correções dos alunos também são apagadas.' : guardado ? 'Ele também sai de “Meus materiais”, na lousa.' : 'Os alunos deixam de ver este material.'} Não dá para desfazer.</p>
               <div className="fichas" style={{ marginTop: 12 }}>
-                <button type="button" className="btn perigo" disabled={enviando} onClick={() => enviar(async () => { esquecer(); navegar(casa(base.turmaId)); if (await acoes.excluirPublicacao(base.id) !== false) avisar('Publicação excluída.'); })}>Excluir de vez</button>
+                <button type="button" className="btn perigo" disabled={enviando} onClick={() => enviar(async () => { esquecer(); navegar(casa(base.turmaId)); if (await acoes.excluirPublicacao(base.id) !== false) avisar(guardado ? 'Material excluído.' : 'Publicação excluída.'); })}>Excluir de vez</button>
                 <button type="button" className="btn" onClick={() => setConfirmar(false)}>Manter</button>
               </div>
             </div>
           )}
         </form>
-        <details className="previa-aluno acompanha" open={!telefone}>
+        {!soMeu && <details className="previa-aluno acompanha" open={!telefone}>
           <summary><h2>Como o aluno vê</h2></summary>
           <div className="cartao">
             {atividade && <Selo cor="sol">Pendente</Selo>}
@@ -159,7 +162,7 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
             {f.anexos.map((a) => <div className="anexo menor" style={{ marginTop: 8 }} key={a.chave ?? a.id}><FileText size={16} aria-hidden="true" />{a.nome}</div>)}
             {atividade && <div className="btn forte cheio" aria-hidden="true" style={{ marginTop: 14, pointerEvents: 'none' }}>Responder</div>}
           </div>
-        </details>
+        </details>}
       </div>
     </>
   );

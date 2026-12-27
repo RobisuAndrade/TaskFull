@@ -105,6 +105,9 @@ Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o ca
 - Escrever, desenhar, marca-texto, borracha e imagem (também com Ctrl+V). Tudo é salvo sozinho.
 - A busca abre o Google em uma janela ao lado, porque ele não deixa abrir dentro de outro site.
 - As guias abrem ao passar o mouse (no telefone, no botão "Guias"). "Aulas passadas" mostra o que foi escrito antes naquela turma. As prontas ficam em `src/lib/guias.js`; o professor cria as próprias no site.
+- "Fixar menu" deixa o menu sempre na tela; solto, ele aparece ao levar o mouse até a borda. Cada guia aberta também pode ser fixada, e a lousa encolhe para não ficar coberta.
+- Em Materiais, "Atividades predefinidas", cada frase e cada atividade tem o interruptor "Aparece na lousa".
+- "Meus materiais" traz o que está em Materiais. Um material pode ser "Só para mim", sem turma nem aluno. Imagens vão para a lousa; os outros arquivos são baixados.
 
 ### Salvar a aula na agenda
 

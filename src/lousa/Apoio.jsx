@@ -1,14 +1,17 @@
 // O que ajuda durante a aula: busca no Google, aulas passadas e guias.
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { History, Images, Languages, Plus, Search } from 'lucide-react';
+import { Download, ExternalLink, FolderOpen, History, ImagePlus, Images, Languages, ListChecks, Pin, PinOff, Plus, Search } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
-import { guiasProntas } from '../lib/guias.js';
+import { aparece, chaveAtividade, chaveGuia, guiasProntas } from '../lib/guias.js';
+import { comEspacos } from '../lib/lacunas.js';
+import { rotuloArquivo, tipoArquivo } from '../lib/arquivos.js';
+import { emBlob } from '../lib/imagem.js';
 import { anotacoes, emOrdem, linkGoogle, novoIdLousa } from '../lib/lousa.js';
 import { casaDaTurma } from '../lib/consultas.js';
 import { diaLongo } from '../lib/datas.js';
 import { Campo, Confirmar, Vazio, useEnvio } from '../ui/Pecas.jsx';
-import { useNo, useUid } from './dados.js';
+import { useEscolha, useNo, useUid } from './dados.js';
 
 // O Google não deixa abrir dentro de outro site. No computador, abre em uma janela ao lado da lousa.
 export function abrirGoogle(tipo, busca, idioma) {
@@ -63,7 +66,40 @@ function Passadas({ turma, lousas, atual, colocar }) {
   );
 }
 
-function FormGuia({ guia, aoFim }) {
+// O que a professora guardou para ela e o que já publicou para esta turma ou aluno.
+function MeusMateriais({ turma, colocar, colocarImagem }) {
+  const { e, acoes, avisar } = useDados();
+  const [busca, setBusca] = useState('');
+  const [abrindo, abrir] = useEnvio();
+  const daqui = (p) => p.tipo === 'material' && p.status === 'publicada' && (p.turmaId === turma.id || p.turmaId === turma.grupo);
+  const todos = [...e.guardados, ...e.publicacoes.filter(daqui)].sort((a, b) => b.criadaEm - a.criadaEm);
+  const achados = todos.filter((p) => `${p.titulo} ${p.tema} ${p.texto}`.toLowerCase().includes(busca.trim().toLowerCase()));
+  if (!todos.length) return <Vazio titulo="Nenhum material ainda">Guarde os seus em Materiais, sem precisar escolher aluno.<br /><Link className="btn" to="/professor/publicar?tipo=material">Guardar material</Link></Vazio>;
+  const porImagem = (a) => abrir(async () => {
+    const dados = await acoes.lerAnexo(a);
+    if (!dados) return;
+    await colocarImagem(emBlob(dados, tipoArquivo(a.nome)));
+    avisar('A imagem está na lousa.');
+  });
+  return (
+    <>
+      {todos.length > 6 && <div className="campo" style={{ margin: '8px 0' }}><input type="search" aria-label="Procurar nos materiais" placeholder="Procurar" value={busca} onChange={(ev) => setBusca(ev.target.value)} /></div>}
+      {!achados.length && <p className="suave" style={{ padding: '10px 0' }}>Nada com esse nome.</p>}
+      {achados.map((p) => (
+        <details className="lousa-material" key={p.id}>
+          <summary><b>{p.titulo}</b></summary>
+          {p.texto && <Parte texto={p.texto} colocar={colocar} />}
+          {p.link && <a className="link" href={p.link} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} aria-hidden="true" />Abrir link</a>}
+          {p.anexos.map((a) => (rotuloArquivo(a.nome) === 'Imagem'
+            ? <button type="button" className="link" key={a.id} disabled={abrindo} aria-label={`Pôr na lousa: ${a.nome}`} onClick={() => porImagem(a)}><ImagePlus size={18} aria-hidden="true" />{a.nome}</button>
+            : <button type="button" className="link" key={a.id} aria-label={`Baixar ${a.nome}`} onClick={() => acoes.baixarAnexo(a)}><Download size={18} aria-hidden="true" />{a.nome}</button>))}
+        </details>
+      ))}
+    </>
+  );
+}
+
+export function FormGuia({ guia, aoFim, aoCancelar }) {
   const { acoes, avisar } = useDados();
   const uid = useUid();
   const [enviando, enviar] = useEnvio();
@@ -79,7 +115,7 @@ function FormGuia({ guia, aoFim }) {
     <form className="form" onSubmit={salvar}>
       <Campo rotulo="Nome da guia" required autoFocus maxLength={30} value={f.nome} onChange={(ev) => setF({ ...f, nome: ev.target.value })} />
       <Campo rotulo="O que ela mostra" filho="textarea" rows={7} required maxLength={4000} value={f.texto} onChange={(ev) => setF({ ...f, texto: ev.target.value })} />
-      <div className="fichas"><button className="btn forte" disabled={enviando}>Salvar guia</button>{guia && <button type="button" className="btn claro" onClick={() => aoFim(guia.id)}>Cancelar</button>}</div>
+      <div className="fichas"><button className="btn forte" disabled={enviando}>Salvar guia</button>{(guia || aoCancelar) && <button type="button" className="btn claro" onClick={() => (aoCancelar ? aoCancelar() : aoFim(guia.id))}>Cancelar</button>}</div>
     </form>
   );
 }
@@ -101,31 +137,39 @@ function MinhaGuia({ guia, colocar, aoExcluir }) {
 }
 
 // No computador, as guias ficam na lateral e abrem ao passar o mouse; clicar deixa aberta. No telefone, abrem ao tocar.
-export function Guias({ telefone, turma, lousas, atual, colocar }) {
+export function Guias({ telefone, turma, lousas, atual, colocar, colocarImagem }) {
   const { e } = useDados();
   const { valor } = useNo(`guias/${useUid()}`);
-  const [aberta, setAberta] = useState(null);
-  const [presa, setPresa] = useState(false);
+  const [fixa, setFixa] = useEscolha('guia-fixa', null); // guia que fica aberta ao lado da lousa, sem cobrir
+  const [aberta, setAberta] = useState(telefone ? null : fixa);
+  const [presa, setPresa] = useState(Boolean(fixa));
   const caixa = useRef();
   const espera = useRef();
-  const fechar = () => { clearTimeout(espera.current); setAberta(null); setPresa(false); };
+  const fechar = () => { clearTimeout(espera.current); setAberta(null); setPresa(false); if (!telefone) setFixa(null); };
+  const abrir = (id) => { setAberta(id); if (fixa) setFixa(id); };
   useEffect(() => () => clearTimeout(espera.current), []);
   useEffect(() => {
-    if (telefone || !aberta) return;
+    if (telefone || !aberta || fixa) return;
     const fora = (ev) => { if (!caixa.current?.contains(ev.target)) fechar(); };
     const esc = (ev) => { if (ev.key === 'Escape') fechar(); };
     document.addEventListener('pointerdown', fora);
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', esc); };
-  }, [telefone, aberta]);
+  }, [telefone, aberta, fixa]);
 
-  const minhas = Object.entries(valor ?? {}).map(([id, g]) => ({ id, ...g }));
+  const minhas = Object.entries(valor ?? {}).map(([id, g]) => ({ id, ...g })).filter((g) => aparece(e.lousaMostra, chaveGuia(g.id)));
+  const prontas = guiasProntas(e.ajustes.idioma).map((g) => ({ ...g, partes: g.partes.filter((p) => aparece(e.lousaMostra, p.chave)) })).filter((g) => g.partes.length);
+  const atividades = e.modelos.filter((m) => aparece(e.lousaMostra, chaveAtividade(m.id)));
+  const partes = (lista) => lista.map((p) => <Parte key={p.chave} titulo={p.titulo} texto={p.texto} colocar={colocar} />);
   const guias = [
     { id: 'passadas', nome: 'Aulas passadas', Icone: History, corpo: <Passadas turma={turma} lousas={lousas} atual={atual} colocar={colocar} /> },
-    ...guiasProntas(e.ajustes.idioma).map((g) => ({ ...g, corpo: g.partes.map(([t, x]) => <Parte key={t} titulo={t} texto={x} colocar={colocar} />) })),
+    { id: 'materiais', nome: 'Meus materiais', Icone: FolderOpen, corpo: <MeusMateriais turma={turma} colocar={colocar} colocarImagem={colocarImagem} /> },
+    ...(atividades.length ? [{ id: 'atividades', nome: 'Atividades', Icone: ListChecks, corpo: partes(atividades.map((m) => ({ chave: m.id, titulo: m.titulo, texto: comEspacos(m.conteudo, m.lacunas) }))) }] : []),
+    ...prontas.map((g) => ({ ...g, corpo: partes(g.partes) })),
     ...minhas.map((g) => ({ ...g, corpo: <MinhaGuia guia={g} colocar={colocar} aoExcluir={fechar} /> })),
-    { id: 'nova', nome: 'Criar guia', Icone: Plus, corpo: <FormGuia aoFim={setAberta} /> },
+    { id: 'nova', nome: 'Criar guia', Icone: Plus, corpo: <FormGuia aoFim={abrir} /> },
   ];
+  const escolher = <Link className="link menor" to="/professor/materiais/predefinidas">Escolher o que aparece</Link>;
 
   if (telefone) {
     return (
@@ -136,6 +180,7 @@ export function Guias({ telefone, turma, lousas, atual, colocar }) {
             {aberta === id && <div className="lousa-corpo">{corpo}</div>}
           </div>
         ))}
+        {escolher}
       </div>
     );
   }
@@ -147,12 +192,12 @@ export function Guias({ telefone, turma, lousas, atual, colocar }) {
         <button
           key={id} type="button" className="lousa-guia" aria-expanded={aberta === id}
           onPointerEnter={(ev) => { if (ev.pointerType === 'mouse' && !presa) depois(() => setAberta(id), aberta ? 60 : 130); }}
-          onClick={() => { clearTimeout(espera.current); if (aberta === id && presa) return fechar(); setAberta(id); setPresa(true); }}
+          onClick={() => { clearTimeout(espera.current); if (aberta === id && presa) return fechar(); abrir(id); setPresa(true); }}
         >{Icone && <Icone size={18} aria-hidden="true" />}{nome}</button>
-      ))}</div>
+      ))}{escolher}</div>
       {vista && (
-        <section className="lousa-painel" aria-label={vista.nome} key={aberta} onFocus={() => setPresa(true)}>
-          <h2>{vista.nome}</h2>
+        <section className={`lousa-painel ${fixa ? 'fixa' : ''}`} aria-label={vista.nome} key={aberta} onFocus={() => setPresa(true)}>
+          <div className="linha-titulo"><h2>{vista.nome}</h2><button type="button" className="lousa-fixar" aria-pressed={Boolean(fixa)} onClick={() => { setFixa(fixa ? null : aberta); setPresa(true); }}>{fixa ? <PinOff size={16} aria-hidden="true" /> : <Pin size={16} aria-hidden="true" />}{fixa ? 'Soltar' : 'Fixar'}</button></div>
           <div className="lousa-corpo">{vista.corpo}</div>
         </section>
       )}
