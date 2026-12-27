@@ -84,6 +84,12 @@ Pelo link, o aluno vê os horários marcados e preenche nome, sobrenome e senha.
 
 No banco, o aluno cadastrado é uma turma com `individual: true`, em que ele é o único aluno. `acessos/{aluno}` diz qual conta entra por ele, e `turmas/{aluno}/grupo` diz em que turma ele está.
 
+### Atividades predefinidas
+
+Em "Materiais", aba "Atividades predefinidas". A professora escreve as frases, toca na palavra que o aluno vai completar e escolhe: o aluno escreve, o aluno escolhe entre opções, ou a palavra só fica destacada. "Enviar" manda uma cópia para uma turma ou para alguns alunos; o original não muda.
+
+Enquanto o aluno preenche, a professora vê ao vivo e já pode comentar cada resposta. O site confere sozinho e sugere a nota; ela decide. O aluno só vê comentários e respostas certas depois da devolução.
+
 ### Convidar um aluno
 
 - **Link da turma** (na turma): mostra o nome do professor, a turma, o dia e o horário.

@@ -287,3 +287,48 @@ test('professor bloqueado não volta sozinho com um link', async () => {
   await nega(bloqueado.mudar(usar('c1', 'd'))); // link novo
   await chefe.por('liberados/c1', true);
 });
+
+test('atividade predefinida: original e gabarito só da professora, cópia só de quem recebeu', async () => {
+  const modelo = { titulo: 'Artigos', texto: '', conteudo: 'Tengo un perro', lacunas: [{ k: 'l1', ini: 6, fim: 8, tipo: 'escrever', resposta: 'un', porque: '', opcoes: [] }], mudadoEm: 1 };
+  await prof.por('modelos/prof/m1', modelo);
+  await nega(ana.por('modelos/ana/m1', modelo));
+  await nega(prof.por('modelos/prof/m2', { ...modelo, outro: 1 }));
+  for (const x of [ana, outro, fora]) await nega(x.ler('modelos/prof/m1'));
+
+  const copia = { tipo: 'atividade', titulo: 'Artigos', texto: '', criadaEm: 1, modeloId: 'm1', partes: [{ t: 'Tengo ' }, { k: 'l1', tipo: 'escrever' }] };
+  await prof.mudar({ 'publicacoes/t1/ex': copia, 'gabaritos/t1/ex': { l1: { resposta: 'un' } }, 'publicacoesAluno/t1/ana/so': copia, 'gabaritos/t1/so': { l1: { resposta: 'un' } } });
+  await nega(outro.por('publicacoes/t1/ex2', copia));
+  await nega(prof.por('publicacoes/t1/ex2', { ...copia, partes: [{ k: 'l1', tipo: 'escrever', resposta: 'un' }] }));
+  await nega(prof.por('publicacoesAluno/t1/naoexiste/x', copia));
+  assert.equal((await ana.ler('publicacoesAluno/t1/ana')).so.titulo, 'Artigos');
+  for (const c of ['publicacoesAluno/t1/ana', 'gabaritos/t1/ex', 'gabaritos/t1']) await nega(bia.ler(c));
+  await nega(ana.ler('gabaritos/t1/so'));
+});
+
+test('atividade predefinida: respostas ao vivo, entrega sem prazo e correção por item', async () => {
+  const vivo = (r) => ({ respostas: { l1: r }, em: serverTimestamp() });
+  await ana.por('andamento/t1/ana/ex', vivo('u'));
+  await ana.por('andamento/t1/ana/so', vivo('un'));
+  assert.equal((await prof.ler('andamento/t1/ana/ex')).respostas.l1, 'u');
+  await nega(bia.ler('andamento/t1/ana/ex'));
+  await nega(bia.por('andamento/t1/ana/ex', vivo('x')));
+  await nega(bia.por('andamento/t1/bia/so', vivo('x')));
+  await nega(prof.por('andamento/t1/ana/ex', vivo('x')));
+  await nega(ana.por('andamento/t1/ana/p1', vivo('x')));
+
+  const entregar = (r) => ({ respostas: { l1: r }, enviadaEm: serverTimestamp() });
+  await nega(ana.por('entregas/t1/ana/ex', { enviadaEm: serverTimestamp() }));
+  await nega(bia.por('entregas/t1/bia/so', entregar('un')));
+  await ana.mudar({ 'entregas/t1/ana/ex': entregar('una'), 'andamento/t1/ana/ex': null });
+  await ana.por('entregas/t1/ana/ex', entregar('un')); // sem prazo, dá para trocar até a correção
+  await ana.por('entregas/t1/ana/so', entregar('un'));
+
+  const itens = { l1: { ok: false, sobre: 'un', certa: 'el', porque: 'x', comentario: 'Cuidado' } };
+  await prof.por('correcoesAbertas/t1/ana/ex', { itens, comentario: '', entregaEm: 0 });
+  await nega(ana.ler('correcoesAbertas/t1/ana/ex'));
+  await nega(ana.por('correcoes/t1/ana/ex', { itens, entregaEm: 1, devolvidaEm: 1 }));
+  await prof.por('correcoes/t1/ana/ex', { itens, comentario: '', nota: 0, entregaEm: 1, devolvidaEm: 1, vista: false });
+  assert.equal((await ana.ler('correcoes/t1/ana/ex')).itens.l1.certa, 'el');
+  await nega(ana.por('entregas/t1/ana/ex', entregar('el')));
+  await nega(ana.por('andamento/t1/ana/ex', vivo('el')));
+});

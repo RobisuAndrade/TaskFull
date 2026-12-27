@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Copy } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { porTema } from '../lib/consultas.js';
+import { AbasMateriais } from './Predefinidas.jsx';
 import { Campo, IconePub, OpcoesTurma, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
 
 const limpo = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -17,6 +18,7 @@ export function Materiais() {
   return (
     <>
       <Topo titulo="Materiais"><Link className="btn forte" to="/professor/publicar">Publicar</Link></Topo>
+      <AbasMateriais aba="materiais" />
       <div className="duplo filtros" style={{ marginBottom: 26 }}>
         <Campo rotulo="Procurar" type="search" value={busca} onChange={(ev) => setBusca(ev.target.value)} />
         <Campo rotulo="Para quem" filho="select" value={turma} onChange={(ev) => setTurma(ev.target.value)}><option value="">Todos</option><OpcoesTurma turmas={e.turmas} /></Campo>
