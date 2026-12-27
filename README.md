@@ -119,7 +119,7 @@ Enquanto o aluno preenche, a professora vê ao vivo e já pode comentar cada res
 
 ### Financeiro
 
-O professor marca à mão quem está em dia e quem está pendente. O site não cobra nem recebe pagamento. No computador fica no menu; no telefone, é uma guia dentro de "Alunos".
+O professor marca à mão quem está em dia e quem está pendente. Cada aluno pode ter uma observação. O site não cobra nem recebe pagamento. No computador fica no menu; no telefone, é uma guia dentro de "Alunos".
 
 Só o próprio professor lê e grava essas marcações (`financeiro/{professor}/{aluno}`). Nem o aluno nem o administrador têm acesso.
 

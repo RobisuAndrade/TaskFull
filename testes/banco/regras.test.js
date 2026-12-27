@@ -130,6 +130,14 @@ test('financeiro: só o próprio professor vê e marca, e só alunos dele', asyn
   await nega(prof.por('financeiro/prof/bia', x('pago')));
   await nega(prof.por('financeiro/prof/bia', { situacao: 'emDia', em: 5 }));
   await nega(prof.por('financeiro/prof/bia', { ...x(), valor: 100 }));
+  // A observação vai sozinha ou junto da marcação, e uma não apaga a outra.
+  await prof.por('financeiro/prof/bia/obs', 'Paga no dia 10');
+  await prof.mudar({ 'financeiro/prof/bia/situacao': 'pendente', 'financeiro/prof/bia/em': serverTimestamp() });
+  assert.deepEqual(Object.keys(await prof.ler('financeiro/prof/bia')).sort(), ['em', 'obs', 'situacao']);
+  for (const y of [ana, bia, outro, chefe]) { await nega(y.ler('financeiro/prof/bia/obs')); await nega(y.por('financeiro/prof/bia/obs', 'x')); }
+  await nega(prof.por('financeiro/prof/ninguem/obs', 'x'));
+  await nega(prof.por('financeiro/prof/bia/obs', 'x'.repeat(501)));
+  await prof.por('financeiro/prof/bia/obs', null);
 });
 
 test('entrega: só a própria, só atividade, com a hora do servidor', async () => {

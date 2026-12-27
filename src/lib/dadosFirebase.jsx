@@ -362,7 +362,8 @@ export default function ProvedorFirebase({ children }) {
           ? { [`correcoes/${fim}`]: { ...c, devolvidaEm, vista: Boolean(vista) }, [`correcoesAbertas/${fim}`]: null }
           : { [`correcoesAbertas/${fim}`]: c });
       },
-      marcarPagamento: (alunoId, situacao) => gravar({ [`financeiro/${atual.current.uid}/${alunoId}`]: { situacao, em: serverTimestamp() } }, REGRAS_ANTIGAS),
+      marcarPagamento: (alunoId, situacao) => gravar({ [`financeiro/${atual.current.uid}/${alunoId}/situacao`]: situacao, [`financeiro/${atual.current.uid}/${alunoId}/em`]: serverTimestamp() }, REGRAS_ANTIGAS),
+      observarPagamento: (alunoId, obs) => gravar({ [`financeiro/${atual.current.uid}/${alunoId}/obs`]: obs || null }, REGRAS_ANTIGAS),
       salvarModelo: async ({ id = novoId(), titulo, texto, conteudo, lacunas }) =>
         await gravar({ [`modelos/${atual.current.uid}/${id}`]: { titulo, texto, conteudo, lacunas, mudadoEm: Date.now() } }, REGRAS_ANTIGAS) && id,
       excluirModelo: (id) => gravar({ [`modelos/${atual.current.uid}/${id}`]: null }),
