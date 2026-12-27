@@ -3,7 +3,13 @@ import { aindaVai, semExcluidas } from './consultas.js';
 import { PARTES_ADMIN } from './admin.js';
 
 export const AJUSTES_PADRAO = { nome: 'Professor', comoChamam: 'Professor', email: '', espaco: 'TaskFull', idioma: 'es-ES', cor: 'azul' };
-export const VAZIO = { ajustes: AJUSTES_PADRAO, alunoAtual: null, turmas: [], turmasExcluidas: [], alunos: [], publicacoes: [], entregas: [], correcoes: {}, aulas: [], rascunhos: {}, lembretes: [], modelos: [], gabaritos: {}, andamento: {} };
+// O professor ainda não deu nome à página: os alunos veem o nome do site.
+export const semNomeProprio = (ajustes) => ajustes.espaco === AJUSTES_PADRAO.espaco;
+export const sugerirEspaco = (nome) => {
+  const s = `Espaço de ${nome.trim().split(/\s+/)[0]}`;
+  return s.length <= 24 ? s : '';
+};
+export const VAZIO = { ajustes: AJUSTES_PADRAO, alunoAtual: null, turmas: [], turmasExcluidas: [], alunos: [], publicacoes: [], entregas: [], correcoes: {}, aulas: [], rascunhos: {}, lembretes: [], modelos: [], gabaritos: {}, andamento: {}, financeiro: {} };
 
 const lista = (o) => Object.entries(o ?? {});
 
@@ -31,7 +37,7 @@ export function caminhos(raw, uid) {
   const c = [`admins/${uid}`, `liberados/${uid}`, `usuarios/${uid}`];
   if (raw[`admins/${uid}`] === true) return [c[0], ...PARTES_ADMIN];
   if (raw[`liberados/${uid}`] === true) {
-    c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`, `modelos/${uid}`, `fotos/${uid}`);
+    c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`, `modelos/${uid}`, `financeiro/${uid}`, `fotos/${uid}`);
     for (const [t] of lista(raw[`professorTurmas/${uid}`])) {
       c.push(`turmas/${t}`);
       if (raw[`turmas/${t}`]?.excluidaEm) continue;
@@ -115,6 +121,7 @@ export function montarEstado(raw, uid, email = '') {
     }
   }
   for (const [id, { turmaId, ...p }] of lista(raw[`rascunhosPub/${uid}`])) if (prof) e.publicacoes.push(arrumarPub(id, turmaId, p, 'rascunho'));
+  if (prof) e.financeiro = raw[`financeiro/${uid}`] ?? {};
   if (prof) e.modelos = lista(raw[`modelos/${uid}`]).map(([id, m]) => ({ id, texto: '', ...m, lacunas: Object.values(m.lacunas ?? {}).map((l) => ({ resposta: '', porque: '', ...l, opcoes: Object.values(l.opcoes ?? {}) })) }));
   e.turmas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   return semExcluidas(e);

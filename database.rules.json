@@ -917,6 +917,24 @@
         }
       }
     },
+    "financeiro": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
+        "$aluno": {
+          ".write": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
+          ".validate": "newData.hasChildren(['situacao', 'em']) && ((root.child('turmas').child($aluno).child('individual').val() === true && root.child('turmas').child($aluno).child('professorId').val() === auth.uid) || (root.child('usuarios').child($aluno).exists() && root.child('turmas').child(root.child('usuarios').child($aluno).child('turmaId').val()).child('professorId').val() === auth.uid))",
+          "situacao": {
+            ".validate": "newData.val() === 'emDia' || newData.val() === 'pendente'"
+          },
+          "em": {
+            ".validate": "newData.val() === now"
+          },
+          "$outro": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "guias": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

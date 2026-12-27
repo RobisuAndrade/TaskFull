@@ -71,6 +71,10 @@ No painel, em "Contas novas":
 
 Bloquear um professor não apaga nada.
 
+### Primeira entrada do professor
+
+A conta nova abre em "Seu perfil", com o nome da página em destaque e uma sugestão pronta. O cartão logo abaixo mostra como o aluno vê. Enquanto a página se chamar "TaskFull", o início do professor lembra de dar um nome. Depois, o perfil abre tocando na foto do menu.
+
 ### Renomear ou excluir uma turma
 
 Em "Turmas", cada turma tem os botões Renomear e Excluir. Excluir esconde a turma do professor e dos alunos e desliga os convites, mas não apaga atividades, respostas nem notas. "Restaurar", no fim da mesma tela, traz tudo de volta com o mesmo link. Enquanto isso, o aluno pode entrar em outra turma.
@@ -92,6 +96,12 @@ No banco, o aluno cadastrado é uma turma com `individual: true`, em que ele é 
 Em "Materiais", aba "Atividades predefinidas". A professora escreve as frases, toca na palavra que o aluno vai completar e escolhe: o aluno escreve, o aluno escolhe entre opções, ou a palavra só fica destacada. "Enviar" manda uma cópia para uma turma ou para alguns alunos; o original não muda.
 
 Enquanto o aluno preenche, a professora vê ao vivo e já pode comentar cada resposta. O site confere sozinho e sugere a nota; ela decide. O aluno só vê comentários e respostas certas depois da devolução.
+
+### Financeiro
+
+O professor marca à mão quem está em dia e quem está pendente. O site não cobra nem recebe pagamento. No computador fica no menu; no telefone, é uma guia dentro de "Alunos".
+
+Só o próprio professor lê e grava essas marcações (`financeiro/{professor}/{aluno}`). Nem o aluno nem o administrador têm acesso.
 
 ### Convidar um aluno
 

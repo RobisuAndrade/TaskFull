@@ -93,6 +93,14 @@ test('entra só com o código do link, na própria conta, e um link serve para u
   assert.equal(await prof.ler(`acessos/${F}`), 'marina');
 });
 
+test('financeiro: a professora marca quem ela cadastrou, e a aluna não vê', async () => {
+  const x = { situacao: 'pendente', em: serverTimestamp() };
+  await prof.por(`financeiro/prof/${F}`, x);
+  await nega(outro.por(`financeiro/outro/${F}`, x));
+  await nega(marina.ler(`financeiro/prof/${F}`));
+  await nega(marina.por(`financeiro/prof/${F}`, x));
+});
+
 test('atividade só para ela: entrega e correção; colegas não veem', async () => {
   await prof.por(`publicacoes/${F}/i1`, pub);
   await nega(ana.ler(`publicacoes/${F}`));
