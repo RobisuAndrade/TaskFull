@@ -1,6 +1,6 @@
 // Dias em que o professor não vai dar aula, e a mensagem pronta para avisar os alunos. Sem React, para dar para testar.
 import { aindaVai, alunosDa } from './consultas.js';
-import { diaMes, hora, nomeDia, paraCampoData } from './datas.js';
+import { deCampos, diaMes, hora, nomeDia, paraCampoData } from './datas.js';
 
 export const TIPOS_FOLGA = {
   folga: { nome: 'Folga', eu: 'vou estar de folga', professor: 'vai estar de folga' },
@@ -12,11 +12,19 @@ export const TIPOS_FOLGA = {
 export const noPeriodo = (t, { de, ate }) => { const d = paraCampoData(t); return d >= de && d <= ate; };
 export const folgasDoDia = (folgas, dia) => folgas.filter((f) => noPeriodo(dia, f));
 const comDia = (d) => new Date(`${d}T12:00`).getTime();
-export const periodoFolga = ({ de, ate }) => (de === ate ? `${nomeDia(comDia(de))}, ${diaMes(comDia(de))}` : `${diaMes(comDia(de))} a ${diaMes(comDia(ate))}`);
+// Sem horaDe, a folga vale o dia inteiro. Com horas, vale só naquele horário, em cada um dos dias.
+export const horasFolga = ({ horaDe, horaAte }) => (horaDe ? `das ${horaDe} às ${horaAte}` : '');
+export const periodoFolga = ({ de, ate, ...f }) => [de === ate ? `${nomeDia(comDia(de))}, ${diaMes(comDia(de))}` : `${diaMes(comDia(de))} a ${diaMes(comDia(ate))}`, horasFolga(f)].filter(Boolean).join(', ');
+export function pegaAula(folga, aula) {
+  if (!noPeriodo(aula.inicio, folga)) return false;
+  if (!folga.horaDe) return true;
+  const dia = paraCampoData(aula.inicio);
+  return aula.inicio < deCampos(dia, folga.horaAte) && aula.inicio + aula.minutos * 60_000 > deCampos(dia, folga.horaDe);
+}
 
 // Aulas que esta folga pode cancelar. As que outra folga já cancelou ficam de fora.
 export const aulasNoPeriodo = (e, periodo, folgaId, agora = Date.now()) => (periodo.de && periodo.ate
-  ? e.aulas.filter((a) => aindaVai(a, agora) && noPeriodo(a.inicio, periodo) && (!a.semAula || a.semAula.marca === folgaId)).sort((a, b) => a.inicio - b.inicio)
+  ? e.aulas.filter((a) => aindaVai(a, agora) && pegaAula(periodo, a) && (!a.semAula || a.semAula.marca === folgaId)).sort((a, b) => a.inicio - b.inicio)
   : []);
 
 const canceladasPor = (e, folgaId, agora) => e.aulas.filter((a) => a.semAula?.marca === folgaId && aindaVai(a, agora)).sort((a, b) => a.inicio - b.inicio);
@@ -49,6 +57,10 @@ export function mensagemFolga({ nome, professor, tipo, recado, aulas }) {
       : `Estas aulas não vão acontecer, porque ${porque}:\n${aulas.map((a) => `- ${quandoAula(a)}`).join('\n')}`,
     recado,
   ].filter(Boolean).join('\n\n');
+}
+
+export function mensagemMudanca({ nome, professor, de, para }) {
+  return `Oi, ${nome ? nome.trim().split(' ')[0] : 'pessoal'}! Aqui é ${professor}.\n\nA aula de ${quandoAula({ inicio: de })}, mudou para ${quandoAula({ inicio: para })}.`;
 }
 
 // Devolve só os números, com o código do país. Sem o +, entende que é do Brasil.

@@ -2,12 +2,12 @@ import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BellRing } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
-import { correcaoDe, entregaDe, media, porTema, proximasAulas, publicadasDa, situacao, turmasDoAluno } from '../lib/consultas.js';
+import { correcaoDe, entregaDe, media, porTema, proximasAulas, publicadasDa, situacao, turmasDoAluno, vaiTer } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { diaLongo, hora, prazo, quando } from '../lib/datas.js';
 import { BotaoChamada, CartaoAula, ConteudoPub, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
 import { BoasVindas } from '../ui/BoasVindas.jsx';
-import { AvisoSemAula, motivoSemAula } from './AvisoSemAula.jsx';
+import { AvisoMudou, AvisoSemAula, motivoSemAula } from './AvisoSemAula.jsx';
 import { TrocarFoto } from '../ui/Foto.jsx';
 import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
 import { NavegarSemana, Semana, useAgenda } from '../professor/Agenda.jsx';
@@ -55,6 +55,7 @@ export function InicioAluno() {
       <Topo titulo={`Oi, ${aluno.nome.split(' ')[0]}`} sub={lugar} />
       <BoasVindas ajustes={e.ajustes} />
       <AvisoSemAula aulas={aulas} />
+      <AvisoMudou aulas={aulas} />
       {lembrar.length > 0 && <p className="recado" style={{ marginBottom: 20 }}><BellRing size={20} aria-hidden="true" /><span>{e.ajustes.comoChamam} lembrou você de entregar “{lembrar[0].p.titulo}”.</span></p>}
       {aula && <section className="bloco" aria-label="Próxima aula"><CartaoAula aula={aula} turma={turmaDe(aula)} texto="Entrar na chamada" /></section>}
       {outras.length > 0 && (
@@ -145,6 +146,7 @@ export function AgendaAluno() {
         <section className="cartao estreito" style={{ marginTop: 20 }} aria-label="Aula escolhida">
           <h2>{diaLongo(aula.inicio)}, {hora(aula.inicio)}</h2>
           <p className="suave">{aula.minutos} minutos{aula.assunto && ` · ${aula.assunto}`}</p>
+          {aula.remarcadaDe && vaiTer(aula) && <p className="recado" style={{ marginTop: 12 }}><span>Mudou de horário. Antes era {diaLongo(aula.remarcadaDe).toLowerCase()}, {hora(aula.remarcadaDe)}. Se você salvou na agenda do seu telefone, apague a antiga e salve de novo.</span></p>}
           {aula.semAula && <><p style={{ marginTop: 12 }}><Selo cor="vermelho">Não vai ter aula</Selo></p><p style={{ marginTop: 8 }}>{motivoSemAula(e, aula)}</p>{aula.semAula.recado && <p>“{aula.semAula.recado}”</p>}<p className="suave menor" style={{ marginTop: 8 }}>Se você salvou esta aula na agenda do seu telefone, apague de lá.</p></>}
           {!aula.semAula && <div className="form" style={{ gap: 8, marginTop: 14 }}><BotaoChamada aula={aula} texto="Entrar na chamada" /><SalvarAgenda aula={aula} turma={turmas.find((t) => t.id === aula.turmaId)} className="btn cheio" /></div>}
         </section>

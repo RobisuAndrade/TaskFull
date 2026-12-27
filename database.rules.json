@@ -817,6 +817,9 @@
           "meet": {
             ".validate": "newData.isString() && newData.val().length <= 200 && (newData.val() === '' || newData.val().beginsWith('https://meet.google.com/'))"
           },
+          "remarcadaDe": {
+            ".validate": "newData.isNumber()"
+          },
           "semAula": {
             ".validate": "newData.hasChildren(['tipo', 'marca'])",
             "tipo": {
@@ -1029,7 +1032,7 @@
         ".read": "auth != null && auth.uid === $uid",
         "$f": {
           ".write": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
-          ".validate": "newData.hasChildren(['tipo', 'de', 'ate'])",
+          ".validate": "newData.hasChildren(['tipo', 'de', 'ate']) && newData.child('horaDe').exists() === newData.child('horaAte').exists()",
           "tipo": {
             ".validate": "newData.val() === 'folga' || newData.val() === 'ocupado' || newData.val() === 'imprevisto'"
           },
@@ -1038,6 +1041,12 @@
           },
           "ate": {
             ".validate": "newData.isString() && newData.val().length <= 10 && newData.val().matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/) && newData.val() >= newData.parent().child('de').val()"
+          },
+          "horaDe": {
+            ".validate": "newData.isString() && newData.val().matches(/^([01][0-9]|2[0-3]):[0-5][0-9]$/)"
+          },
+          "horaAte": {
+            ".validate": "newData.isString() && newData.val().matches(/^([01][0-9]|2[0-3]):[0-5][0-9]$/) && newData.val() > newData.parent().child('horaDe').val()"
           },
           "recado": {
             ".validate": "newData.isString() && newData.val().length <= 300"
