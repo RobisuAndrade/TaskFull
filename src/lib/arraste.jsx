@@ -1,7 +1,7 @@
 // Arrastar uma aula e soltar em outro dia ou hora. Com o mouse, é só arrastar; com o dedo, segurar um pouco e arrastar.
 // Onde dá para soltar: [data-soltar-dia] troca só o dia; [data-soltar-hora] é a linha de um dia na grade e troca dia e hora.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { mesmaHora, minutosDoDia, soltarNaLinha } from './grade.js';
+import { mesmaHora, soltarNaLinha } from './grade.js';
 
 const SEGURAR = 320; // milissegundos com o dedo parado antes de a aula "soltar" da tela
 const BORDA = 80; // perto do alto ou do fim da tela, a página rola sozinha
@@ -87,13 +87,12 @@ export function useArraste(aoSoltar) {
     };
   }, []);
 
-  // naGrade: o cartão tem o tamanho da duração, então importa em que ponto dele a pessoa segurou.
-  const pegar = useCallback((aula, naGrade = false) => (ev) => {
+  // pego: em que minuto da aula a pessoa segurou, quando isso importa. É um número ou uma conta feita na hora.
+  const pegar = useCallback((aula, pego = null) => (ev) => {
     if (ev.button !== 0 || !ev.isPrimary) return;
     const toque = ev.pointerType !== 'mouse';
-    const r = ev.currentTarget.getBoundingClientRect();
     clearTimeout(g.current?.espera);
-    g.current = { id: ev.pointerId, aula, toque, ativo: false, inicio: null, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, pego: naGrade ? ((ev.clientX - r.left) / r.width) * Math.min(aula.minutos, 1440 - minutosDoDia(aula.inicio)) : null };
+    g.current = { id: ev.pointerId, aula, toque, ativo: false, inicio: null, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, pego: typeof pego === 'function' ? pego(ev) : pego };
     if (toque) g.current.espera = setTimeout(() => iniciar.current(), SEGURAR);
   }, []);
   return [arraste, pegar];

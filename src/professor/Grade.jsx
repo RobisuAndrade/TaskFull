@@ -3,6 +3,10 @@ import { diaLongo, hora, mesmoDia, nomeDia } from '../lib/datas.js';
 import { folgasDoDia, horasFolga, TIPOS_FOLGA } from '../lib/folgas.js';
 import { dividirFaixas, doDia, limitesDaGrade, minutosDe, minutosDoDia, noMinuto, podeMudar } from '../lib/grade.js';
 
+// O quadro tem o tamanho da duração: importa em que ponto dele a pessoa segurou.
+const ondePegou = (a) => (ev) => { const r = ev.currentTarget.getBoundingClientRect(); return ((ev.clientX - r.left) / r.width) * a.minutos; };
+const DEDO = 22; // a janelinha é mais estreita que o dedo: vale segurar perto dela
+
 const semana = (d) => new Date(d).getDay();
 
 // diaAberto e aoTocarDia: só no telefone, onde a linha inteira escolhe o dia mostrado embaixo.
@@ -23,9 +27,15 @@ export function Grade({ dias, aulas, turmas, folgas, escolhida, aoEscolher, aoAb
     const h = Math.floor(h0 + ((ev.clientX - r.left) / r.width) * (h1 - h0));
     aoTocarVazio(noMinuto(d, Math.max(h0, Math.min(h, h1 - 1)) * 60));
   };
+  const segurar = (d) => (ev) => {
+    const r = ev.currentTarget.getBoundingClientRect();
+    const px = (min) => r.left + ((min / 60 - h0) / (h1 - h0)) * r.width;
+    const perto = doDia(aulas, d).filter((a) => podeMudar(a, agora)).map((a) => [Math.abs(ev.clientX - px(minutosDoDia(a.inicio) + a.minutos / 2)), a]).sort((x, y) => x[0] - y[0])[0];
+    if (perto && perto[0] <= DEDO) pegar(perto[1], perto[1].minutos / 2)(ev);
+  };
   const parar = (fn) => (ev) => { ev.stopPropagation(); fn(); };
   return (
-    <div className="grade" style={{ '--n': horas.length }}>
+    <div className="quadro-horas" style={{ '--n': horas.length }}>
       <div className="grade-topo" aria-hidden="true"><span />{horas.map((h) => <span key={h} className="numeros">{h}h</span>)}</div>
       {dias.map((d) => {
         const nome = <><span className="grade-cor" />{nomeDia(d).slice(0, 3)} <b className="numeros">{new Date(d).getDate()}</b></>;
@@ -36,27 +46,27 @@ export function Grade({ dias, aulas, turmas, folgas, escolhida, aoEscolher, aoAb
               ? <button type="button" className="grade-nome" data-soltar-dia={d} aria-pressed={d === diaAberto} aria-label={rotuloDia(d)} onClick={() => aoTocarDia(d)}>{nome}</button>
               : <span className="grade-nome" data-soltar-dia={d}>{nome}</span>}
             {/* O mesmo que está aqui aparece escrito logo abaixo, então o leitor de tela pula o desenho. */}
-            <div className="grade-linha" aria-hidden="true" data-soltar-hora={d} data-horas={`${h0}-${h1}`} onClick={tocar(d)}>
+            <div className="grade-linha" aria-hidden="true" data-soltar-hora={d} data-horas={`${h0}-${h1}`} onPointerDown={aoTocarDia ? segurar(d) : undefined} onClick={tocar(d)}>
               {horas.map((h) => <i key={h} />)}
               {folgasDoDia(folgas, d).map((f) => (
-                <button type="button" tabIndex={-1} key={f.id} className="bloco fora" style={f.horaDe ? lugar(minutosDe(f.horaDe), minutosDe(f.horaAte)) : { left: 0, width: '100%' }}
+                <button type="button" tabIndex={-1} key={f.id} className="janelinha fora" style={f.horaDe ? lugar(minutosDe(f.horaDe), minutosDe(f.horaAte)) : { left: 0, width: '100%' }}
                   title={[TIPOS_FOLGA[f.tipo].nome, horasFolga(f) || 'dia inteiro'].join(', ')} onClick={parar(() => (aoTocarDia ? aoTocarDia(d) : aoAbrirFolga(f.id)))}>{TIPOS_FOLGA[f.tipo].nome}</button>
               ))}
               {doDia(aulas, d).map((a) => {
                 const [faixa, n] = faixas[a.id];
                 const t = turmas.find((x) => x.id === a.turmaId)?.nome;
                 return (
-                  <button type="button" tabIndex={-1} key={a.id} className={`bloco ${a.semAula ? 'cancelada' : podeMudar(a, agora) ? '' : 'passou'} ${a.id === escolhida ? 'escolhido' : ''} ${arraste?.aula.id === a.id ? 'saindo' : ''}`}
+                  <button type="button" tabIndex={-1} key={a.id} className={`janelinha ${a.semAula ? 'cancelada' : podeMudar(a, agora) ? '' : 'passou'} ${a.id === escolhida ? 'escolhido' : ''} ${arraste?.aula.id === a.id ? 'saindo' : ''}`}
                     style={{ ...daAula(a.inicio, a.minutos), '--faixa': faixa, '--faixas': n }} title={`${hora(a.inicio)}, ${t}${a.semAula ? ', não vai ter aula' : ''}`}
-                    onPointerDown={!aoTocarDia && pegar && podeMudar(a, agora) ? pegar(a, true) : undefined} onClick={parar(() => (aoTocarDia ? aoTocarDia(d) : aoEscolher(a.id)))}>{t}</button>
+                    onPointerDown={!aoTocarDia && podeMudar(a, agora) ? pegar(a, ondePegou(a)) : undefined} onClick={parar(() => (aoTocarDia ? aoTocarDia(d) : aoEscolher(a.id)))}>{t}</button>
                 );
               })}
-              {arraste?.inicio && mesmoDia(arraste.inicio, d) && <span className="bloco alvo" style={daAula(arraste.inicio, arraste.aula.minutos)} />}
+              {arraste?.inicio && mesmoDia(arraste.inicio, d) && <span className="janelinha alvo" style={daAula(arraste.inicio, arraste.aula.minutos)} />}
             </div>
           </div>
         );
       })}
-      <p className="grade-legenda menor suave" aria-hidden="true"><span className="aula-cor">Aula</span><span className="cancelada">Cancelada</span><span className="fora">Folga ou ocupado</span></p>
+      <p className="grade-legenda menor suave" aria-hidden="true"><span className="cancelada">Cancelada</span><span className="fora">Folga ou ocupado</span></p>
     </div>
   );
 }

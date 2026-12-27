@@ -42,7 +42,8 @@ function SemanaTelefone({ inicio, aulas, entregas, turmas, escolhida, dia: tocad
   };
   return (
     <>
-      {pegar ? <Grade dias={dias} aulas={aulas} turmas={turmas} folgas={folgas} escolhida={escolhida} diaAberto={dia} aoTocarDia={tocarDia} rotuloDia={rotuloDia} arraste={arraste} /> : (
+      {pegar && <p className="suave menor" style={{ marginBottom: 6 }}>Para mudar uma aula, segure e arraste. Ou toque nela e em “Editar”.</p>}
+      {pegar ? <Grade dias={dias} aulas={aulas} turmas={turmas} folgas={folgas} escolhida={escolhida} diaAberto={dia} aoTocarDia={tocarDia} rotuloDia={rotuloDia} pegar={pegar} arraste={arraste} /> : (
         <div className="faixa-dias">
           {dias.map((d) => (
             <button type="button" key={d} className={mesmoDia(d, agora) ? 'hoje' : ''} aria-pressed={d === dia} aria-label={rotuloDia(d)} onClick={() => tocarDia(d)}>
@@ -53,9 +54,8 @@ function SemanaTelefone({ inicio, aulas, entregas, turmas, escolhida, dia: tocad
         </div>
       )}
       <h3 style={{ margin: '20px 0 10px' }}>{diaLongo(dia)}</h3>
-      <div className="form" style={{ gap: 8 }}>
+      <div className="form" data-dia={diaDaSemana(dia)} style={{ gap: 8 }}>
         {folgasDoDia(folgas, dia).map((f) => <EventoFolga key={f.id} folga={f} aberta={folgaAberta} aoAbrir={aoAbrirFolga} />)}
-        {pegar && doDia.some((a) => podeMudar(a, agora)) && <p className="suave menor">Para mudar o horário, segure a aula e arraste até o quadro. Ou toque nela e em “Editar”.</p>}
         {doDia.map((a) => { const { classe, ...toque } = arrastavel(a, pegar, arraste); return (
           <button type="button" key={a.id} className={`${classeAula(a, agora)} ${classe}`} {...toque} aria-pressed={escolhida === a.id} onClick={() => aoEscolher(a.id)}>
             <b className="numeros">{hora(a.inicio)}</b><span>{turmas.find((t) => t.id === a.turmaId)?.nome}{a.assunto && <small>{a.assunto}</small>}{a.semAula && <small>Não vai ter aula</small>}</span>
@@ -210,7 +210,7 @@ export function Agenda() {
     if (ok !== false) mudou(a, inicio);
   });
   // Com um formulário aberto, arrastar perderia o que está sendo escrito.
-  const pegarAula = mudando || ['nova', 'editar', 'folga'].includes(modo) ? () => undefined : pegar;
+  const pegarAula = mudando || ['nova', 'editar', 'folga'].includes(modo) ? () => () => {} : pegar;
   const abrirNova = (inicio) => (inicio < Date.now() ? avisar('Esse horário já passou.') : agenda.abrir({ modo: 'nova', escolhida: null, folgaId: null, tocado: inicio }));
   const dias = Array.from({ length: 7 }, (_, i) => somaDias(semana, i));
   const folgaAberta = modo === 'avisar' ? folgaId : null;

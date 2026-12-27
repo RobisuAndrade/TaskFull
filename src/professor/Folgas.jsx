@@ -80,7 +80,7 @@ export function FormFolga({ folga, aula, dia, aoFechar, aoSalvar }) {
         <Campo rotulo="Até o dia" type="date" min={f.de} value={f.ate} erro={erros.ate} onChange={muda('ate')} />
       </div>
       {!f.diaTodo && (
-        <div className="dois-campos">
+        <div className="dois-campos" style={{ '--minimo': '110px' }}>
           <Campo rotulo="Começa às" type="time" value={f.horaDe} erro={erros.horaDe} onChange={muda('horaDe')} />
           <Campo rotulo="Termina às" type="time" value={f.horaAte} erro={erros.horaAte} onChange={muda('horaAte')} />
         </div>
