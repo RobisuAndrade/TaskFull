@@ -10,8 +10,8 @@ import { DIA } from './datas.js';
 import { config, usarEmulador } from './config.js';
 import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
 import { alunosDa } from './consultas.js';
-import { montarAdmin } from './admin.js';
-import { AJUSTES_PADRAO, caminhos, montarEstado, papelDe, turmaEncerrada, VAZIO } from './montar.js';
+import { FINAL_USUARIO, montarAdmin, usuarioPara } from './admin.js';
+import { acessoTrocado, AJUSTES_PADRAO, aulasDoConvite, caminhos, montarEstado, papelDe, turmaEncerrada, VAZIO } from './montar.js';
 
 const app = initializeApp(config);
 const auth = initializeAuth(app, { persistence: browserLocalPersistence });
@@ -41,6 +41,8 @@ const recusou = (x) => /permission/i.test(`${x.code} ${x.message}`);
 const REGRAS_ANTIGAS = 'O banco recusou. Publique as regras novas no Firebase e tente de novo.';
 const aulaDoConvite = ({ inicio, minutos, assunto = '' }) => ({ inicio, minutos, assunto });
 const novoId = () => push(ref(db)).key;
+const codigoLongo = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('');
+const usuarioDe = (u) => (u.email.endsWith(FINAL_USUARIO) ? u.email.slice(0, -FINAL_USUARIO.length) : '');
 const corrigirPub = ({ tipo, titulo, texto, tema, link, respostas, prazo, criadaEm }) => ({ tipo, titulo, texto, tema, link, respostas, prazo, criadaEm });
 
 function lerRascunhos(uid) {
@@ -55,6 +57,7 @@ export default function ProvedorFirebase({ children }) {
   const [falha, setFalha] = useState(false);
   const [conectado, setConectado] = useState(true);
   const [enviando, setEnviando] = useState([]);
+  const [ligando, setLigando] = useState(false); // conta nova de aluno sendo ligada ao cadastro
   const [rascunhos, setRascunhos] = useState({});
   const ouvindo = useRef(new Map());
   const uid = usuario?.uid;
@@ -89,7 +92,7 @@ export default function ProvedorFirebase({ children }) {
         if (!ouvindo.current.has(c)) return;
         setRaw((r) => ({ ...r, [c]: null }));
         // Estes só faltam quando as regras novas ainda não foram publicadas; o resto do site segue igual.
-        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/)/.test(c)) setFalha(true);
+        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
       }));
     }
     for (const [c, parar] of ouvindo.current) if (!quero.has(c)) { parar(); ouvindo.current.delete(c); }
@@ -127,6 +130,12 @@ export default function ProvedorFirebase({ children }) {
     const pubDe = (id) => atual.current.e.publicacoes.find((p) => p.id === id);
     const entregaPor = (id) => atual.current.e.entregas.find((x) => x.id === id);
     const convite = (t, a) => ({ turmaId: t.id, professorId: atual.current.uid, nome: t.nome, dia: t.dia, horario: t.horario, comoChamam: a.comoChamam, espaco: a.espaco, cor: a.cor });
+    const conviteAluno = (t, aulas, a) => ({ alunoId: t.id, professorId: atual.current.uid, nome: t.nome, comoChamam: a.comoChamam, espaco: a.espaco, cor: a.cor, aulas: aulasDoConvite(aulas) });
+    const turmaDe = (id) => atual.current.e.turmas.find((t) => t.id === id);
+    const excluidaDe = (id) => atual.current.e.turmasExcluidas.find((t) => t.id === id);
+    const aulasDe = (id) => atual.current.e.aulas.filter((a) => a.turmaId === id);
+    // Se a aula é de um aluno só, o link dele mostra os horários novos.
+    const horariosNoLink = (turmaId, aulas) => { const t = turmaDe(turmaId); return t?.individual ? { [`convitesAluno/${t.codigo}/aulas`]: aulasDoConvite(aulas) } : {}; };
     const temConvite = (a) => Boolean(atual.current.raw[`convitesAula/${a.turmaId}`]?.[a.id]);
     const salvarRascunhos = (fn) => setRascunhos((antes) => {
       const r = fn({ ...antes });
@@ -138,7 +147,7 @@ export default function ProvedorFirebase({ children }) {
       bloquear: (id) => gravar({ [`liberados/${id}`]: null }),
       recusar: (id) => gravar({ [`pedidos/${id}`]: null }),
       gerarConvite: async (para) => {
-        const codigo = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('');
+        const codigo = codigoLongo();
         try {
           await update(ref(db), { [`convitesProfessor/${codigo}`]: { ...(para ? { para } : {}), criadoEm: serverTimestamp(), expiraEm: Date.now() + 7 * DIA } });
           return true;
@@ -151,7 +160,10 @@ export default function ProvedorFirebase({ children }) {
       apagarConvite: (codigo) => gravar({ [`convitesProfessor/${codigo}`]: null }),
       salvarAjustes: ({ nome, comoChamam, espaco, idioma, cor }) => {
         const m = { [`perfis/${atual.current.uid}`]: { nome, comoChamam, espaco, idioma, cor } };
-        for (const t of atual.current.e.turmas) m[`convites/${t.codigo}`] = convite(t, { comoChamam, espaco, cor });
+        for (const t of atual.current.e.turmas) {
+          if (t.individual) for (const [k, v] of Object.entries({ comoChamam, espaco, cor })) m[`convitesAluno/${t.codigo}/${k}`] = v;
+          else m[`convites/${t.codigo}`] = convite(t, { comoChamam, espaco, cor });
+        }
         return gravar(m);
       },
       criarTurma: async ({ nome, dia, horario }) => {
@@ -180,6 +192,43 @@ export default function ProvedorFirebase({ children }) {
         const { e: ee } = atual.current;
         const t = ee.turmasExcluidas.find((x) => x.id === id);
         return gravar({ [`turmas/${id}/excluidaEm`]: null, [`convites/${t.codigo}`]: convite(t, ee.ajustes) });
+      },
+      // O aluno passa a existir antes de criar a senha: já dá para pôr em turma, marcar aula e mandar atividade.
+      cadastrarAluno: async ({ nome, grupo }) => {
+        const { uid: eu, e: ee } = atual.current;
+        const t = { id: novoId(), nome, codigo: codigoLongo() };
+        const ok = await gravar({
+          [`turmas/${t.id}`]: { professorId: eu, nome, codigo: t.codigo, individual: true, ...(grupo ? { grupo } : {}) },
+          [`professorTurmas/${eu}/${t.id}`]: true,
+          [`alunos/${t.id}/${t.id}`]: { nome },
+          ...(grupo ? { [`alunos/${grupo}/${t.id}`]: { ficha: true } } : {}),
+          [`convitesAluno/${t.codigo}`]: conviteAluno(t, [], ee.ajustes),
+        }, REGRAS_ANTIGAS);
+        return ok && t.id;
+      },
+      renomearAluno: (id, nome) => gravar({ [`turmas/${id}/nome`]: nome, [`alunos/${id}/${id}/nome`]: nome, [`convitesAluno/${turmaDe(id).codigo}/nome`]: nome }),
+      mudarGrupo: (id, grupo) => {
+        const antes = turmaDe(id).grupo;
+        return gravar({ [`turmas/${id}/grupo`]: grupo || null, ...(antes ? { [`alunos/${antes}/${id}`]: null } : {}), ...(grupo ? { [`alunos/${grupo}/${id}`]: { ficha: true } } : {}) });
+      },
+      // A conta antiga deixa de valer e o link muda. Tudo o que o aluno fez fica no cadastro, não na conta.
+      liberarSenha: (id) => {
+        const t = turmaDe(id);
+        const codigo = codigoLongo();
+        return gravar({
+          [`acessos/${id}`]: null, [`turmas/${id}/codigo`]: codigo, [`alunos/${id}/${id}`]: { nome: t.nome },
+          [`convitesAluno/${t.codigo}`]: null, [`convitesAluno/${codigo}`]: conviteAluno(t, aulasDe(id), atual.current.e.ajustes),
+        });
+      },
+      excluirAluno: (id) => {
+        const t = turmaDe(id);
+        return gravar({ [`turmas/${id}/excluidaEm`]: serverTimestamp(), [`convitesAluno/${t.codigo}/fechado`]: true, ...(t.grupo ? { [`alunos/${t.grupo}/${id}`]: null } : {}) });
+      },
+      restaurarAluno: (id) => {
+        const t = excluidaDe(id);
+        const { comoChamam, espaco, cor } = atual.current.e.ajustes;
+        const c = `convitesAluno/${t.codigo}`;
+        return gravar({ [`turmas/${id}/excluidaEm`]: null, [`${c}/fechado`]: null, [`${c}/comoChamam`]: comoChamam, [`${c}/espaco`]: espaco, [`${c}/cor`]: cor, ...(t.grupo ? { [`alunos/${t.grupo}/${id}`]: { ficha: true } } : {}) });
       },
       salvarPublicacao: async (dados) => {
         const id = dados.id ?? novoId();
@@ -225,7 +274,13 @@ export default function ProvedorFirebase({ children }) {
           : { [`correcoesAbertas/${fim}`]: c });
       },
       marcarCorrecaoVista: (entregaId) => { const x = entregaPor(entregaId); return gravar({ [`correcoes/${x.turmaId}/${x.alunoId}/${x.pubId}/vista`]: true }); },
-      salvarAulas: (aulas) => gravar(Object.fromEntries(aulas.map(({ turmaId, ...a }) => [`aulas/${turmaId}/${novoId()}`, a]))),
+      salvarAulas: (aulas) => {
+        const novas = aulas.map((a) => ({ ...a, id: novoId() }));
+        const m = {};
+        for (const { turmaId, id, ...a } of novas) m[`aulas/${turmaId}/${id}`] = a;
+        for (const t of new Set(novas.map((a) => a.turmaId))) Object.assign(m, horariosNoLink(t, [...aulasDe(t), ...novas.filter((a) => a.turmaId === t)]));
+        return gravar(m);
+      },
       mudarAula: (id, { turmaId, ...a }) => {
         const antes = atual.current.e.aulas.find((x) => x.id === id);
         const mudou = antes.turmaId !== turmaId;
@@ -233,11 +288,13 @@ export default function ProvedorFirebase({ children }) {
           ...(mudou ? { [`aulas/${antes.turmaId}/${id}`]: null } : {}), [`aulas/${turmaId}/${id}`]: a,
           // O convite já mandado acompanha a mudança. Se a aula foi para outra turma, ele volta a mostrar só a turma.
           ...(temConvite(antes) ? { [`convitesAula/${antes.turmaId}/${id}`]: mudou ? null : aulaDoConvite(a) } : {}),
+          ...(mudou ? horariosNoLink(antes.turmaId, aulasDe(antes.turmaId).filter((x) => x.id !== id)) : {}),
+          ...horariosNoLink(turmaId, [...aulasDe(turmaId).filter((x) => x.id !== id), { ...a, id }]),
         });
       },
       excluirAula: (id) => {
         const a = atual.current.e.aulas.find((x) => x.id === id);
-        return gravar({ [`aulas/${a.turmaId}/${id}`]: null, ...(temConvite(a) ? { [`convitesAula/${a.turmaId}/${id}`]: null } : {}) });
+        return gravar({ [`aulas/${a.turmaId}/${id}`]: null, ...(temConvite(a) ? { [`convitesAula/${a.turmaId}/${id}`]: null } : {}), ...horariosNoLink(a.turmaId, aulasDe(a.turmaId).filter((x) => x.id !== id)) });
       },
       // Deixa a aula visível para quem abrir o link, mesmo sem conta. O link do Meet fica de fora.
       convidarParaAula: async (id) => {
@@ -260,6 +317,25 @@ export default function ProvedorFirebase({ children }) {
   // Estas devolvem o texto do erro, ou null se deu certo. As telas mostram embaixo do campo.
   const conta = useMemo(() => {
     const pedir = (u, nome) => update(ref(db), { [`pedidos/${u.uid}`]: { nome: nome.slice(0, 40), email: u.email, em: serverTimestamp() } });
+    const ligar = (codigo, c, nome) => {
+      const u = auth.currentUser;
+      const usuario = usuarioDe(u);
+      return update(ref(db), {
+        [`acessos/${c.alunoId}`]: u.uid,
+        [`usuarios/${u.uid}`]: { alunoId: c.alunoId, turmaId: c.alunoId, professorId: c.professorId, codigo },
+        [`alunos/${c.alunoId}/${c.alunoId}`]: { nome, ...(usuario ? { usuario } : { email: u.email }) },
+        [`convitesAluno/${codigo}/usado`]: usuario,
+      });
+    };
+    // Sem e-mail, o login é um usuário feito do nome. Se já houver outro igual, tenta o próximo número.
+    const criarLogin = async ({ nome, sobrenome, email, senha }) => {
+      if (email) return createUserWithEmailAndPassword(auth, email, senha);
+      for (let vez = 0; ; vez++) {
+        const n = vez < 4 ? vez : 100 + crypto.getRandomValues(new Uint16Array(1))[0];
+        try { return await createUserWithEmailAndPassword(auth, `${usuarioPara(nome, sobrenome, n)}${FINAL_USUARIO}`, senha); }
+        catch (x) { if (x.code !== 'auth/email-already-in-use' || vez > 8) throw x; }
+      }
+    };
     const tentar = async (fn) => { try { await fn(); return null; } catch (x) { console.error(x); return explicarErro(x); } };
     return {
       entrar: (email, senha) => tentar(() => signInWithEmailAndPassword(auth, email, senha)),
@@ -269,6 +345,17 @@ export default function ProvedorFirebase({ children }) {
         // Se o pedido falhar, a tela seguinte tem um botão para pedir de novo.
         if (professor) await pedir(user, nome).catch((x) => console.error(x));
       }),
+      lerConviteAluno: async (codigo) => (/^[a-f0-9]{32}$/.test(codigo) ? (await get(ref(db, `convitesAluno/${codigo}`))).val() : null),
+      criarAluno: (f, codigo, c) => tentar(async () => {
+        const nome = `${f.nome} ${f.sobrenome}`.slice(0, 60);
+        const { user } = await criarLogin(f);
+        setLigando(true);
+        try {
+          await updateProfile(user, { displayName: nome });
+          await ligar(codigo, c, nome);
+        } finally { setLigando(false); }
+      }),
+      ligarAluno: (codigo, c, nome) => tentar(() => ligar(codigo, c, nome)),
       pedirLiberacao: (nome) => tentar(() => pedir(auth.currentUser, nome)),
       recuperar: async (email) => {
         const erro = await tentar(() => sendPasswordResetEmail(auth, email));
@@ -316,9 +403,10 @@ export default function ProvedorFirebase({ children }) {
     };
   }, [avisar]);
 
-  const fase = usuario === undefined || (uid && abriu !== uid) ? 'carregando' : !uid ? 'fora' : papel;
+  const fase = ligando || usuario === undefined || (uid && abriu !== uid) ? 'carregando' : !uid ? 'fora' : papel;
   const pediu = Boolean(uid && raw[`pedidos/${uid}`]);
   const encerrada = Boolean(uid) && turmaEncerrada(raw, uid);
-  const valor = useMemo(() => ({ demo: false, fase, usuario, e, admin, pediu, encerrada, acoes, conta, aviso, avisar, conectado, falha }), [fase, usuario, e, admin, pediu, encerrada, acoes, conta, aviso, avisar, conectado, falha]);
+  const trocado = Boolean(uid) && acessoTrocado(raw, uid);
+  const valor = useMemo(() => ({ demo: false, fase, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha }), [fase, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

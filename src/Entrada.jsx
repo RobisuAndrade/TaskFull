@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from './lib/contexto.jsx';
-import { aindaVai } from './lib/consultas.js';
+import { aindaVai, fichasDe, gruposDe } from './lib/consultas.js';
 import { Campo } from './ui/Pecas.jsx';
 import { FaixaConvite } from './ui/FaixaConvite.jsx';
 
@@ -18,8 +18,8 @@ export function Entrar() {
     ev.preventDefault();
     const m = email.trim().toLowerCase();
     if (m === e.ajustes.email.toLowerCase()) return navegar('/professor');
-    const aluno = e.alunos.find((a) => a.email.toLowerCase() === m);
-    if (!aluno) return setErro('Não achei esse e-mail. Confira se está certo ou use os botões de demonstração abaixo.');
+    const aluno = e.alunos.find((a) => a.email?.toLowerCase() === m || (a.usuario && a.usuario === m));
+    if (!aluno) return setErro('Não achei essa conta. Confira se está certo ou use os botões de demonstração abaixo.');
     acoes.entrarComoAluno(aluno.id);
     navegar('/aluno');
   };
@@ -31,7 +31,7 @@ export function Entrar() {
       </div>
       <div className="dentro">
         <form className="form" onSubmit={entrar}>
-          <Campo rotulo="E-mail" type="email" required autoComplete="email" value={email} erro={erro} onChange={(ev) => { setEmail(ev.target.value); setErro(''); }} />
+          <Campo rotulo="E-mail ou usuário" required autoCapitalize="none" autoComplete="username" value={email} erro={erro} onChange={(ev) => { setEmail(ev.target.value); setErro(''); }} />
           <Campo rotulo="Senha" type="password" autoComplete="off" />
           <AvisoSenha />
           <button className="btn forte cheio">Entrar</button>
@@ -41,7 +41,8 @@ export function Entrar() {
           <div className="form" style={{ gap: 10 }}>
             <Link className="btn cheio" to="/professor">Entrar como {e.ajustes.nome} (professor)</Link>
             {elisa && <button type="button" className="btn cheio" onClick={() => { acoes.entrarComoAluno(elisa.id); navegar('/aluno'); }}>Entrar como {elisa.nome} (aluno)</button>}
-            {e.turmas[0] && <Link className="btn claro cheio" to={`/entrar/${e.turmas[0].codigo}`}>Abrir um convite de turma</Link>}
+            {gruposDe(e)[0] && <Link className="btn claro cheio" to={`/entrar/${gruposDe(e)[0].codigo}`}>Abrir um convite de turma</Link>}
+            {fichasDe(e)[0] && <Link className="btn claro cheio" to={`/acesso/${fichasDe(e)[0].codigo}`}>Abrir o link de um aluno</Link>}
           </div>
         </div>
       </div>
@@ -56,7 +57,7 @@ export function Convite() {
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [erros, setErros] = useState({});
-  const turma = e.turmas.find((t) => t.codigo.toLowerCase() === codigo.toLowerCase());
+  const turma = gruposDe(e).find((t) => t.codigo.toLowerCase() === codigo.toLowerCase());
   const aula = e.aulas.find((a) => a.id === aulaId && a.turmaId === turma?.id && aindaVai(a));
 
   if (!turma) {
@@ -73,7 +74,7 @@ export function Convite() {
     const m = email.trim().toLowerCase();
     if (!nome.trim()) x.nome = 'Escreva seu nome.';
     if (!ehEmail(m)) x.email = 'Confira o e-mail. Ele precisa ter @ e o final, como .com';
-    else if (m === e.ajustes.email.toLowerCase() || e.alunos.some((a) => a.email.toLowerCase() === m)) x.email = 'Esse e-mail já tem conta. Toque em Entrar, logo abaixo.';
+    else if (m === e.ajustes.email.toLowerCase() || e.alunos.some((a) => a.email?.toLowerCase() === m)) x.email = 'Esse e-mail já tem conta. Toque em Entrar, logo abaixo.';
     setErros(x);
     if (Object.keys(x).length) return;
     acoes.entrarNaTurma(turma.id, nome.trim(), m);

@@ -12,7 +12,7 @@ export const Moldura = ({ espaco = 'TaskFull', faixa, children }) => (
   <div className="porta"><div className="faixa"><span className="logo">{espaco}</span>{faixa}</div><div className="dentro">{children}</div></div>
 );
 
-const ehEmail = (t) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
+export const ehEmail = (t) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
 const conferir = (f, novo) => {
   const x = {};
   if (novo && !f.nome.trim()) x.nome = 'Escreva seu nome.';
@@ -52,6 +52,7 @@ export function FormConta({ novo, botao, codigo }) {
   };
   const esqueci = () => {
     const email = f.email.trim();
+    if (emailDoLogin(email).endsWith(FINAL_USUARIO)) return setErros({ email: 'Quem entra com usuário pede uma senha nova para o professor.' });
     if (!ehEmail(email)) return setErros({ email: 'Escreva seu e-mail aqui e toque de novo em “Esqueci a senha”.' });
     enviar(async () => {
       const erro = await conta.recuperar(email);
@@ -88,14 +89,22 @@ export function Porta() {
 
 // Conta criada, mas sem turma (aluno) e sem liberação (professor).
 export function SemTurma() {
-  const { usuario, conta, pediu, encerrada } = useDados();
+  const { usuario, conta, pediu, encerrada, trocado } = useDados();
   const [erro, setErro] = useState('');
   const [enviando, enviar] = useEnvio();
   const pedir = () => enviar(async () => setErro((await conta.pedirLiberacao(usuario.displayName || usuario.email.split('@')[0])) ?? ''));
+  if (trocado) {
+    return (
+      <Moldura faixa={<h1>Seu acesso mudou</h1>}>
+        <p>O professor liberou uma senha nova para você. Abra o link novo que ele mandou. Suas atividades e notas continuam lá.</p>
+        <button type="button" className="btn" style={{ marginTop: 20 }} onClick={conta.sair}>Sair</button>
+      </Moldura>
+    );
+  }
   if (encerrada) {
     return (
-      <Moldura faixa={<h1>Sua turma foi encerrada</h1>}>
-        <p>Para entrar em outra turma, abra o link que o professor mandar. Se foi engano, fale com ele: a turma pode voltar com as suas respostas e notas.</p>
+      <Moldura faixa={<h1>Suas aulas aqui foram encerradas</h1>}>
+        <p>Para continuar, abra o link que o professor mandar. Se foi engano, fale com ele: tudo pode voltar com as suas respostas e notas.</p>
         <button type="button" className="btn" style={{ marginTop: 20 }} onClick={conta.sair}>Sair</button>
       </Moldura>
     );
@@ -103,7 +112,7 @@ export function SemTurma() {
   return (
     <Moldura faixa={<h1>Sua conta está pronta</h1>}>
       <div className="form">
-        <div><h2>Se você é aluno</h2><p>Abra o link da turma que o professor mandou.</p></div>
+        <div><h2>Se você é aluno</h2><p>Abra o link que o professor mandou.</p></div>
         <div>
           <h2>Se você é professor</h2>
           {pediu ? <p>Seu pedido já chegou para quem cuida do site. Quando liberarem, esta página muda sozinha.</p> : (

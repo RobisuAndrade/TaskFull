@@ -7,7 +7,7 @@ import { Avatar, Confirmar, NaoAchei, Selo, Topo, Vazio, useEnvio, useTelefone }
 const quantos = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const SITUACAO = { liberado: ['verde', 'Liberado'], bloqueado: ['vermelho', 'Bloqueado'], esperando: ['sol', 'Esperando'] };
 const Situacao = ({ de }) => <Selo cor={SITUACAO[de][0]}>{SITUACAO[de][1]}</Selo>;
-const TIPOS = { turma: 'Turma nova', atividade: 'Atividade', material: 'Material', aula: 'Aula' };
+const TIPOS = { turma: 'Turma nova', aluno: 'Aluno novo', atividade: 'Atividade', material: 'Material', aula: 'Aula' };
 
 function Numeros({ itens }) {
   return <dl className="numeros-admin numeros">{itens.map(([rotulo, n]) => <div key={rotulo}><dt>{rotulo}</dt><dd>{n}</dd></div>)}</dl>;
@@ -57,7 +57,7 @@ function Novidades({ itens, comProfessor }) {
         const professor = admin.professores.find((p) => p.id === n.professorId)?.nome;
         return (
           <li key={`${n.tipo}-${n.id}`}>
-            <div className="meio"><b>{n.titulo}</b><span className="suave menor">{[comProfessor && professor, n.tipo !== 'turma' && n.turma, quando(n.em)].filter(Boolean).join(' · ')}</span></div>
+            <div className="meio"><b>{n.titulo}</b><span className="suave menor">{[comProfessor && professor, !['turma', 'aluno'].includes(n.tipo) && n.turma, quando(n.em)].filter(Boolean).join(' · ')}</span></div>
             <Selo>{TIPOS[n.tipo]}</Selo>
           </li>
         );

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
-import { alunosDa, entregaDe, faltamEntregar, paraCorrigir, proximasAulas, ultimaAtividade } from '../lib/consultas.js';
+import { alunosDa, entregaDe, faltamEntregar, gruposDe, paraCorrigir, proximasAulas, ultimaAtividade } from '../lib/consultas.js';
 import { DIAS_SEMANA, horaCurta, quando } from '../lib/datas.js';
 import { Avatar, CartaoAula, Selo, Topo, Vazio, useTelefone } from '../ui/Pecas.jsx';
 
@@ -79,7 +79,7 @@ export function Inicio() {
           </section>
           <section className="bloco">
             <h2>Suas turmas</h2>
-            {e.turmas.length ? <div className="grade">{e.turmas.map((t) => <CartaoTurma key={t.id} turma={t} />)}</div> : <Vazio titulo="Crie a primeira turma"><Link className="btn" to="/professor/turmas">Criar turma</Link></Vazio>}
+            {gruposDe(e).length ? <div className="grade">{gruposDe(e).map((t) => <CartaoTurma key={t.id} turma={t} />)}</div> : <Vazio titulo="Crie a primeira turma"><Link className="btn" to="/professor/turmas">Criar turma</Link></Vazio>}
           </section>
         </div>
         <div>

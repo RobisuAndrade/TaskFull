@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BellRing } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
-import { correcaoDe, entregaDe, media, porTema, proximasAulas, publicadasDa, situacao } from '../lib/consultas.js';
+import { correcaoDe, entregaDe, media, porTema, proximasAulas, publicadasDa, situacao, turmasDoAluno } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { diaLongo, hora, inicioDaSemana, prazo, quando } from '../lib/datas.js';
 import { BotaoChamada, CartaoAula, ConteudoPub, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
@@ -12,7 +12,15 @@ import { NavegarSemana, Semana } from '../professor/Agenda.jsx';
 export function useAluno() {
   const { e } = useDados();
   const aluno = e.alunos.find((a) => a.id === e.alunoAtual);
-  return { aluno, turma: e.turmas.find((t) => t.id === aluno.turmaId), pubs: publicadasDa(e, aluno.turmaId) };
+  // Quem foi cadastrado pelo professor tem o espaço individual e pode ter também uma turma.
+  const turmas = turmasDoAluno(e, aluno.id).map((t) => (t.individual ? { ...t, nome: 'Aula individual' } : t));
+  const grupo = turmas.find((t) => !t.individual);
+  return {
+    aluno, turmas, grupo,
+    lugar: grupo?.nome ?? `Aulas com ${e.ajustes.comoChamam}`,
+    pubs: turmas.flatMap((t) => publicadasDa(e, t.id)),
+    aulas: e.aulas.filter((a) => turmas.some((t) => t.id === a.turmaId)),
+  };
 }
 
 function ItemCorrigida({ pub }) {
@@ -30,19 +38,26 @@ function ItemCorrigida({ pub }) {
 
 export function InicioAluno() {
   const { e } = useDados();
-  const { aluno, turma, pubs } = useAluno();
+  const { aluno, turmas, lugar, pubs } = useAluno();
   const agora = Date.now();
   const atividades = pubs.filter((p) => p.tipo === 'atividade').map((p) => ({ p, s: situacao(e, p, aluno.id, agora) }));
   const fazer = atividades.filter((x) => x.s === 'pendente' || x.s === 'atrasada').sort((a, b) => a.p.prazo - b.p.prazo);
   const esperando = atividades.filter((x) => x.s === 'entregue');
   const corrigidas = atividades.filter((x) => x.s === 'corrigida').sort((a, b) => b.p.criadaEm - a.p.criadaEm);
   const lembrar = fazer.filter((x) => e.lembretes.some((l) => l.pubId === x.p.id && l.alunoId === aluno.id));
-  const aula = proximasAulas(e, agora, turma.id)[0];
+  const [aula, ...outras] = proximasAulas(e, agora, turmas.map((t) => t.id));
+  const turmaDe = (a) => turmas.find((t) => t.id === a.turmaId);
   return (
     <div className="estreito">
-      <Topo titulo={`Oi, ${aluno.nome}`} sub={turma.nome} />
+      <Topo titulo={`Oi, ${aluno.nome.split(' ')[0]}`} sub={lugar} />
       {lembrar.length > 0 && <p className="recado" style={{ marginBottom: 20 }}><BellRing size={20} aria-hidden="true" /><span>{e.ajustes.comoChamam} lembrou você de entregar “{lembrar[0].p.titulo}”.</span></p>}
-      {aula && <section className="bloco" aria-label="Próxima aula"><CartaoAula aula={aula} turma={turma} texto="Entrar na chamada" /></section>}
+      {aula && <section className="bloco" aria-label="Próxima aula"><CartaoAula aula={aula} turma={turmaDe(aula)} texto="Entrar na chamada" /></section>}
+      {outras.length > 0 && (
+        <section className="bloco">
+          <div className="linha-titulo"><h2>Depois</h2><Link className="link" to="/aluno/agenda">Ver agenda</Link></div>
+          <ul className="lista">{outras.slice(0, 3).map((a) => <li key={a.id}><div className="meio"><b>{diaLongo(a.inicio)}</b><span className="suave menor">{hora(a.inicio)} · {turmaDe(a).nome}{a.assunto && `: ${a.assunto}`}</span></div></li>)}</ul>
+        </section>
+      )}
       <section className="bloco">
         <h2>Para fazer</h2>
         {!fazer.length && <Vazio titulo="Nada pendente">Você está em dia com as atividades.</Vazio>}
@@ -69,12 +84,13 @@ export function InicioAluno() {
 }
 
 export function ContaAluno() {
-  const { conta, usuario } = useDados();
-  const { aluno, turma } = useAluno();
+  const { e, conta, usuario } = useDados();
+  const { aluno, grupo } = useAluno();
   return (
     <div className="estreito">
-      <Topo titulo={aluno.nome} sub={usuario.email} voltar="/aluno" />
-      <p>Você está na turma {turma.nome}.</p>
+      <Topo titulo={aluno.nome} sub={aluno.usuario ? `Usuário: ${aluno.usuario}` : usuario.email} voltar="/aluno" />
+      {grupo && <p>Você está na turma {grupo.nome}.</p>}
+      {aluno.usuario && <p>Para entrar em outro aparelho, use o seu link ou o usuário acima, com a sua senha. Se esquecer a senha, peça uma nova para {e.ajustes.comoChamam}.</p>}
       <button type="button" className="btn" style={{ marginTop: 20 }} onClick={conta.sair}>Sair</button>
     </div>
   );
@@ -109,23 +125,21 @@ export function MaterialAluno() {
 }
 
 export function AgendaAluno() {
-  const { e } = useDados();
-  const { turma, pubs } = useAluno();
+  const { turmas, lugar, aulas, pubs } = useAluno();
   const telefone = useTelefone();
   const [semana, setSemana] = useState(() => inicioDaSemana(Date.now()));
   const [escolhida, setEscolhida] = useState(null);
-  const aulas = e.aulas.filter((a) => a.turmaId === turma.id);
   const aula = aulas.find((a) => a.id === escolhida);
   return (
     <>
-      <Topo titulo="Agenda" sub={turma.nome} />
+      <Topo titulo="Agenda" sub={lugar} />
       <NavegarSemana inicio={semana} aoMudar={(s) => { setSemana(s); setEscolhida(null); }} />
-      <Semana inicio={semana} aulas={aulas} entregas={pubs.filter((p) => p.prazo)} turmas={e.turmas} escolhida={escolhida} aoEscolher={setEscolhida} linkEntrega={(p) => `/aluno/atividade/${p.id}`} />
+      <Semana inicio={semana} aulas={aulas} entregas={pubs.filter((p) => p.prazo)} turmas={turmas} escolhida={escolhida} aoEscolher={setEscolhida} linkEntrega={(p) => `/aluno/atividade/${p.id}`} />
       {aula ? (
         <section className="cartao estreito" style={{ marginTop: 20 }} aria-label="Aula escolhida">
           <h2>{diaLongo(aula.inicio)}, {hora(aula.inicio)}</h2>
           <p className="suave">{aula.minutos} minutos{aula.assunto && ` · ${aula.assunto}`}</p>
-          <div className="form" style={{ gap: 8, marginTop: 14 }}><BotaoChamada aula={aula} texto="Entrar na chamada" /><SalvarAgenda aula={aula} turma={turma} className="btn cheio" /></div>
+          <div className="form" style={{ gap: 8, marginTop: 14 }}><BotaoChamada aula={aula} texto="Entrar na chamada" /><SalvarAgenda aula={aula} turma={turmas.find((t) => t.id === aula.turmaId)} className="btn cheio" /></div>
         </section>
       ) : !telefone && <p className="suave" style={{ marginTop: 14 }}>Clique em uma aula para entrar na chamada ou salvar na sua agenda.</p>}
     </>

@@ -1,4 +1,9 @@
 // Perguntas que as telas fazem aos dados. Sem React, para dar para testar.
+// Cada aluno cadastrado tem um espaço individual, que funciona como uma turma só dele.
+export const gruposDe = (e) => e.turmas.filter((t) => !t.individual);
+export const fichasDe = (e) => e.turmas.filter((t) => t.individual);
+export const casaDaTurma = (turma) => `/professor/${turma?.individual ? 'alunos' : 'turmas'}/${turma?.id}`;
+export const turmasDoAluno = (e, alunoId) => e.turmas.filter((t) => e.alunos.some((a) => a.id === alunoId && a.turmaId === t.id));
 export const alunosDa = (e, turmaId) => e.alunos.filter((a) => a.turmaId === turmaId).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 export const publicadasDa = (e, turmaId) => e.publicacoes.filter((p) => p.turmaId === turmaId && p.status === 'publicada');
 export const entregaDe = (e, pubId, alunoId) => e.entregas.find((x) => x.pubId === pubId && x.alunoId === alunoId);
@@ -7,8 +12,9 @@ export const paraCorrigir = (e) => e.entregas.filter((x) => !correcaoDe(e, x.id)
 export const faltamEntregar = (e, pub) => alunosDa(e, pub.turmaId).filter((a) => !entregaDe(e, pub.id, a.id));
 export const ultimaAtividade = (e, turmaId) => publicadasDa(e, turmaId).filter((p) => p.tipo === 'atividade').sort((a, b) => b.criadaEm - a.criadaEm)[0];
 export const aindaVai = (aula, agora = Date.now()) => aula.inicio + aula.minutos * 60_000 > agora;
+// turmaId: um código, uma lista deles, ou nada para todas.
 export const proximasAulas = (e, agora, turmaId) =>
-  e.aulas.filter((a) => aindaVai(a, agora) && (!turmaId || a.turmaId === turmaId)).sort((a, b) => a.inicio - b.inicio);
+  e.aulas.filter((a) => aindaVai(a, agora) && (!turmaId || [turmaId].flat().includes(a.turmaId))).sort((a, b) => a.inicio - b.inicio);
 
 // Turma excluída fica guardada no banco, para poder voltar. As telas não veem nada dela, só o nome em turmasExcluidas.
 export function semExcluidas(e) {
