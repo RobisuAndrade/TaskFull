@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Link2, Users } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
-import { alunosDa, entregaDe, faltamEntregar, gruposDe, paraCorrigir, proximasAulas, ultimaAtividade } from '../lib/consultas.js';
+import { alunosDa, entregaDe, faltamEntregar, gruposDe, paraCorrigir, proximasAulas, todosAlunos, ultimaAtividade } from '../lib/consultas.js';
 import { semNomeProprio } from '../lib/montar.js';
 import { experimentais } from '../lib/experimental.js';
 import { horaCurta, quando } from '../lib/datas.js';
@@ -55,11 +55,28 @@ export function CartaoTurma({ turma }) {
   );
 }
 
+// Os dois já abrem o formulário na outra tela, sem precisar achar o botão lá.
+const CRIAR_TURMA = { to: '/professor/turmas', state: { etapas: { nova: true } } };
+const NOVO_ALUNO = { to: '/professor/alunos', state: { etapas: { novo: true } } };
+
+function PorOndeComecar() {
+  return (
+    <section className="bloco">
+      <h2>Por onde começar</h2>
+      <div className="grade primeiros-passos">
+        <Link className="cartao" {...CRIAR_TURMA}><span className="icone"><Users size={20} aria-hidden="true" /></span><h3>Criar turma</h3><p className="suave menor">Para dar aula a um grupo. Um link só serve para todos entrarem.</p></Link>
+        <Link className="cartao" {...NOVO_ALUNO}><span className="icone"><Link2 size={20} aria-hidden="true" /></span><h3>Criar link para novo aluno</h3><p className="suave menor">Para aula individual. O link é só dele, e a turma pode vir depois.</p></Link>
+      </div>
+    </section>
+  );
+}
+
 export function Inicio() {
   const { e, acoes, avisar } = useDados();
   const fila = paraCorrigir(e);
   const aula = proximasAulas(e, Date.now())[0];
   const telefone = useTelefone();
+  const vazio = !gruposDe(e).length && !todosAlunos(e).length;
   const decidir = experimentais(e).filter((x) => x.fase === 'decidir').map((x) => x.ficha.nome);
   const pendentes = e.turmas.map((t) => ultimaAtividade(e, t.id)).filter(Boolean)
     .map((pub) => ({ pub, faltam: faltamEntregar(e, pub) })).filter((x) => x.faltam.length);
@@ -77,16 +94,17 @@ export function Inicio() {
       {decidir.length > 0 && <div className="recado sem-nome"><p>{decidir.length === 1 ? <><b>{decidir[0]}</b> fez a aula experimental. Vai ser aluno?</> : <><b>{decidir.length} pessoas</b> fizeram a aula experimental e esperam a sua resposta.</>}</p><Link className="btn claro" to="/professor/experimentais">Decidir</Link></div>}
       <div className="colunas lado">
         <div>
+          {vazio && <PorOndeComecar />}
           {telefone && proxima}
-          <section className="bloco">
+          {!vazio && <section className="bloco">
             <div className="linha-titulo"><h2>Para corrigir</h2>{fila.length > 4 && <Link className="link" to="/professor/corrigir">Ver todas ({fila.length})</Link>}</div>
             {fila.length ? <ul className="lista">{fila.slice(0, 4).map((x, i) => <ItemFila key={x.id} entrega={x} destaque={i === 0} />)}</ul>
               : <Vazio titulo="Tudo corrigido">Quando um aluno entregar, a resposta aparece aqui.</Vazio>}
-          </section>
-          <section className="bloco">
-            <h2>Suas turmas</h2>
-            {gruposDe(e).length ? <div className="grade">{gruposDe(e).map((t) => <CartaoTurma key={t.id} turma={t} />)}</div> : <Vazio titulo="Crie a primeira turma"><Link className="btn" to="/professor/turmas">Criar turma</Link></Vazio>}
-          </section>
+          </section>}
+          {!vazio && <section className="bloco">
+            <div className="linha-titulo criar"><h2>Suas turmas</h2><div className="fichas"><Link className="btn" {...CRIAR_TURMA}><Users size={18} aria-hidden="true" />Criar turma</Link><Link className="btn" {...NOVO_ALUNO}><Link2 size={18} aria-hidden="true" />Link para novo aluno</Link></div></div>
+            {gruposDe(e).length ? <div className="grade">{gruposDe(e).map((t) => <CartaoTurma key={t.id} turma={t} />)}</div> : <Vazio titulo="Nenhuma turma ainda">Seus alunos estão em aula individual. Crie uma turma quando quiser juntar alguns.</Vazio>}
+          </section>}
         </div>
         <div>
           {!telefone && proxima}
