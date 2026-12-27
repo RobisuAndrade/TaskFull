@@ -11,8 +11,8 @@ export function ItemFila({ entrega, destaque }) {
   const aluno = e.alunos.find((a) => a.id === entrega.alunoId);
   const pub = e.publicacoes.find((p) => p.id === entrega.pubId);
   const tipos = [entrega.texto && 'Texto', entrega.audio && 'áudio', entrega.arquivo && 'arquivo'].filter(Boolean);
-  const rotulo = tipos.length > 1 ? `${tipos.slice(0, -1).join(', ')} e ${tipos.at(-1)}` : `Só ${tipos[0].toLowerCase()}`;
-  const selo = rotulo.replace(/^./, (c) => c.toUpperCase());
+  const rotulo = tipos.length > 1 ? `${tipos.slice(0, -1).join(', ')} e ${tipos.at(-1)}` : `Só ${tipos[0]?.toLowerCase()}`;
+  const selo = entrega.respostas ? 'Predefinida' : rotulo.replace(/^./, (c) => c.toUpperCase());
   // No telefone a linha inteira é o botão.
   if (telefone) {
     return (

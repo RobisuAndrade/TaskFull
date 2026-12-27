@@ -9,7 +9,8 @@ import { connectDatabaseEmulator, get, getDatabase, onValue, push, ref, serverTi
 import { DIA } from './datas.js';
 import { config, usarEmulador } from './config.js';
 import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
-import { alunosDa } from './consultas.js';
+import { alunosDaPub } from './consultas.js';
+import { separar } from './lacunas.js';
 import { FINAL_USUARIO, montarAdmin, usuarioPara } from './admin.js';
 import { acessoTrocado, AJUSTES_PADRAO, aulasDoConvite, caminhos, montarEstado, papelDe, turmaEncerrada, VAZIO } from './montar.js';
 
@@ -92,7 +93,7 @@ export default function ProvedorFirebase({ children }) {
         if (!ouvindo.current.has(c)) return;
         setRaw((r) => ({ ...r, [c]: null }));
         // Estes só faltam quando as regras novas ainda não foram publicadas; o resto do site segue igual.
-        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
+        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|publicacoesAluno\/|gabaritos\/|andamento\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
       }));
     }
     for (const [c, parar] of ouvindo.current) if (!quero.has(c)) { parar(); ouvindo.current.delete(c); }
@@ -242,24 +243,24 @@ export default function ProvedorFirebase({ children }) {
       excluirPublicacao: (id) => {
         const p = pubDe(id);
         if (p.status === 'rascunho') return gravar({ [`rascunhosPub/${atual.current.uid}/${id}`]: null });
-        const m = { [`publicacoes/${p.turmaId}/${id}`]: null };
-        for (const a of alunosDa(atual.current.e, p.turmaId)) for (const no of ['entregas', 'correcoes', 'correcoesAbertas', 'vistos', 'lembretes']) m[`${no}/${p.turmaId}/${a.id}/${id}`] = null;
+        const m = { [p.para ? `publicacoesAluno/${p.turmaId}/${p.para}/${id}` : `publicacoes/${p.turmaId}/${id}`]: null, ...(p.partes ? { [`gabaritos/${p.turmaId}/${id}`]: null } : {}) };
+        for (const a of alunosDaPub(atual.current.e, p)) for (const no of ['entregas', 'correcoes', 'correcoesAbertas', 'vistos', 'lembretes', ...(p.partes ? ['andamento'] : [])]) m[`${no}/${p.turmaId}/${a.id}/${id}`] = null;
         return gravar(m);
       },
       marcarVisto: (pubId, alunoId) => gravar({ [`vistos/${pubDe(pubId).turmaId}/${alunoId}/${pubId}`]: true }),
       lembrar: (pubId) => {
         const p = pubDe(pubId);
         const m = {};
-        for (const a of alunosDa(atual.current.e, p.turmaId)) if (!entregaPor(`${pubId}_${a.id}`)) m[`lembretes/${p.turmaId}/${a.id}/${pubId}`] = Date.now();
+        for (const a of alunosDaPub(atual.current.e, p)) if (!entregaPor(`${pubId}_${a.id}`)) m[`lembretes/${p.turmaId}/${a.id}/${pubId}`] = Date.now();
         return gravar(m);
       },
       guardarRascunho: (chave, dados) => salvarRascunhos((r) => ({ ...r, [chave]: dados })),
-      entregar: async (pubId, alunoId, { texto }) => {
+      entregar: async (pubId, alunoId, { texto, respostas }) => {
         const t = pubDe(pubId).turmaId;
         const id = `${pubId}_${alunoId}`;
         // Só mostra "Entregue!" depois que o banco confirmar.
         setEnviando((x) => [...x, id]);
-        const ok = await gravar({ [`entregas/${t}/${alunoId}/${pubId}`]: { texto, enviadaEm: serverTimestamp() }, [`lembretes/${t}/${alunoId}/${pubId}`]: null });
+        const ok = await gravar({ [`entregas/${t}/${alunoId}/${pubId}`]: { ...(respostas ? { respostas } : { texto }), enviadaEm: serverTimestamp() }, [`lembretes/${t}/${alunoId}/${pubId}`]: null, ...(respostas ? { [`andamento/${t}/${alunoId}/${pubId}`]: null } : {}) });
         if (ok) salvarRascunhos((r) => { delete r[id]; return r; });
         setEnviando((x) => x.filter((y) => y !== id));
         return ok;
@@ -272,6 +273,30 @@ export default function ProvedorFirebase({ children }) {
         return gravar(devolvidaEm
           ? { [`correcoes/${fim}`]: { ...c, devolvidaEm, vista: Boolean(vista) }, [`correcoesAbertas/${fim}`]: null }
           : { [`correcoesAbertas/${fim}`]: c });
+      },
+      salvarModelo: async ({ id = novoId(), titulo, texto, conteudo, lacunas }) =>
+        await gravar({ [`modelos/${atual.current.uid}/${id}`]: { titulo, texto, conteudo, lacunas, mudadoEm: Date.now() } }, REGRAS_ANTIGAS) && id,
+      excluirModelo: (id) => gravar({ [`modelos/${atual.current.uid}/${id}`]: null }),
+      // Cada destino ganha uma cópia sem as respostas; o gabarito fica onde só a professora lê.
+      enviarModelo: async ({ id: modeloId, titulo, texto, conteudo, lacunas }, destinos, prazo) => {
+        const { partes, gabarito } = separar(conteudo, lacunas);
+        const m = {};
+        const ids = destinos.map(({ turmaId, alunoId }) => {
+          const id = novoId();
+          m[alunoId ? `publicacoesAluno/${turmaId}/${alunoId}/${id}` : `publicacoes/${turmaId}/${id}`] = { tipo: 'atividade', titulo, texto, prazo, criadaEm: Date.now(), modeloId, partes };
+          m[`gabaritos/${turmaId}/${id}`] = gabarito;
+          return id;
+        });
+        return await gravar(m, REGRAS_ANTIGAS) && ids;
+      },
+      // Grava a cada pausa na digitação; se falhar, a resposta continua na tela e a entrega avisa.
+      guardarAndamento: (pubId, alunoId, respostas) => update(ref(db), { [`andamento/${pubDe(pubId).turmaId}/${alunoId}/${pubId}`]: { respostas, em: serverTimestamp() } }).catch((x) => console.error(x)),
+      salvarCorrecaoItens: (pubId, alunoId, { itens, comentario, nota, devolvidaEm, vista }) => {
+        const fim = `${pubDe(pubId).turmaId}/${alunoId}/${pubId}`;
+        const c = { itens, comentario, nota, entregaEm: entregaPor(`${pubId}_${alunoId}`)?.enviadaEm ?? 0 };
+        return gravar(devolvidaEm
+          ? { [`correcoes/${fim}`]: { ...c, devolvidaEm, vista: Boolean(vista) }, [`correcoesAbertas/${fim}`]: null }
+          : { [`correcoesAbertas/${fim}`]: c }, REGRAS_ANTIGAS);
       },
       marcarCorrecaoVista: (entregaId) => { const x = entregaPor(entregaId); return gravar({ [`correcoes/${x.turmaId}/${x.alunoId}/${x.pubId}/vista`]: true }); },
       salvarAulas: (aulas) => {

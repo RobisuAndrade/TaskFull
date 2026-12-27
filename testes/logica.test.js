@@ -65,7 +65,7 @@ test('dados de exemplo ficam coerentes em qualquer dia da semana', () => {
     const fin = ultimaAtividade(e, 'a2');
     assert.equal(fin.id, 'fin');
     assert.ok(fin.prazo > t);
-    assert.equal(paraCorrigir(e).length, 3);
+    assert.equal(paraCorrigir(e).length, 4);
     assert.deepEqual(faltamEntregar(e, fin).map((a) => a.nome), ['Elisa', 'Fábio']);
     assert.ok(proximasAulas(e, t)[0].inicio > t);
     assert.equal(situacao(e, fin, 'elisa', t), 'pendente');

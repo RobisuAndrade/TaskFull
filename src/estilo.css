@@ -404,3 +404,39 @@ summary { cursor: pointer; }
   .painel-agenda { margin-top: -12px; }
 }
 @media (min-width: 900px) { .previa-aluno > summary { list-style: none; pointer-events: none; } .previa-aluno > summary::-webkit-details-marker { display: none; } }
+
+@media (max-width: 899px) { .abas-materiais a { flex: 1 0 auto; white-space: nowrap; } }
+
+/* Atividades predefinidas: frases com espaços para preencher */
+.frases { display: grid; gap: 18px; padding: 0; counter-reset: frase; }
+.frases > li { position: relative; padding-left: 32px; counter-increment: frase; }
+.frases > li::before { content: counter(frase); position: absolute; left: 0; top: 5px; color: var(--tinta-2); font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.frases > li > p { font-size: 1.125rem; line-height: 2; white-space: pre-wrap; overflow-wrap: anywhere; }
+.frases mark { padding: 2px 4px; border-radius: 4px; background: var(--sol); color: inherit; }
+.espaco { display: inline-block; min-width: 72px; max-width: 100%; min-height: 1.75em; padding: 0 8px; border: 0; border-bottom: 2px solid var(--marca); border-radius: 6px 6px 0 0; background: var(--marca-suave); font: inherit; font-weight: 600; line-height: 1.75; text-align: center; vertical-align: baseline; }
+input.espaco { min-height: 40px; }
+input.espaco:focus { outline: 2px solid var(--marca); outline-offset: 1px; }
+.espaco.certa { min-width: 0; border-color: var(--verde); background: var(--verde-suave); color: var(--verde); }
+.espaco.errada { min-width: 0; border-color: var(--vermelho); background: var(--vermelho-suave); color: var(--vermelho); }
+.espaco.falta { border-color: var(--campo); background: var(--fundo-2); color: var(--tinta-2); font-size: .875rem; font-weight: 500; line-height: 2.2; }
+.espaco svg { margin-right: 4px; vertical-align: -2px; }
+.escolhas { margin-top: 8px; }
+.cartao .escolhas .ficha { min-height: 34px; padding: 4px 12px; cursor: default; }
+.tocar { display: inline; padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+.retorno { display: grid; gap: 6px; margin-top: 8px; padding: 10px 14px; border-radius: 10px; background: var(--vermelho-suave); }
+.retorno.certa { background: var(--verde-suave); }
+.retorno del { color: var(--vermelho); }
+.retorno .linha-titulo { flex-wrap: wrap; gap: 0 12px; }
+.retorno .campo textarea { min-height: 44px; field-sizing: content; }
+.retorno .fala { white-space: pre-line; }
+.retorno .fala::before { content: 'Comentário: '; font-weight: 600; }
+.destacar { line-height: 2.1; }
+.destacar .palavra { display: inline; padding: 3px 2px; border: 0; border-radius: 5px; background: none; font: inherit; line-height: inherit; }
+.destacar .marcada { padding: 3px 6px; font-weight: 700; background: var(--marca-suave); color: var(--marca-forte); box-shadow: inset 0 -2px var(--marca); }
+.destacar .marcada.destaque { background: var(--sol); color: var(--tinta); box-shadow: none; }
+.destacar .aberta { outline: 2px solid var(--tinta); }
+@media (hover: hover) { .destacar .palavra:not(.marcada):hover { background: var(--sol-suave); } }
+.destacar .caneta { margin: 6px 0 12px; font-size: 1rem; line-height: 1.5; white-space: normal; }
+.destacar .caneta .ficha { background: #fff; }
+.destacar .caneta .ficha:has(:checked) { background: var(--marca); color: #fff; }
+.opcao-errada { display: flex; gap: 8px; }

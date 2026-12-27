@@ -126,3 +126,22 @@ test('excluir fecha o link e guarda tudo; ninguém toma o cadastro de outro', as
   await intruso.mudar(entrar('intruso', 'd'.repeat(32), {}, G));
   await nega(intruso.ler(`entregas/${F}/${F}`));
 });
+
+test('aluno cadastrado recebe, responde e vê a correção de uma atividade predefinida', async () => {
+  const A = '-FichaDaAtividade000';
+  const cod = 'd'.repeat(32);
+  const lia = como('lia');
+  await prof.mudar(cadastro(A, 'prof', cod, 't1'));
+  await lia.mudar(entrar('lia', cod, {}, A));
+  const copia = { ...pub, respostas: null, prazo: null, partes: [{ t: 'Tengo ' }, { k: 'l1', tipo: 'escrever' }] };
+  await prof.mudar({ [`publicacoes/${A}/ex`]: copia, [`gabaritos/${A}/ex`]: { l1: { resposta: 'un' } }, [`publicacoesAluno/t1/${A}/so`]: copia });
+  assert.ok((await lia.ler(`publicacoesAluno/t1/${A}`)).so);
+  await nega(lia.ler(`gabaritos/${A}/ex`));
+  for (const [t, p] of [[A, 'ex'], ['t1', 'so']]) {
+    await lia.por(`andamento/${t}/${A}/${p}`, { respostas: { l1: 'u' }, em: serverTimestamp() });
+    await nega(ana.ler(`andamento/${t}/${A}/${p}`));
+    await lia.por(`entregas/${t}/${A}/${p}`, { respostas: { l1: 'un' }, enviadaEm: serverTimestamp() });
+    await prof.por(`correcoes/${t}/${A}/${p}`, { itens: { l1: { ok: true, sobre: 'un' } }, entregaEm: 1, devolvidaEm: 1, vista: false });
+    await lia.por(`correcoes/${t}/${A}/${p}/vista`, true);
+  }
+});

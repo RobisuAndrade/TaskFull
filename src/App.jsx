@@ -12,6 +12,8 @@ import { Publicar } from './professor/Publicar.jsx';
 import { Corrigir, FilaCorrigir } from './professor/Corrigir.jsx';
 import { Agenda } from './professor/Agenda.jsx';
 import { Materiais } from './professor/Materiais.jsx';
+import { EditarPredefinida, EnviarPredefinida, Predefinidas } from './professor/Predefinidas.jsx';
+import { Acompanhar } from './professor/Acompanhar.jsx';
 import { Ajustes } from './professor/Ajustes.jsx';
 import { PainelAdmin, ProfessorAdmin, ProfessoresAdmin } from './admin/Admin.jsx';
 import { ContasAdmin } from './admin/Contas.jsx';
@@ -52,6 +54,10 @@ export function App() {
           <Route path="corrigir/:id" element={<Corrigir />} />
           <Route path="agenda" element={<Agenda />} />
           <Route path="materiais" element={<Materiais />} />
+          <Route path="materiais/predefinidas" element={<Predefinidas />} />
+          <Route path="materiais/predefinidas/:id" element={<EditarPredefinida />} />
+          <Route path="materiais/predefinidas/:id/enviar" element={<EnviarPredefinida />} />
+          <Route path="acompanhar/:id" element={<Acompanhar />} />
           <Route path="ajustes" element={<Ajustes />} />
           <Route path="*" element={<NaoAchei para="/professor" />} />
         </Route>
