@@ -54,10 +54,10 @@ export function Grade({ dias, aulas, turmas, folgas, escolhida, aoEscolher, aoAb
               ))}
               {doDia(aulas, d).map((a) => {
                 const [faixa, n] = faixas[a.id];
-                const t = turmas.find((x) => x.id === a.turmaId)?.nome;
+                const { nome: t, experimental } = turmas.find((x) => x.id === a.turmaId) ?? {};
                 return (
-                  <button type="button" tabIndex={-1} key={a.id} className={`janelinha ${a.semAula ? 'cancelada' : podeMudar(a, agora) ? '' : 'passou'} ${a.id === escolhida ? 'escolhido' : ''} ${arraste?.aula.id === a.id ? 'saindo' : ''}`}
-                    style={{ ...daAula(a.inicio, a.minutos), '--faixa': faixa, '--faixas': n }} title={`${hora(a.inicio)}, ${t}${a.semAula ? ', não vai ter aula' : ''}`}
+                  <button type="button" tabIndex={-1} key={a.id} className={`janelinha ${a.semAula ? 'cancelada' : podeMudar(a, agora) ? '' : 'passou'} ${a.id === escolhida ? 'escolhido' : ''} ${arraste?.aula.id === a.id ? 'saindo' : ''} ${experimental ? 'experimental' : ''}`}
+                    style={{ ...daAula(a.inicio, a.minutos), '--faixa': faixa, '--faixas': n }} title={`${hora(a.inicio)}, ${t}${experimental ? ', aula experimental' : ''}${a.semAula ? ', não vai ter aula' : ''}`}
                     onPointerDown={!aoTocarDia && podeMudar(a, agora) ? pegar(a, ondePegou(a)) : undefined} onClick={parar(() => (aoTocarDia ? aoTocarDia(d) : aoEscolher(a.id)))}>{t}</button>
                 );
               })}
@@ -66,7 +66,7 @@ export function Grade({ dias, aulas, turmas, folgas, escolhida, aoEscolher, aoAb
           </div>
         );
       })}
-      <p className="grade-legenda menor suave" aria-hidden="true"><span className="cancelada">Cancelada</span><span className="fora">Folga ou ocupado</span></p>
+      <p className="grade-legenda menor suave" aria-hidden="true">{daSemana.some((a) => turmas.find((t) => t.id === a.turmaId)?.experimental) && <span className="experimental">Experimental</span>}<span className="cancelada">Cancelada</span><span className="fora">Folga ou ocupado</span></p>
     </div>
   );
 }

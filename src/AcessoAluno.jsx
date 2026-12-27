@@ -161,7 +161,7 @@ export function AcessoAluno() {
   const usado = typeof convite.usado === 'string';
   const primeiro = convite.nome.split(' ')[0];
   const aulas = Object.entries(convite.aulas ?? {}).map(([id, a]) => ({ id, ...a })).filter((a) => aindaVai(a)).sort((a, b) => a.inicio - b.inicio);
-  const tela = (titulo, corpo) => <Moldura espaco={convite.espaco} faixa={<><h1>{titulo}</h1><p style={{ marginTop: 10 }}>Boas-vindas ao espaço do aluno. Suas aulas são com {convite.comoChamam}.</p></>}>{corpo}</Moldura>;
+  const tela = (titulo, corpo) => <Moldura espaco={convite.espaco} faixa={<><h1>{titulo}</h1><p style={{ marginTop: 10 }}>Boas-vindas ao espaço do aluno. {convite.experimental ? 'Sua aula experimental é' : 'Suas aulas são'} com {convite.comoChamam}.</p></>}>{corpo}</Moldura>;
 
   if (demo ? recemCriado === codigo && e.alunoAtual === convite.alunoId : fase === 'aluno') {
     if (e.alunoAtual !== convite.alunoId) {

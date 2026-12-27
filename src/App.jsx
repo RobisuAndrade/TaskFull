@@ -17,6 +17,7 @@ import { Materiais } from './professor/Materiais.jsx';
 import { FrasesDaLousa } from './lousa/FrasesDaLousa.jsx';
 import { EditarPredefinida, EnviarPredefinida, Predefinidas } from './professor/Predefinidas.jsx';
 import { Acompanhar } from './professor/Acompanhar.jsx';
+import { Experimentais } from './professor/Experimentais.jsx';
 import { Financeiro } from './professor/Financeiro.jsx';
 import { Ajustes } from './professor/Ajustes.jsx';
 import { PainelAdmin, ProfessorAdmin, ProfessoresAdmin } from './admin/Admin.jsx';
@@ -59,6 +60,7 @@ export function App() {
           <Route index element={<Inicio />} />
           <Route path="alunos" element={<Alunos />} />
           <Route path="alunos/:id/:aba?" element={<Aluno />} />
+          <Route path="experimentais" element={<Experimentais />} />
           <Route path="turmas" element={<Turmas />} />
           <Route path="turmas/:id/:aba?" element={<Turma />} />
           <Route path="publicar/:id?" element={<Publicar />} />

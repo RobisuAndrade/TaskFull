@@ -46,7 +46,7 @@ export function turmasAvisar(e, folgaId, agora = Date.now()) {
   return e.turmas.filter((t) => !t.individual).map((t) => ({ ...t, aulas: aulas.filter((a) => a.turmaId === t.id) })).filter((t) => t.aulas.length);
 }
 
-const quandoAula = (a) => `${nomeDia(a.inicio).toLowerCase()}, ${diaMes(a.inicio)}, às ${hora(a.inicio)}`;
+export const quandoAula = (a) => `${nomeDia(a.inicio).toLowerCase()}, ${diaMes(a.inicio)}, às ${hora(a.inicio)}`;
 
 // Sem nome, a mensagem serve para o grupo da turma.
 export function mensagemFolga({ nome, professor, tipo, recado, aulas }) {

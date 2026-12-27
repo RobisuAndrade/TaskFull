@@ -16,7 +16,7 @@ export function useAluno() {
   const { e } = useDados();
   const aluno = e.alunos.find((a) => a.id === e.alunoAtual);
   // Quem foi cadastrado pelo professor tem o espaço individual e pode ter também uma turma.
-  const turmas = turmasDoAluno(e, aluno.id).map((t) => (t.individual ? { ...t, nome: 'Aula individual' } : t));
+  const turmas = turmasDoAluno(e, aluno.id).map((t) => (t.individual ? { ...t, nome: t.experimental ? 'Aula experimental' : 'Aula individual' } : t));
   const grupo = turmas.find((t) => !t.individual);
   return {
     aluno, turmas, grupo,

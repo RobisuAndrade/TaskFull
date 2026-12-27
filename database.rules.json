@@ -258,6 +258,9 @@
         "individual": {
           ".validate": "newData.val() === true"
         },
+        "experimental": {
+          ".validate": "newData.val() === true && newData.parent().child('individual').val() === true"
+        },
         "grupo": {
           ".validate": "newData.parent().child('individual').val() === true && newData.isString() && root.child('turmas').child(newData.val()).child('professorId').val() === auth.uid && !root.child('turmas').child(newData.val()).child('individual').exists()"
         },
@@ -346,6 +349,9 @@
           ".validate": "newData.isString() && newData.val().matches(/^[a-z]+$/) && newData.val().length <= 12"
         },
         "fechado": {
+          ".validate": "newData.val() === true"
+        },
+        "experimental": {
           ".validate": "newData.val() === true"
         },
         "usado": {

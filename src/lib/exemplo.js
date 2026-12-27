@@ -93,6 +93,11 @@ export function criarExemplo(agora = Date.now()) {
   alunos.push({ id: 'marina', nome: 'Marina', email: '', usuario: '', turmaId: 'marina' });
   aulas.push({ id: 'aula-marina', turmaId: 'marina', inicio: proximoDiaSemana(agora, 3, '18:00', 3), minutos: 60, assunto: '', meet: 'exemplo' });
 
+  // Duas pessoas em aula experimental: uma já fez e falta decidir, a outra ainda vai fazer.
+  for (const [id, nome] of [['rafael', 'Rafael'], ['livia', 'Lívia']]) alunos.push({ id, nome, email: '', usuario: '', turmaId: id });
+  aulas.push({ id: 'aula-rafael', turmaId: 'rafael', inicio: deCampos(paraCampoData(somaDias(agora, -1)), '17:00'), minutos: 30, assunto: '', meet: 'exemplo' });
+  aulas.push({ id: 'aula-livia', turmaId: 'livia', inicio: deCampos(paraCampoData(somaDias(agora, 2)), '10:00'), minutos: 30, assunto: '', meet: 'exemplo' });
+
   return {
     versao: VERSAO,
     ajustes: { nome: 'Lucía', comoChamam: 'Profe Lucía', email: 'lucia@exemplo.com', espaco: 'Español con Lucía', idioma: 'es-ES', cor: 'azul' },
@@ -101,9 +106,11 @@ export function criarExemplo(agora = Date.now()) {
       { id: 'a2', nome: 'Espanhol A2', dia: 2, horario: '19:00', codigo: 'A2-7K4' },
       { id: 'b1', nome: 'Conversação B1', dia: 4, horario: '20:00', codigo: 'B1-M9P' },
       { id: 'marina', nome: 'Marina', codigo: 'marina', individual: true, grupo: null, entrou: false },
+      { id: 'rafael', nome: 'Rafael', codigo: 'rafael', individual: true, grupo: null, entrou: false, experimental: true },
+      { id: 'livia', nome: 'Lívia', codigo: 'livia', individual: true, grupo: null, entrou: false, experimental: true },
     ],
     alunos, publicacoes, entregas, correcoes, aulas,
-    folgas: [], contatos: { ana: { telefone: '5511912345678', email: 'ana@exemplo.com' }, marina: { telefone: '5521998765432', email: '' } }, rascunhos: {}, lembretes: [], modelos: [modelo], gabaritos: { 'artigos-a2': copia.gabarito }, andamento: { 'artigos-a2_carla': { respostas: { l1: 'un', l2: 'el' }, em: agora } },
+    folgas: [], contatos: { ana: { telefone: '5511912345678', email: 'ana@exemplo.com' }, marina: { telefone: '5521998765432', email: '' }, livia: { telefone: '5531987654321', email: '' } }, rascunhos: {}, lembretes: [], modelos: [modelo], gabaritos: { 'artigos-a2': copia.gabarito }, andamento: { 'artigos-a2_carla': { respostas: { l1: 'un', l2: 'el' }, em: agora } },
     guardados: [{ id: 'estudo', turmaId: null, status: 'guardado', vistoPor: [], tipo: 'material', titulo: 'Ideias para aquecer a aula', tema: 'Minhas anotações', texto: '¿Qué hiciste ayer?\n¿Qué vas a hacer el fin de semana?\n¿Cuál es tu comida favorita?', link: '', prazo: null, respostas: [], anexos: [], criadaEm: agora - DIA }],
     lousaMostra: {},
     financeiro: Object.fromEntries([['ana', 'emDia'], ['bruno', 'emDia'], ['carla', 'pendente', 'Combinou de pagar no dia 10.'], ['gabi', 'emDia'], ['hugo', 'pendente']].map(([id, situacao, obs = '']) => [id, { situacao, em: agora - 4 * DIA, obs }])),
