@@ -8,11 +8,13 @@ import { linkMeet } from '../lib/links.js';
 import { vaiTer } from '../lib/consultas.js';
 import { CopiarLink } from '../ui/CopiarLink.jsx';
 import { BotaoChamada, Campo, Confirmar, OpcoesTurma, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
-import { folgasDoDia, horasFolga, pegaAula, TIPOS_FOLGA } from '../lib/folgas.js';
+import { folgasDoDia, horasFolga, TIPOS_FOLGA } from '../lib/folgas.js';
 import { podeMudar, remarcar } from '../lib/grade.js';
 import { useArraste } from '../lib/arraste.jsx';
 import { FormFolga, PainelFolga } from './Folgas.jsx';
 import { EtiquetaArraste, Grade } from './Grade.jsx';
+import { planejarAulas, SEM_REPETIR } from '../lib/repetir.js';
+import { Repetir } from './Repetir.jsx';
 import { PainelMudanca } from './Mudanca.jsx';
 import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
 
@@ -116,11 +118,12 @@ export function FormAula({ aula, turmaFixa, inicio: tocado, aoFechar, aoSalvar }
   const [enviando, enviar] = useEnvio();
   const t0 = e.turmas.find((t) => t.id === turmaFixa) ?? e.turmas[0];
   const [f, setF] = useState(() => aula
-    ? { turmaId: aula.turmaId, data: paraCampoData(aula.inicio), horario: hora(aula.inicio), minutos: String(aula.minutos), assunto: aula.assunto, meet: aula.meet === 'exemplo' ? '' : aula.meet, repetir: false }
-    : { turmaId: t0.id, data: paraCampoData(tocado ?? somaDias(Date.now(), 1)), horario: tocado ? hora(tocado) : t0.horario ?? '19:00', minutos: '60', assunto: '', meet: '', repetir: false });
+    ? { turmaId: aula.turmaId, data: paraCampoData(aula.inicio), horario: hora(aula.inicio), minutos: String(aula.minutos), assunto: aula.assunto, meet: aula.meet === 'exemplo' ? '' : aula.meet, ...SEM_REPETIR }
+    : { turmaId: t0.id, data: paraCampoData(tocado ?? somaDias(Date.now(), 1)), horario: tocado ? hora(tocado) : t0.horario ?? '19:00', minutos: '60', assunto: '', meet: '', ...SEM_REPETIR });
   const [erros, setErros] = useState({});
   const poe = (d) => { setF((x) => ({ ...x, ...d })); setErros({}); };
   const muda = (k) => (ev) => poe({ [k]: ev.target.value });
+  const plano = planejarAulas(f, e.folgas);
   const salvar = (ev) => {
     ev.preventDefault();
     const x = {};
@@ -128,21 +131,20 @@ export function FormAula({ aula, turmaFixa, inicio: tocado, aoFechar, aoSalvar }
     if (!f.horario) x.horario = 'Escolha o horário.';
     const meet = linkMeet(f.meet);
     if (f.meet.trim() && !meet) x.meet = 'O link precisa ser do Meet, como https://meet.google.com/abc-defg-hij';
+    if (plano.erro) x.repetir = plano.erro;
     setErros(x);
     if (Object.keys(x).length) return;
-    const inicio = deCampos(f.data, f.horario);
+    const inicio = aula ? deCampos(f.data, f.horario) : plano.inicios[0];
     const dados = { turmaId: f.turmaId, inicio, minutos: Number(f.minutos), assunto: f.assunto.trim(), meet: meet ?? (aula?.meet === 'exemplo' ? 'exemplo' : ''),
       // Outra turma: para ela, a aula é nova.
       ...(aula ? (({ semAula = null, remarcadaDe = null }) => ({ semAula, remarcadaDe }))(aula.turmaId === f.turmaId ? remarcar(aula, inicio) : {}) : {}) };
     enviar(async () => {
-      const ok = await (aula ? acoes.mudarAula(aula.id, dados) : acoes.salvarAulas(Array.from({ length: f.repetir ? 8 : 1 }, (_, i) => ({ ...dados, inicio: somaDias(inicio, i * 7) }))));
+      const ok = await (aula ? acoes.mudarAula(aula.id, dados) : acoes.salvarAulas(plano.inicios.map((t) => ({ ...dados, inicio: t }))));
       if (ok === false) return;
-      avisar(aula ? 'Aula atualizada.' : f.repetir ? '8 aulas marcadas, uma por semana.' : 'Aula marcada.');
+      avisar(aula ? 'Aula atualizada.' : plano.inicios.length > 1 ? `${plano.inicios.length} aulas marcadas, uma por semana.` : 'Aula marcada.');
       aoSalvar(dados);
     });
   };
-  const dias = f.data && f.horario ? Array.from({ length: f.repetir ? 8 : 1 }, (_, i) => somaDias(deCampos(f.data, f.horario), i * 7)) : [];
-  const fora = dias.filter((inicio) => e.folgas.some((x) => pegaAula(x, { inicio, minutos: Number(f.minutos) })));
   return (
     <form className="form" noValidate onSubmit={salvar}>
       <h2>{aula ? 'Editar aula' : 'Nova aula'}</h2>
@@ -152,8 +154,8 @@ export function FormAula({ aula, turmaFixa, inicio: tocado, aoFechar, aoSalvar }
       <Campo rotulo="Duração" filho="select" value={f.minutos} onChange={muda('minutos')}>{[30, 45, 60, 90, 120].map((m) => <option key={m} value={m}>{m} minutos</option>)}</Campo>
       <Campo rotulo="Assunto (opcional)" maxLength={80} value={f.assunto} onChange={muda('assunto')} />
       <Campo rotulo="Link do Meet (opcional)" inputMode="url" value={f.meet} erro={erros.meet} dica="Cole o link da chamada. Depois de conectar a conta Google, ele será criado sozinho." onChange={muda('meet')} />
-      {!aula && <label className="marcar"><input type="checkbox" checked={f.repetir} onChange={(ev) => poe({ repetir: ev.target.checked })} />Repetir toda semana, por 8 semanas</label>}
-      {fora.length > 0 && <p className="recado">Você marcou que não vai dar aula em {fora.map(diaMes).join(', ')}. Se salvar, a aula fica valendo mesmo assim.</p>}
+      {!aula && <Repetir f={f} poe={poe} plano={plano} erro={erros.repetir} />}
+      {aula && plano.emFolga.length > 0 && <p className="recado">Você marcou que não vai dar aula em {diaMes(plano.emFolga[0])}. Se salvar, a aula fica valendo mesmo assim.</p>}
       <div className="fichas"><button className="btn forte" disabled={enviando}>{aula ? 'Salvar' : 'Marcar aula'}</button><button type="button" className="btn" onClick={aoFechar}>Cancelar</button></div>
     </form>
   );
