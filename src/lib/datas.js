@@ -19,6 +19,11 @@ export const quando = (t, agora = Date.now()) => {
   if (mesmoDia(t, somaDias(agora, -1))) return 'ontem';
   return `em ${diaMes(t)}`;
 };
+// Curto, para caber em uma linha: "hoje, 19:00", "terça, 19:00", "6 de janeiro, 19:00".
+export const diaEHora = (t, agora = Date.now()) => {
+  const dia = mesmoDia(t, agora) ? 'hoje' : mesmoDia(t, somaDias(agora, 1)) ? 'amanhã' : t < somaDias(inicioDoDia(agora), 7) ? nomeDia(t).toLowerCase() : diaMes(t);
+  return `${dia}, ${hora(t)}`;
+};
 export const prazo = (t, agora = Date.now()) => {
   if (mesmoDia(t, agora)) return 'hoje';
   if (mesmoDia(t, somaDias(agora, 1))) return 'amanhã';

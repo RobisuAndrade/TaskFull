@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
+import { useVoltar } from '../lib/voltar.jsx';
 import { alunosDaPub, paraCorrigir } from '../lib/consultas.js';
 import { lerNota, mostrarNota } from '../lib/correcao.js';
 import { Campo, NaoAchei, Selo, Topo, Vazio, focarErro, useEnvio, useTelefone } from '../ui/Pecas.jsx';
@@ -39,7 +40,7 @@ function Mesa({ entrega }) {
   const { e, acoes, avisar, demo } = useDados();
   const [enviando, enviar] = useEnvio();
   const telefone = useTelefone();
-  const navegar = useNavigate();
+  const { concluir } = useVoltar();
   const aluno = e.alunos.find((a) => a.id === entrega.alunoId);
   const pub = e.publicacoes.find((p) => p.id === entrega.pubId);
   const [c, setC] = useState(() => ({ marcas: [], notasAudio: [], comentario: '', comentarioAudio: null, nota: null, devolvidaEm: null, ...e.correcoes[entrega.id] }));
@@ -76,7 +77,7 @@ function Mesa({ entrega }) {
       if (await acoes.salvarCorrecao(entrega.id, dados) === false) return;
       avisar(c.devolvidaEm ? `Correção de ${aluno.nome} atualizada.` : `Correção devolvida para ${aluno.nome}.`);
       if (c.devolvidaEm) return setC(dados);
-      navegar(proxima ? `/professor/corrigir/${proxima.id}` : '/professor/corrigir');
+      concluir(proxima ? `/professor/corrigir/${proxima.id}` : '/professor/corrigir');
     });
   };
 

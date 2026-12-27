@@ -1,6 +1,6 @@
 // Em Atividades predefinidas: as frases que já vêm na lousa, com o botão para aparecer ou não.
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useEtapa } from '../lib/voltar.jsx';
 import { useDados } from '../lib/contexto.jsx';
 import { aparece, chaveGuia, guiasProntas } from '../lib/guias.js';
 import { Confirmar } from '../ui/Pecas.jsx';
@@ -32,7 +32,7 @@ export function FrasesDaLousa() {
   const { e, acoes, avisar } = useDados();
   const uid = useUid();
   const { valor } = useNo(`guias/${uid}`);
-  const [form, setForm] = useState(null); // 'nova' ou o id da frase que está sendo editada
+  const [form, etapa] = useEtapa('frase', null); // 'nova' ou o id da frase que está sendo editada
   const minhas = Object.entries(valor ?? {}).map(([id, g]) => ({ id, ...g }));
   const excluir = async (g) => { if (await acoes.gravarNo({ [`guias/${uid}/${g.id}`]: null, [`lousaMostra/${uid}/${chaveGuia(g.id)}`]: null }) !== false) avisar('Frase excluída.'); };
   const grupo = (id, nome, chaves, itens) => {
@@ -47,15 +47,15 @@ export function FrasesDaLousa() {
   };
   return (
     <section className="bloco" style={{ marginTop: 36 }}>
-      <div className="linha-titulo"><h2>Frases da lousa</h2>{form !== 'nova' && <button type="button" className="btn" onClick={() => setForm('nova')}>Nova frase</button>}</div>
+      <div className="linha-titulo"><h2>Frases da lousa</h2>{form !== 'nova' && <button type="button" className="btn" onClick={() => etapa.abrir('nova')}>Nova frase</button>}</div>
       <p className="suave" style={{ marginBottom: 14 }}>São as guias que ficam ao lado da lousa. Desligue as que você não usa.</p>
       <div className="form" style={{ gap: 10 }}>
-        {form === 'nova' && <div className="cartao"><FormGuia aoFim={() => setForm(null)} aoCancelar={() => setForm(null)} /></div>}
+        {form === 'nova' && <div className="cartao"><FormGuia aoFim={etapa.fechar} aoCancelar={etapa.fechar} /></div>}
         {minhas.length > 0 && grupo('minhas', 'Criadas por você', minhas.map((g) => chaveGuia(g.id)), minhas.map((g) => (form === g.id
-          ? <li key={g.id}><div className="meio"><FormGuia guia={g} aoFim={() => setForm(null)} /></div></li>
+          ? <li key={g.id}><div className="meio"><FormGuia guia={g} aoFim={etapa.fechar} /></div></li>
           : (
             <Frase key={g.id} titulo={g.nome} texto={g.texto} chave={chaveGuia(g.id)}>
-              <button type="button" className="btn claro" aria-label={`Editar ${g.nome}`} onClick={() => setForm(g.id)}>Editar</button>
+              <button type="button" className="btn claro" aria-label={`Editar ${g.nome}`} onClick={() => etapa.abrir(g.id)}>Editar</button>
               <Confirmar rotulo="Excluir" aria-label={`Excluir ${g.nome}`} pergunta={`Excluir “${g.nome}”? Não dá para desfazer.`} sim="Excluir frase" aoConfirmar={() => excluir(g)} />
             </Frase>
           ))))}

@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Info } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
+import { useGuardado } from '../lib/voltar.jsx';
 import { todosAlunos } from '../lib/consultas.js';
 import { quando } from '../lib/datas.js';
 import { Avatar, Ficha, Topo, Vazio, useTelefone } from '../ui/Pecas.jsx';
@@ -13,7 +13,7 @@ const FILTROS = [['todos', 'Todos'], ['pendente', 'Pendentes'], ['emDia', 'Em di
 export function Financeiro() {
   const { e, acoes } = useDados();
   const telefone = useTelefone();
-  const [filtro, setFiltro] = useState('todos');
+  const [filtro, setFiltro] = useGuardado('filtro', 'todos');
   const alunos = todosAlunos(e).map((a) => ({ ...a, situacao: 'semMarcar', ...e.financeiro[a.id] }));
   const conta = (f) => (f === 'todos' ? alunos.length : alunos.filter((a) => a.situacao === f).length);
   const lista = alunos.filter((a) => filtro === 'todos' || a.situacao === filtro);

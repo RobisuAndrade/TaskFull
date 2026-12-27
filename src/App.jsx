@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useDados } from './lib/contexto.jsx';
+import { useTrilha } from './lib/voltar.jsx';
 import { Convite, Entrar } from './Entrada.jsx';
 import { ConviteReal, Porta, SemTurma } from './EntradaReal.jsx';
 import { Casca } from './ui/Casca.jsx';
@@ -30,7 +31,7 @@ export function App() {
   const { e, aviso, demo, fase, perfilNovo } = useDados();
   const { pathname } = useLocation();
   useEffect(() => { document.documentElement.style.setProperty('--marca', CORES[e.ajustes.cor] ?? CORES.azul); }, [e.ajustes.cor]);
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useTrilha(fase !== 'carregando');
   const convite = pathname.startsWith('/entrar/') || pathname.startsWith('/convite/') || pathname.startsWith('/acesso/');
   if (fase === 'carregando') return <Carregando />;
   // No modo real, cada um só abre o seu lado.

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
+import { useVoltar } from '../lib/voltar.jsx';
 import { CORES } from '../App.jsx';
 import { semNomeProprio, sugerirEspaco } from '../lib/montar.js';
 import { BoasVindas } from '../ui/BoasVindas.jsx';
@@ -15,7 +16,7 @@ const IDIOMAS = [['es-ES', 'Espanhol'], ['en-US', 'Inglês'], ['fr-FR', 'Francê
 export function Ajustes() {
   const { e, acoes, avisar, demo, conta } = useDados();
   const [enviando, enviar] = useEnvio();
-  const navegar = useNavigate();
+  const { concluir } = useVoltar();
   // Enquanto a página não tem nome próprio, a tela recebe o professor e já sugere um.
   const [primeira] = useState(() => semNomeProprio(e.ajustes));
   const [f, setF] = useState(() => (primeira ? { ...e.ajustes, espaco: sugerirEspaco(e.ajustes.nome) } : e.ajustes));
@@ -28,7 +29,7 @@ export function Ajustes() {
     enviar(async () => {
       if (await acoes.salvarAjustes(dados) === false) return;
       avisar(primeira ? `Pronto, sua página se chama ${dados.espaco}.` : 'Perfil salvo.');
-      if (primeira) navegar('/professor');
+      if (primeira) concluir('/professor');
     });
   };
   return (

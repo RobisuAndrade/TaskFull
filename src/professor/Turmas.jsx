@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from '../lib/contexto.jsx';
+import { useEtapa, useVoltar } from '../lib/voltar.jsx';
 import { alunosDa, correcaoDe, ehPara, entregaDe, media, gruposDe, porTema, publicadasDa } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { DIAS_SEMANA, horaCurta, prazo, quando } from '../lib/datas.js';
@@ -13,16 +14,17 @@ import { AbasAlunos } from './Alunos.jsx';
 function AcoesTurma({ turma, aoExcluir }) {
   const { e, acoes, avisar } = useDados();
   const [enviando, enviar] = useEnvio();
-  const [nome, setNome] = useState(null); // null: não está renomeando
+  const [renomeando, etapa] = useEtapa(`renomear-${turma.id}`, false);
+  const [nome, setNome] = useState(turma.nome);
   const total = alunosDa(e, turma.id).length;
   const salvar = (ev) => {
     ev.preventDefault();
     const novo = nome.trim();
     if (!novo) return;
-    if (novo === turma.nome) return setNome(null);
+    if (novo === turma.nome) return etapa.fechar();
     enviar(async () => {
       if (await acoes.renomearTurma(turma.id, novo) === false) return;
-      setNome(null);
+      etapa.fechar();
       avisar('Nome da turma trocado. Os alunos já veem o novo.');
     });
   };
@@ -30,18 +32,18 @@ function AcoesTurma({ turma, aoExcluir }) {
     aoExcluir?.();
     if (await acoes.excluirTurma(turma.id) !== false) avisar('Turma excluída. Se precisar dela de volta, use Restaurar, no fim da tela Turmas.');
   });
-  if (nome !== null) {
+  if (renomeando) {
     return (
       <form className="form" style={{ gap: 12 }} onSubmit={salvar}>
         <Campo rotulo="Novo nome da turma" required autoFocus maxLength={60} value={nome} onChange={(ev) => setNome(ev.target.value)} />
-        <div className="fichas"><button className="btn forte" disabled={enviando}>Salvar</button><button type="button" className="btn claro" onClick={() => setNome(null)}>Cancelar</button></div>
+        <div className="fichas"><button className="btn forte" disabled={enviando}>Salvar</button><button type="button" className="btn claro" onClick={etapa.fechar}>Cancelar</button></div>
       </form>
     );
   }
   const quem = !total ? 'Ela some da sua tela' : `Ela some para você e para ${total === 1 ? '1 aluno' : `${total} alunos`}`;
   return (
     <div className="fichas acoes-turma">
-      <button type="button" className="btn claro" aria-label={`Renomear ${turma.nome}`} onClick={() => setNome(turma.nome)}>Renomear</button>
+      <button type="button" className="btn claro" aria-label={`Renomear ${turma.nome}`} onClick={() => { setNome(turma.nome); etapa.abrir(); }}>Renomear</button>
       <Confirmar rotulo="Excluir" aria-label={`Excluir ${turma.nome}`} pergunta={`Excluir “${turma.nome}”? ${quem}, e o link de convite para de funcionar. Atividades e notas ficam guardadas, e dá para restaurar.`} sim="Excluir turma" disabled={enviando} aoConfirmar={excluir} />
     </div>
   );
@@ -72,7 +74,7 @@ export function Turmas() {
   const { e, acoes, avisar } = useDados();
   const navegar = useNavigate();
   const [enviando, enviar] = useEnvio();
-  const [aberta, setAberta] = useState(false);
+  const [aberta, etapa] = useEtapa('nova', false);
   const [f, setF] = useState({ nome: '', dia: '1', horario: '19:00' });
   const muda = (k) => (ev) => setF({ ...f, [k]: ev.target.value });
   const criar = (ev) => {
@@ -82,12 +84,12 @@ export function Turmas() {
       const id = await acoes.criarTurma({ nome: f.nome.trim(), dia: Number(f.dia), horario: f.horario });
       if (!id) return;
       avisar('Turma criada. Agora copie o link e mande para os alunos.');
-      navegar(`/professor/turmas/${id}/alunos`);
+      navegar(`/professor/turmas/${id}/alunos`, { replace: true });
     });
   };
   return (
     <>
-      <Topo titulo="Turmas">{!aberta && <button type="button" className="btn forte" onClick={() => setAberta(true)}>Nova turma</button>}</Topo>
+      <Topo titulo="Turmas">{!aberta && <button type="button" className="btn forte" onClick={() => etapa.abrir()}>Nova turma</button>}</Topo>
       <AbasAlunos aba="turmas" />
       {aberta && (
         <form className="cartao form" style={{ marginBottom: 28 }} onSubmit={criar}>
@@ -96,7 +98,7 @@ export function Turmas() {
             <Campo rotulo="Dia da aula" filho="select" value={f.dia} onChange={muda('dia')}>{DIAS_SEMANA.map((d, i) => <option key={d} value={i}>{d}</option>)}</Campo>
             <Campo rotulo="Horário" type="time" required value={f.horario} onChange={muda('horario')} />
           </div>
-          <div className="fichas"><button className="btn forte" disabled={enviando}>Criar turma</button><button type="button" className="btn" onClick={() => setAberta(false)}>Cancelar</button></div>
+          <div className="fichas"><button className="btn forte" disabled={enviando}>Criar turma</button><button type="button" className="btn" onClick={etapa.fechar}>Cancelar</button></div>
         </form>
       )}
       {gruposDe(e).length ? <div className="grade">{gruposDe(e).map((t) => <div className="cartao-acoes" key={t.id}><CartaoTurma turma={t} /><AcoesTurma turma={t} /></div>)}</div> : <Vazio titulo="Nenhuma turma ainda">Crie a primeira para poder publicar atividades.</Vazio>}
@@ -208,7 +210,7 @@ function Notas({ turma }) {
 
 export function Turma() {
   const { e } = useDados();
-  const navegar = useNavigate();
+  const { concluir } = useVoltar();
   const { id, aba = 'conteudo' } = useParams();
   const turma = gruposDe(e).find((t) => t.id === id);
   if (!turma) return <NaoAchei para="/professor" />;
@@ -226,7 +228,7 @@ export function Turma() {
         ))}
       </nav>
       <Aba turma={turma} />
-      <section className="bloco" style={{ marginTop: 40 }} aria-label="Renomear ou excluir a turma"><AcoesTurma key={id} turma={turma} aoExcluir={() => navegar('/professor/turmas')} /></section>
+      <section className="bloco" style={{ marginTop: 40 }} aria-label="Renomear ou excluir a turma"><AcoesTurma key={id} turma={turma} aoExcluir={() => concluir('/professor/turmas', { longe: true })} /></section>
     </>
   );
 }

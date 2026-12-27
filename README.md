@@ -38,6 +38,16 @@ Abra http://localhost:5173. Para ver professor e aluno ao mesmo tempo, abra duas
 - `src/lib/exemplo.js`: dados de exemplo
 - `src/estilo.css`: cores e visual
 
+## Voltar e próxima aula
+
+Voltar (navegador, telefone ou seta do site) leva à última etapa. Em telas novas:
+
+- `useVoltar()`: `voltar(para)` vai à tela anterior; `concluir(para)` sai de uma tela que acabou, sem deixá-la no caminho de volta.
+- `useEtapa(nome)` e `useJanela(nome)`: para formulários e janelas que o voltar deve fechar.
+- `useGuardado(nome, inicial)`: para buscas e filtros que devem continuar lá na volta.
+
+Ficam em `src/lib/voltar.jsx`. A próxima aula aparece em todas as telas por `src/ui/ProximaAula.jsx`.
+
 ## QA e PROD
 
 | | QA (teste) | PROD |
