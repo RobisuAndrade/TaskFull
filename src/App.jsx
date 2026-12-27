@@ -14,6 +14,7 @@ import { Publicar } from './professor/Publicar.jsx';
 import { Corrigir, FilaCorrigir } from './professor/Corrigir.jsx';
 import { Agenda } from './professor/Agenda.jsx';
 import { Materiais } from './professor/Materiais.jsx';
+import { FrasesDaLousa } from './lousa/FrasesDaLousa.jsx';
 import { EditarPredefinida, EnviarPredefinida, Predefinidas } from './professor/Predefinidas.jsx';
 import { Acompanhar } from './professor/Acompanhar.jsx';
 import { Financeiro } from './professor/Financeiro.jsx';
@@ -65,6 +66,7 @@ export function App() {
           <Route path="corrigir/:id" element={<Corrigir />} />
           <Route path="agenda" element={<Agenda />} />
           <Route path="materiais" element={<Materiais />} />
+          <Route path="materiais/frases" element={<FrasesDaLousa />} />
           <Route path="materiais/predefinidas" element={<Predefinidas />} />
           <Route path="materiais/predefinidas/:id" element={<EditarPredefinida />} />
           <Route path="materiais/predefinidas/:id/enviar" element={<EnviarPredefinida />} />

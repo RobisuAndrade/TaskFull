@@ -370,6 +370,8 @@ test('lousa e guias: só o professor da turma lê e grava', async () => {
 
   await prof.por('guias/prof/g1', { nome: 'Cores', texto: 'rojo, azul' });
   assert.ok((await prof.ler('guias/prof')).g1);
+  // Frase pronta editada: mesma gaveta, com a chave da frase.
+  await prof.por('guias/prof/ser-estar_0', { nome: 'Ser', texto: 'soy' });
   await nega(outro.ler('guias/prof'));
   await nega(outro.por('guias/prof/g2', { nome: 'x', texto: 'y' }));
   await nega(ana.por('guias/ana/g1', { nome: 'x', texto: 'y' }));

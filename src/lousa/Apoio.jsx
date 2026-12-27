@@ -1,9 +1,9 @@
 // O que ajuda durante a aula: busca no Google, aulas passadas e guias.
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, ExternalLink, FolderOpen, History, ImagePlus, Images, Languages, ListChecks, Pin, PinOff, Plus, Search } from 'lucide-react';
+import { Download, ExternalLink, FolderOpen, History, ImagePlus, Images, Languages, ListChecks, Pencil, Pin, PinOff, Plus, Search } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
-import { aparece, chaveAtividade, chaveGuia, guiasProntas } from '../lib/guias.js';
+import { aparece, chaveAtividade, chaveGuia, guiasCriadas, guiasProntas } from '../lib/guias.js';
 import { comEspacos } from '../lib/lacunas.js';
 import { rotuloArquivo, tipoArquivo } from '../lib/arquivos.js';
 import { emBlob } from '../lib/imagem.js';
@@ -107,17 +107,24 @@ export function FormGuia({ guia, aoFim, aoCancelar }) {
   const salvar = (ev) => {
     ev.preventDefault();
     const dados = { nome: f.nome.trim(), texto: f.texto.trim() };
-    if (!dados.nome || !dados.texto) return avisar('Preencha o nome e o texto da guia.');
+    if (!dados.nome || !dados.texto) return avisar('Preencha o título e o texto da frase.');
     const id = guia?.id ?? novoIdLousa();
-    enviar(async () => { if (await acoes.gravarNo({ [`guias/${uid}/${id}`]: dados }) !== false) { avisar('Guia salva.'); aoFim(id); } });
+    enviar(async () => { if (await acoes.gravarNo({ [`guias/${uid}/${id}`]: dados }) !== false) { avisar('Frase salva.'); aoFim(id); } });
   };
   return (
     <form className="form" onSubmit={salvar}>
-      <Campo rotulo="Nome da guia" required autoFocus maxLength={30} value={f.nome} onChange={(ev) => setF({ ...f, nome: ev.target.value })} />
-      <Campo rotulo="O que ela mostra" filho="textarea" rows={7} required maxLength={4000} value={f.texto} onChange={(ev) => setF({ ...f, texto: ev.target.value })} />
-      <div className="fichas"><button className="btn forte" disabled={enviando}>Salvar guia</button>{(guia || aoCancelar) && <button type="button" className="btn claro" onClick={() => (aoCancelar ? aoCancelar() : aoFim(guia.id))}>Cancelar</button>}</div>
+      <Campo rotulo="Título" required autoFocus maxLength={30} value={f.nome} onChange={(ev) => setF({ ...f, nome: ev.target.value })} />
+      <Campo rotulo="Texto que vai para a lousa" filho="textarea" rows={7} required maxLength={4000} value={f.texto} onChange={(ev) => setF({ ...f, texto: ev.target.value })} />
+      <div className="fichas"><button className="btn forte" disabled={enviando}>Salvar frase</button>{(guia || aoCancelar) && <button type="button" className="btn claro" onClick={() => (aoCancelar ? aoCancelar() : aoFim(guia.id))}>Cancelar</button>}</div>
     </form>
   );
+}
+
+// Frase que já vem no site. Editar guarda a versão da professora no lugar da original.
+function FrasePronta({ frase, colocar }) {
+  const [editando, setEditando] = useState(false);
+  if (editando) return <section className="lousa-parte"><FormGuia guia={{ id: frase.chave, nome: frase.titulo, texto: frase.texto }} aoFim={() => setEditando(false)} /></section>;
+  return <Parte titulo={frase.titulo} texto={frase.texto} colocar={colocar}><button type="button" className="link" aria-label={`Editar ${frase.titulo}`} onClick={() => setEditando(true)}><Pencil size={16} aria-hidden="true" />Editar</button></Parte>;
 }
 
 function MinhaGuia({ guia, colocar, aoExcluir }) {
@@ -130,7 +137,7 @@ function MinhaGuia({ guia, colocar, aoExcluir }) {
       <Parte texto={guia.texto} colocar={colocar} />
       <div className="fichas">
         <button type="button" className="btn claro" onClick={() => setEditando(true)}>Editar</button>
-        <Confirmar rotulo="Excluir" pergunta={`Excluir a guia “${guia.nome}”? Não dá para desfazer.`} sim="Excluir guia" aoConfirmar={async () => { if (await acoes.gravarNo({ [`guias/${uid}/${guia.id}`]: null }) !== false) aoExcluir(); }} />
+        <Confirmar rotulo="Excluir" pergunta={`Excluir a frase “${guia.nome}”? Não dá para desfazer.`} sim="Excluir frase" aoConfirmar={async () => { if (await acoes.gravarNo({ [`guias/${uid}/${guia.id}`]: null }) !== false) aoExcluir(); }} />
       </div>
     </>
   );
@@ -157,25 +164,28 @@ export function Guias({ telefone, turma, lousas, atual, colocar, colocarImagem }
     return () => { document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', esc); };
   }, [telefone, aberta, fixa]);
 
-  const minhas = Object.entries(valor ?? {}).map(([id, g]) => ({ id, ...g })).filter((g) => aparece(e.lousaMostra, chaveGuia(g.id)));
-  const prontas = guiasProntas(e.ajustes.idioma).map((g) => ({ ...g, partes: g.partes.filter((p) => aparece(e.lousaMostra, p.chave)) })).filter((g) => g.partes.length);
+  const minhas = guiasCriadas(valor).filter((g) => aparece(e.lousaMostra, chaveGuia(g.id)));
+  const prontas = guiasProntas(e.ajustes.idioma, valor).map((g) => ({ ...g, partes: g.partes.filter((p) => aparece(e.lousaMostra, p.chave)) })).filter((g) => g.partes.length);
   const atividades = e.modelos.filter((m) => aparece(e.lousaMostra, chaveAtividade(m.id)));
-  const partes = (lista) => lista.map((p) => <Parte key={p.chave} titulo={p.titulo} texto={p.texto} colocar={colocar} />);
   const guias = [
     { id: 'passadas', nome: 'Aulas passadas', Icone: History, corpo: <Passadas turma={turma} lousas={lousas} atual={atual} colocar={colocar} /> },
     { id: 'materiais', nome: 'Meus materiais', Icone: FolderOpen, corpo: <MeusMateriais turma={turma} colocar={colocar} colocarImagem={colocarImagem} /> },
-    ...(atividades.length ? [{ id: 'atividades', nome: 'Atividades', Icone: ListChecks, corpo: partes(atividades.map((m) => ({ chave: m.id, titulo: m.titulo, texto: comEspacos(m.conteudo, m.lacunas) }))) }] : []),
-    ...prontas.map((g) => ({ ...g, corpo: partes(g.partes) })),
-    ...minhas.map((g) => ({ ...g, corpo: <MinhaGuia guia={g} colocar={colocar} aoExcluir={fechar} /> })),
-    { id: 'nova', nome: 'Criar guia', Icone: Plus, corpo: <FormGuia aoFim={abrir} /> },
+    ...(atividades.length ? [{ id: 'atividades', nome: 'Atividades', Icone: ListChecks, corpo: atividades.map((m) => <Parte key={m.id} titulo={m.titulo} texto={comEspacos(m.conteudo, m.lacunas)} colocar={colocar} />) }] : []),
   ];
-  const escolher = <Link className="link menor" to="/professor/materiais/predefinidas">Escolher o que aparece</Link>;
+  const frases = [
+    ...prontas.map((g) => ({ ...g, corpo: g.partes.map((p) => <FrasePronta key={p.chave} frase={p} colocar={colocar} />) })),
+    ...minhas.map((g) => ({ ...g, corpo: <MinhaGuia guia={g} colocar={colocar} aoExcluir={fechar} /> })),
+    { id: 'nova', nome: 'Nova frase', Icone: Plus, corpo: <FormGuia aoFim={abrir} /> },
+  ];
+  const escolher = <Link className="link menor" to="/professor/materiais/frases">Escolher e editar as frases</Link>;
+  const titulo = <h2 className="lousa-secao">Frases de apoio</h2>;
 
   if (telefone) {
     return (
       <div className="lousa-guias">
-        {guias.map(({ id, nome, Icone, corpo }) => (
+        {[...guias, ...frases].map(({ id, nome, Icone, corpo }) => (
           <div key={id}>
+            {id === frases[0].id && titulo}
             <button type="button" className="lousa-guia" aria-expanded={aberta === id} onClick={() => setAberta(aberta === id ? null : id)}>{Icone && <Icone size={18} aria-hidden="true" />}{nome}</button>
             {aberta === id && <div className="lousa-corpo">{corpo}</div>}
           </div>
@@ -185,16 +195,17 @@ export function Guias({ telefone, turma, lousas, atual, colocar, colocarImagem }
     );
   }
   const depois = (fn, ms) => { clearTimeout(espera.current); espera.current = setTimeout(fn, ms); };
-  const vista = guias.find((g) => g.id === aberta);
+  const botao = ({ id, nome, Icone }) => (
+    <button
+      key={id} type="button" className="lousa-guia" aria-expanded={aberta === id}
+      onPointerEnter={(ev) => { if (ev.pointerType === 'mouse' && !presa) depois(() => setAberta(id), aberta ? 60 : 130); }}
+      onClick={() => { clearTimeout(espera.current); if (aberta === id && presa) return fechar(); abrir(id); setPresa(true); }}
+    >{Icone && <Icone size={18} aria-hidden="true" />}{nome}</button>
+  );
+  const vista = [...guias, ...frases].find((g) => g.id === aberta);
   return (
     <div className="lousa-guias" ref={caixa} onPointerEnter={() => clearTimeout(espera.current)} onPointerLeave={(ev) => { if (ev.pointerType === 'mouse' && !presa) depois(fechar, 280); }}>
-      <div className="lousa-nomes">{guias.map(({ id, nome, Icone }) => (
-        <button
-          key={id} type="button" className="lousa-guia" aria-expanded={aberta === id}
-          onPointerEnter={(ev) => { if (ev.pointerType === 'mouse' && !presa) depois(() => setAberta(id), aberta ? 60 : 130); }}
-          onClick={() => { clearTimeout(espera.current); if (aberta === id && presa) return fechar(); abrir(id); setPresa(true); }}
-        >{Icone && <Icone size={18} aria-hidden="true" />}{nome}</button>
-      ))}{escolher}</div>
+      <div className="lousa-nomes">{guias.map(botao)}{titulo}{frases.map(botao)}{escolher}</div>
       {vista && (
         <section className={`lousa-painel ${fixa ? 'fixa' : ''}`} aria-label={vista.nome} key={aberta} onFocus={() => setPresa(true)}>
           <div className="linha-titulo"><h2>{vista.nome}</h2><button type="button" className="lousa-fixar" aria-pressed={Boolean(fixa)} onClick={() => { setFixa(fixa ? null : aberta); setPresa(true); }}>{fixa ? <PinOff size={16} aria-hidden="true" /> : <Pin size={16} aria-hidden="true" />}{fixa ? 'Soltar' : 'Fixar'}</button></div>
