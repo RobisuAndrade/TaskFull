@@ -4,9 +4,9 @@ import { desmarcar, dividir, lerNota, marcar, montar } from '../src/lib/correcao
 import { arquivoAgenda, eventoDaAula, lerEvento, linkArquivo, linkGoogleAgenda, responderAgenda, seguidas } from '../src/lib/agenda.js';
 import { linkMeet, linkSeguro } from '../src/lib/links.js';
 import { deCampos, inicioDaSemana, paraCampoData, proximoDiaSemana } from '../src/lib/datas.js';
-import { emailDoLogin, montarAdmin, quandoDoId } from '../src/lib/admin.js';
+import { emailDoLogin, montarAdmin, quandoDoId, usuarioPara } from '../src/lib/admin.js';
 import { LIMITE_ARQUIVO, nomeCurto, recusaArquivo, rotuloArquivo, semUso, tamanhoArquivo, tipoArquivo } from '../src/lib/arquivos.js';
-import { caminhos, montarEstado, papelDe } from '../src/lib/montar.js';
+import { acessoTrocado, aulasDoConvite, caminhos, montarEstado, papelDe } from '../src/lib/montar.js';
 import { criarExemplo } from '../src/lib/exemplo.js';
 import { correcaoDe, faltamEntregar, media, paraCorrigir, porTema, proximasAulas, situacao, ultimaAtividade } from '../src/lib/consultas.js';
 
@@ -192,6 +192,42 @@ test('endereço da agenda recusa dados estranhos e não deixa criar linhas novas
   assert.equal(ler({ meet: 'https://golpe.com' }).meet, '');
   assert.doesNotMatch(arquivoAgenda(ler({ titulo: 'Aula: A2\r\nATTACH:x', detalhes: 'a\r\nATTACH:x' })), /^ATTACH/m);
   assert.equal(responderAgenda('/api/agenda').status, 400);
+});
+
+test('usuário feito do nome, sem acento e sempre válido', () => {
+  assert.equal(usuarioPara('María José', 'Núñez Díaz'), 'maria.nunez');
+  assert.equal(usuarioPara('Ana', 'Lima', 1), 'ana.lima2');
+  assert.equal(usuarioPara('美咲', '田中'), 'aluno.aluno');
+  for (const [n, s] of [['Bartholomeuzinho', 'Vasconcelosdeoliveira'], ["D'Ávila", 'O-Neil'], ['', '']]) assert.ok(emailDoLogin(usuarioPara(n, s, 70000)));
+});
+
+test('aluno cadastrado: espaço individual, turma opcional e senha refeita', () => {
+  const F = '-F';
+  const base = (x) => ({ 'admins/u': null, 'liberados/u': null, 'usuarios/u': { alunoId: F, turmaId: F, professorId: 'p' }, [`acessos/${F}`]: 'u', [`turmas/${F}`]: { professorId: 'p', nome: 'Marina', codigo: 'x', individual: true, ...x }, [`alunos/${F}/${F}`]: { nome: 'Marina Silva', usuario: 'marina.silva' } });
+  assert.equal(papelDe(base(), 'u'), 'aluno');
+  assert.equal(caminhos(base(), 'u').some((c) => c.endsWith('/t1')), false);
+  const comTurma = { ...base({ grupo: 't1' }), 'turmas/t1': { professorId: 'p', nome: 'A2', dia: 1, horario: '19:00', codigo: 'y' }, [`alunos/t1/${F}`]: { ficha: true }, 'aulas/t1': { a: { inicio: 1, minutos: 60 } }, [`aulas/${F}`]: { b: { inicio: 2, minutos: 60 } } };
+  assert.ok(caminhos(comTurma, 'u').includes(`entregas/t1/${F}`));
+  const e = montarEstado(comTurma, 'u');
+  assert.equal(e.alunoAtual, F);
+  assert.deepEqual([e.turmas.length, e.aulas.length, e.alunos.map((a) => a.nome).join()], [2, 2, 'Marina Silva,Marina Silva']);
+  const trocado = { ...comTurma, [`acessos/${F}`]: null };
+  assert.equal(papelDe(trocado, 'u'), 'semTurma');
+  assert.equal(acessoTrocado(trocado, 'u'), true);
+  assert.equal(caminhos(trocado, 'u').some((c) => c.startsWith('entregas')), false);
+  assert.equal(acessoTrocado({ 'usuarios/a': { turmaId: 't1' } }, 'a'), false);
+  // No painel, quem tem espaço individual e turma conta como um aluno e uma turma.
+  const x = montarAdmin({ liberados: { p: true }, turmas: { t1: comTurma['turmas/t1'], [F]: comTurma[`turmas/${F}`] }, alunos: { t1: { [F]: {} }, [F]: { [F]: {} } } });
+  assert.deepEqual([x.total.turmas, x.total.alunos, x.professores[0].turmas.length], [1, 1, 1]);
+});
+
+test('link do aluno leva só os próximos horários', () => {
+  const aulas = Array.from({ length: 12 }, (_, i) => ({ id: `a${i}`, inicio: agora + (i - 1) * 86_400_000, minutos: 60, meet: 'segredo' }));
+  const c = aulasDoConvite(aulas, agora);
+  assert.equal(Object.keys(c).length, 10);
+  assert.equal(c.a0, undefined);
+  assert.deepEqual(Object.keys(c.a1), ['inicio', 'minutos']);
+  assert.equal(aulasDoConvite([], agora), null);
 });
 
 test('arquivos: aceita documentos, recusa programas, páginas, vazios e grandes demais', () => {

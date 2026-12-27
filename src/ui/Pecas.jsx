@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, Check, ChevronLeft, Eye, EyeOff, FileText, Link2, Pencil, Play, Video } from 'lucide-react';
 import { diaLongo, hora } from '../lib/datas.js';
 import { linkMeet } from '../lib/links.js';
+import { alunosDa } from '../lib/consultas.js';
 import { useDados } from '../lib/contexto.jsx';
 import { rotuloArquivo } from '../lib/arquivos.js';
 import { Anexo } from './Anexos.jsx';
@@ -96,13 +97,22 @@ export function Campo({ rotulo, dica, erro, filho: Filho = 'input', children, ..
   );
 }
 
+// Opções de um campo "para quem": as turmas e, separados, os alunos cadastrados.
+export function OpcoesTurma({ turmas }) {
+  const opcoes = (ts) => ts.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>);
+  const [grupos, fichas] = [turmas.filter((t) => !t.individual), turmas.filter((t) => t.individual)];
+  if (!fichas.length) return opcoes(grupos);
+  return <>{grupos.length > 0 && <optgroup label="Turmas">{opcoes(grupos)}</optgroup>}<optgroup label="Só um aluno">{opcoes([...fichas].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')))}</optgroup></>;
+}
+
 export function Ficha({ children, tipo = 'checkbox', ...resto }) {
   return <label className="ficha"><input type={tipo} {...resto} /><Check size={16} aria-hidden="true" />{children}</label>;
 }
 
-export const formatoDe = (p) => (p.formato === 'video' || /youtu|vimeo/.test(p.link ?? '') ? 'Vídeo' : p.anexos?.length ? rotuloArquivo(p.anexos[0].nome) : p.link ? 'Link' : 'Texto');
+const noDrive = (link) => /^https:\/\/(drive|docs)\.google\.com\//.test(link ?? '');
+export const formatoDe = (p) => (p.formato === 'video' || /youtu|vimeo/.test(p.link ?? '') ? 'Vídeo' : p.anexos?.length ? rotuloArquivo(p.anexos[0].nome) : noDrive(p.link) ? 'Google Drive' : p.link ? 'Link' : 'Texto');
 export function IconePub({ pub }) {
-  const Icone = pub.tipo === 'atividade' ? Pencil : pub.anexos?.length ? FileText : { Vídeo: Play, Link: Link2, Texto: BookOpen }[formatoDe(pub)];
+  const Icone = pub.tipo === 'atividade' ? Pencil : pub.anexos?.length ? FileText : { Vídeo: Play, Link: Link2, 'Google Drive': Link2, Texto: BookOpen }[formatoDe(pub)];
   return <span className="icone" aria-hidden="true"><Icone size={18} /></span>;
 }
 
@@ -120,11 +130,14 @@ export function BotaoChamada({ aula, texto, className = 'btn sol cheio' }) {
 }
 
 export function CartaoAula({ aula, turma, texto, professor }) {
+  const { e } = useDados();
+  const alunos = alunosDa(e, turma.id).map((a) => a.nome);
   return (
     <div className="aula sobre-marca">
       <p>{diaLongo(aula.inicio)}</p>
       <p className="hora numeros">{hora(aula.inicio)}</p>
-      <p>{turma.nome}{aula.assunto && `: ${aula.assunto}`}</p>
+      <p>{turma.individual && professor ? <>Com <b>{turma.nome}</b></> : turma.nome}{aula.assunto && `: ${aula.assunto}`}</p>
+      {professor && !turma.individual && alunos.length > 0 && <p>Com <b>{alunos.slice(0, 4).join(', ')}</b>{alunos.length > 4 && ` e mais ${alunos.length - 4}`}</p>}
       <BotaoChamada aula={aula} texto={texto} />
       <SalvarAgenda aula={aula} turma={turma} professor={professor} />
     </div>
@@ -135,7 +148,7 @@ export function ConteudoPub({ pub }) {
   return (
     <>
       {pub.texto && <p className="texto-longo">{pub.texto}</p>}
-      {pub.link && <p style={{ marginTop: 12 }}><a className="link" href={pub.link} target="_blank" rel="noopener noreferrer"><Link2 size={18} aria-hidden="true" />Abrir link</a></p>}
+      {pub.link && <p style={{ marginTop: 12 }}><a className="link" href={pub.link} target="_blank" rel="noopener noreferrer"><Link2 size={18} aria-hidden="true" />{noDrive(pub.link) ? 'Abrir no Google Drive' : 'Abrir link'}</a></p>}
       {pub.anexos.length > 0 && <div className="anexos">{pub.anexos.map((a) => <Anexo key={a.id} anexo={a} />)}</div>}
     </>
   );

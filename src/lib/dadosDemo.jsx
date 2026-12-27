@@ -5,6 +5,8 @@ import { alunosDa, semExcluidas } from './consultas.js';
 import { tipoArquivo } from './arquivos.js';
 import { baixar, emBase64 } from './imagem.js';
 import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
+import { usuarioPara } from './admin.js';
+import { aulasDoConvite } from './montar.js';
 
 const CHAVE = 'taskfull-demo';
 
@@ -46,13 +48,43 @@ export function ProvedorDemo({ children }) {
       salvarAjustes: ({ foto: _, ...dados }) => mudar((e) => { Object.assign(e.ajustes, dados); }),
       entrarComoAluno: (id) => mudar((e) => { e.alunoAtual = id; }),
       // Na demonstração, quem está na tela é o professor ou o aluno, conforme o endereço.
-      salvarFoto: (foto) => mudar((e) => { (/\/aluno(\/|$)/.test(window.location.href) ? e.alunos.find((a) => a.id === e.alunoAtual) : e.ajustes).foto = foto; }),
+      salvarFoto: (foto) => mudar((e) => { for (const x of /\/aluno(\/|$)/.test(window.location.href) ? e.alunos.filter((a) => a.id === e.alunoAtual) : [e.ajustes]) x.foto = foto; }),
       enviarArquivo: async (arquivo) => { const id = novoId(); arquivos.set(id, await emBase64(arquivo)); return id; },
       baixarAnexo: async ({ id, nome }) => (arquivos.has(id) ? baixar(arquivos.get(id), nome, tipoArquivo(nome)) : avisar('Na demonstração, este arquivo é só um exemplo.')),
       criarTurma: (dados) => { const id = novoId(); mudar((e) => { e.turmas.push({ id, codigo: novoCodigo(), ...dados }); }); return id; },
       renomearTurma: (id, nome) => mudar((e) => { e.turmas.find((t) => t.id === id).nome = nome; }),
       excluirTurma: (id) => mudar((e) => { e.turmas.find((t) => t.id === id).excluidaEm = Date.now(); }),
       restaurarTurma: (id) => mudar((e) => { delete e.turmas.find((t) => t.id === id).excluidaEm; }),
+      cadastrarAluno: ({ nome, grupo }) => {
+        const id = novoId();
+        mudar((e) => {
+          e.turmas.push({ id, nome, codigo: id, individual: true, grupo, entrou: false });
+          for (const turmaId of [id, grupo].filter(Boolean)) e.alunos.push({ id, turmaId, nome, email: '', usuario: '' });
+        });
+        return id;
+      },
+      renomearAluno: (id, nome) => mudar((e) => { for (const x of [...e.turmas.filter((t) => t.id === id), ...e.alunos.filter((a) => a.id === id)]) x.nome = nome; }),
+      mudarGrupo: (id, grupo) => mudar((e) => {
+        const a = e.alunos.find((x) => x.id === id && x.turmaId === id);
+        e.turmas.find((t) => t.id === id).grupo = grupo;
+        e.alunos = e.alunos.filter((x) => x.id !== id || x.turmaId === id);
+        if (grupo) e.alunos.push({ ...a, turmaId: grupo });
+      }),
+      liberarSenha: (id) => mudar((e) => {
+        Object.assign(e.turmas.find((t) => t.id === id), { entrou: false, codigo: novoId() });
+        for (const a of e.alunos) if (a.id === id) Object.assign(a, { email: '', usuario: '' });
+      }),
+      criarAcesso: (id, dados) => mudar((e) => {
+        Object.assign(e.turmas.find((t) => t.id === id), { entrou: true, nome: dados.nome });
+        for (const a of e.alunos) if (a.id === id) Object.assign(a, dados);
+        e.alunoAtual = id;
+      }),
+      excluirAluno: (id) => mudar((e) => { e.turmas.find((t) => t.id === id).excluidaEm = Date.now(); e.alunos = e.alunos.filter((a) => a.id !== id || a.turmaId === id); }),
+      restaurarAluno: (id) => mudar((e) => {
+        const t = e.turmas.find((x) => x.id === id);
+        delete t.excluidaEm;
+        if (t.grupo) e.alunos.push({ ...e.alunos.find((a) => a.id === id), turmaId: t.grupo });
+      }),
       entrarNaTurma: (turmaId, nome, email) => {
         const id = novoId();
         mudar((e) => { e.alunos.push({ id, nome, email, turmaId }); e.alunoAtual = id; });
@@ -103,6 +135,16 @@ export function ProvedorDemo({ children }) {
     };
   }, [avisar]);
 
-  const valor = useMemo(() => ({ demo: true, fase: 'demo', e: semExcluidas(estado), acoes, aviso, avisar }), [estado, acoes, aviso, avisar]);
+  const valor = useMemo(() => {
+    const e = semExcluidas(estado);
+    const conta = {
+      lerConviteAluno: async (codigo) => {
+        const t = e.turmas.find((x) => x.individual && x.codigo === codigo);
+        return t ? { ...e.ajustes, alunoId: t.id, nome: t.nome, aulas: aulasDoConvite(e.aulas.filter((a) => a.turmaId === t.id)), ...(t.entrou ? { usado: e.alunos.find((a) => a.id === t.id).usuario } : {}) } : null;
+      },
+      criarAluno: async ({ nome, sobrenome, email }, _, c) => { acoes.criarAcesso(c.alunoId, { nome: `${nome} ${sobrenome}`, email, usuario: email ? '' : usuarioPara(nome, sobrenome) }); return null; },
+    };
+    return { demo: true, fase: 'demo', e, acoes, conta, aviso, avisar };
+  }, [estado, acoes, aviso, avisar]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

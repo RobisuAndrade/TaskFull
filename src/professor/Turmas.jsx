@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from '../lib/contexto.jsx';
-import { alunosDa, correcaoDe, entregaDe, media, porTema, publicadasDa } from '../lib/consultas.js';
+import { alunosDa, correcaoDe, entregaDe, media, gruposDe, porTema, publicadasDa } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { DIAS_SEMANA, horaCurta, prazo, quando } from '../lib/datas.js';
 import { Avatar, Campo, Confirmar, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 import { CopiarLink } from '../ui/CopiarLink.jsx';
 import { CartaoTurma } from './Inicio.jsx';
+import { AbasAlunos } from './Alunos.jsx';
 
 function AcoesTurma({ turma, aoExcluir }) {
   const { e, acoes, avisar } = useDados();
@@ -48,13 +49,14 @@ function AcoesTurma({ turma, aoExcluir }) {
 function Excluidas() {
   const { e, acoes, avisar } = useDados();
   const [enviando, enviar] = useEnvio();
-  if (!e.turmasExcluidas.length) return null;
+  const excluidas = e.turmasExcluidas.filter((t) => !t.individual);
+  if (!excluidas.length) return null;
   const restaurar = (t) => enviar(async () => { if (await acoes.restaurarTurma(t.id) !== false) avisar(`${t.nome} voltou, com tudo o que tinha. O link de convite é o mesmo.`); });
   return (
     <section className="bloco" style={{ marginTop: 32 }}>
       <h2>Turmas excluídas</h2>
       <ul className="lista">
-        {e.turmasExcluidas.map((t) => (
+        {excluidas.map((t) => (
           <li key={t.id}>
             <div className="meio"><b>{t.nome}</b><span className="suave menor">Excluída {quando(t.excluidaEm)}</span></div>
             <button type="button" className="btn" disabled={enviando} aria-label={`Restaurar ${t.nome}`} onClick={() => restaurar(t)}>Restaurar</button>
@@ -85,6 +87,7 @@ export function Turmas() {
   return (
     <>
       <Topo titulo="Turmas">{!aberta && <button type="button" className="btn forte" onClick={() => setAberta(true)}>Nova turma</button>}</Topo>
+      <AbasAlunos aba="turmas" />
       {aberta && (
         <form className="cartao form" style={{ marginBottom: 28 }} onSubmit={criar}>
           <Campo rotulo="Nome da turma" required autoFocus maxLength={60} placeholder="Ex.: Espanhol A1, manhã" value={f.nome} onChange={muda('nome')} />
@@ -95,17 +98,17 @@ export function Turmas() {
           <div className="fichas"><button className="btn forte" disabled={enviando}>Criar turma</button><button type="button" className="btn" onClick={() => setAberta(false)}>Cancelar</button></div>
         </form>
       )}
-      {e.turmas.length ? <div className="grade">{e.turmas.map((t) => <div className="cartao-acoes" key={t.id}><CartaoTurma turma={t} /><AcoesTurma turma={t} /></div>)}</div> : <Vazio titulo="Nenhuma turma ainda">Crie a primeira para poder publicar atividades.</Vazio>}
+      {gruposDe(e).length ? <div className="grade">{gruposDe(e).map((t) => <div className="cartao-acoes" key={t.id}><CartaoTurma turma={t} /><AcoesTurma turma={t} /></div>)}</div> : <Vazio titulo="Nenhuma turma ainda">Crie a primeira para poder publicar atividades.</Vazio>}
       <Excluidas />
     </>
   );
 }
 
-function Conteudo({ turma }) {
+export function Conteudo({ turma }) {
   const { e } = useDados();
   const pubs = e.publicacoes.filter((p) => p.turmaId === turma.id);
   const alunos = alunosDa(e, turma.id);
-  if (!pubs.length) return <Vazio titulo="Esta turma ainda não tem conteúdo"><Link className="btn" to={`/professor/publicar?turma=${turma.id}`}>Publicar o primeiro</Link></Vazio>;
+  if (!pubs.length) return <Vazio titulo={turma.individual ? 'Nada publicado só para este aluno' : 'Esta turma ainda não tem conteúdo'}><Link className="btn" to={`/professor/publicar?turma=${turma.id}`}>Publicar o primeiro</Link></Vazio>;
   const selo = (p) => {
     if (p.status === 'rascunho') return <Selo>Rascunho</Selo>;
     if (p.tipo === 'material') return <Selo>Visto por {alunos.filter((a) => p.vistoPor.includes(a.id)).length} de {alunos.length}</Selo>;
@@ -133,12 +136,12 @@ function Alunos({ turma }) {
   const { e } = useDados();
   const alunos = alunosDa(e, turma.id);
   const atividades = publicadasDa(e, turma.id).filter((p) => p.tipo === 'atividade');
-  if (!alunos.length) return <Vazio titulo="Ninguém entrou ainda">Copie o link do aluno, aqui em cima, e mande para a turma. Cada um cria a própria conta.</Vazio>;
+  if (!alunos.length) return <Vazio titulo="Ninguém entrou ainda">Copie o link da turma, aqui em cima, ou cadastre cada um em Alunos.</Vazio>;
   return (
     <ul className="lista">
       {alunos.map((a) => {
         const feitas = atividades.filter((p) => entregaDe(e, p.id, a.id)).length;
-        return <li key={a.id}><Avatar nome={a.nome} foto={a.foto} /><div className="meio"><b>{a.nome}</b><span className="suave menor">{a.email}</span></div><Selo cor={feitas === atividades.length ? 'verde' : 'sol'}>{feitas} de {atividades.length} atividades</Selo></li>;
+        return <li key={a.id}><Avatar nome={a.nome} foto={a.foto} /><div className="meio">{e.turmas.some((t) => t.id === a.id) ? <Link to={`/professor/alunos/${a.id}`}>{a.nome}</Link> : <b>{a.nome}</b>}<p className="suave menor">{a.email || a.usuario || 'Ainda não entrou'}</p></div><Selo cor={feitas === atividades.length ? 'verde' : 'sol'}>{feitas} de {atividades.length} atividades</Selo></li>;
       })}
     </ul>
   );
@@ -204,14 +207,14 @@ export function Turma() {
   const { e } = useDados();
   const navegar = useNavigate();
   const { id, aba = 'conteudo' } = useParams();
-  const turma = e.turmas.find((t) => t.id === id);
+  const turma = gruposDe(e).find((t) => t.id === id);
   if (!turma) return <NaoAchei para="/professor" />;
   const total = alunosDa(e, id).length;
   const Aba = { alunos: Alunos, notas: Notas }[aba] ?? Conteudo;
   return (
     <>
       <Topo titulo={turma.nome} sub={`${DIAS_SEMANA[turma.dia]}, ${horaCurta(turma.horario)} · ${total} ${total === 1 ? 'aluno' : 'alunos'}`} voltar="/professor/turmas">
-        <CopiarLink caminho={`/entrar/${turma.codigo}`} rotulo="Copiar link do aluno" copiado="Link copiado. É só colar no WhatsApp da turma." />
+        <CopiarLink caminho={`/entrar/${turma.codigo}`} rotulo="Copiar link da turma" copiado="Link copiado. É só colar no WhatsApp da turma." />
         <Link className="btn forte" to={`/professor/publicar?turma=${id}`}>Publicar</Link>
       </Topo>
       <nav className="abas" aria-label="Partes da turma">

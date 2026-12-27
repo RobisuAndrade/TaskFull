@@ -1,7 +1,7 @@
 // Dados de exemplo. As datas são calculadas a partir de hoje, então a demonstração não envelhece.
 import { DIA, proximoDiaSemana, somaDias, deCampos, paraCampoData } from './datas.js';
 
-export const VERSAO = 2;
+export const VERSAO = 3;
 
 export function criarExemplo(agora = Date.now()) {
   const aulaA2 = proximoDiaSemana(agora, 2, '19:00', 2);
@@ -77,6 +77,10 @@ export function criarExemplo(agora = Date.now()) {
     aulas.push({ id: `aula-b1-${i + 1}`, turmaId: 'b1', inicio: somaDias(aulaB1, i * 7), minutos: 60, assunto: i === 0 ? 'Debate: campo ou cidade' : '', meet: 'exemplo' });
   }
 
+  // Uma aluna cadastrada, com aula marcada, que ainda não abriu o link.
+  alunos.push({ id: 'marina', nome: 'Marina', email: '', usuario: '', turmaId: 'marina' });
+  aulas.push({ id: 'aula-marina', turmaId: 'marina', inicio: proximoDiaSemana(agora, 3, '18:00', 3), minutos: 60, assunto: '', meet: 'exemplo' });
+
   return {
     versao: VERSAO,
     ajustes: { nome: 'Lucía', comoChamam: 'Profe Lucía', email: 'lucia@exemplo.com', espaco: 'TaskFull', idioma: 'es-ES', cor: 'azul' },
@@ -84,6 +88,7 @@ export function criarExemplo(agora = Date.now()) {
     turmas: [
       { id: 'a2', nome: 'Espanhol A2', dia: 2, horario: '19:00', codigo: 'A2-7K4' },
       { id: 'b1', nome: 'Conversação B1', dia: 4, horario: '20:00', codigo: 'B1-M9P' },
+      { id: 'marina', nome: 'Marina', codigo: 'marina', individual: true, grupo: null, entrou: false },
     ],
     alunos, publicacoes, entregas, correcoes, aulas,
     rascunhos: {}, lembretes: [],

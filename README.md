@@ -7,7 +7,7 @@ O site abre de dois jeitos:
 - **Sem as variáveis do Firebase:** demonstração, com dados de exemplo guardados só no navegador.
 - **Com as variáveis:** login e banco de verdade.
 
-Ainda não estão ligados: áudio, arquivos e a conta Google (Agenda e Meet).
+Ainda não estão ligados: áudio, arquivo na resposta do aluno e a conta Google (Agenda e Meet).
 
 ## Rodar em qualquer computador
 
@@ -74,6 +74,16 @@ Bloquear um professor não apaga nada.
 
 Em "Turmas", cada turma tem os botões Renomear e Excluir. Excluir esconde a turma do professor e dos alunos e desliga os convites, mas não apaga atividades, respostas nem notas. "Restaurar", no fim da mesma tela, traz tudo de volta com o mesmo link. Enquanto isso, o aluno pode entrar em outra turma.
 
+### Cadastrar um aluno com link próprio
+
+Em "Turmas e alunos", "Novo aluno" cria o aluno e um link só dele. A turma é opcional e pode mudar depois. Antes mesmo de ele entrar, já dá para marcar aula e publicar atividade só para ele.
+
+Pelo link, o aluno vê os horários marcados e preenche nome, sobrenome e senha. O e-mail é opcional: sem ele, o site cria um usuário a partir do nome (como `marina.silva`). Em outro aparelho, ele abre o mesmo link e digita a senha.
+
+"Esqueceu a senha", na página do aluno, desliga a conta e o link antigos e gera um link novo. As respostas e notas ficam no cadastro do aluno, não na conta, então continuam lá.
+
+No banco, o aluno cadastrado é uma turma com `individual: true`, em que ele é o único aluno. `acessos/{aluno}` diz qual conta entra por ele, e `turmas/{aluno}/grupo` diz em que turma ele está.
+
 ### Convidar um aluno
 
 - **Link da turma** (na turma): mostra o nome do professor, a turma, o dia e o horário.
@@ -86,5 +96,14 @@ Quem abre o link sem conta vê só isso. O link do Meet aparece depois de entrar
 "Salvar na minha agenda" aparece em cada aula, para o professor e para o aluno: Google Agenda, iPhone, Samsung ou outra. Não precisa conectar conta. Quando há aulas iguais nas semanas seguintes, dá para salvar todas de uma vez. É uma cópia: se a aula mudar, a pessoa precisa salvar de novo.
 
 O arquivo para iPhone e Samsung sai de `api/agenda.js` (na Vercel) ou do próprio Vite (no computador).
+
+### Fotos e documentos
+
+Ficam no próprio Realtime Database, que funciona no plano grátis. O Cloud Storage do Firebase exige o plano Blaze.
+
+- **Foto** (`fotos`): o navegador corta e encolhe para 256 × 256 antes de enviar. Só o professor e a própria pessoa veem a foto do aluno.
+- **Documento** (`arquivos`): Word, PDF, PowerPoint, Excel, imagem ou MP3, até 5 MB cada e 5 por publicação. Só é baixado quando alguém toca nele. "Usar de novo" aproveita o mesmo arquivo, e ele é apagado quando nenhuma publicação usa mais.
+
+O plano grátis tem 1 GB guardado e 10 GB baixados por mês, somando tudo. Um documento ocupa no banco um terço a mais do que no computador. Para arquivos maiores, cole um link do Google Drive.
 
 Nunca colocar senha, conta de serviço ou arquivo `.env.local` neste repositório.

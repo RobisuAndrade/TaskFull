@@ -121,6 +121,7 @@ img.avatar { object-fit: cover; background: var(--linha); }
 .trocar-foto label.btn { position: relative; cursor: pointer; }
 .trocar-foto label input, .soltar input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .trocar-foto label:has(:focus-visible), .soltar:has(:focus-visible) { outline: 3px solid var(--marca); outline-offset: 2px; }
+.foto-aluno { width: 88px; height: 88px; }
 .seu-professor { display: flex; align-items: center; gap: 10px; font-weight: 600; overflow-wrap: anywhere; }
 .selo { flex: none; display: inline-block; padding: 3px 10px; border-radius: 6px; background: var(--marca-suave); color: var(--tinta); font-size: .8125rem; font-weight: 600; }
 .selo.sol { background: var(--sol-suave); color: #5b4300; }

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Copy } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { porTema } from '../lib/consultas.js';
-import { Campo, IconePub, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
+import { Campo, IconePub, OpcoesTurma, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
 
 const limpo = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
@@ -19,9 +19,9 @@ export function Materiais() {
       <Topo titulo="Materiais"><Link className="btn forte" to="/professor/publicar?tipo=material">Novo material</Link></Topo>
       <div className="duplo filtros" style={{ marginBottom: 26 }}>
         <Campo rotulo="Procurar" type="search" value={busca} onChange={(ev) => setBusca(ev.target.value)} />
-        <Campo rotulo="Turma" filho="select" value={turma} onChange={(ev) => setTurma(ev.target.value)}><option value="">Todas</option>{e.turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</Campo>
+        <Campo rotulo="Para quem" filho="select" value={turma} onChange={(ev) => setTurma(ev.target.value)}><option value="">Todos</option><OpcoesTurma turmas={e.turmas} /></Campo>
       </div>
-      {!achados.length && <Vazio titulo={todos.length ? 'Nada com esse nome' : 'Nenhum material ainda'}>{todos.length ? 'Tente outra palavra ou escolha todas as turmas.' : 'Documentos, textos e links que você publicar ficam guardados aqui.'}</Vazio>}
+      {!achados.length && <Vazio titulo={todos.length ? 'Nada com esse nome' : 'Nenhum material ainda'}>{todos.length ? 'Tente outra palavra ou escolha Todos em “Para quem”.' : 'Documentos, textos e links que você publicar ficam guardados aqui.'}</Vazio>}
       {porTema(achados).map(([tema, itens]) => (
         <section className="bloco" key={tema}>
           <h2>{tema}</h2>
