@@ -10,6 +10,19 @@ export const aindaVai = (aula, agora = Date.now()) => aula.inicio + aula.minutos
 export const proximasAulas = (e, agora, turmaId) =>
   e.aulas.filter((a) => aindaVai(a, agora) && (!turmaId || a.turmaId === turmaId)).sort((a, b) => a.inicio - b.inicio);
 
+// Turma excluída fica guardada no banco, para poder voltar. As telas não veem nada dela, só o nome em turmasExcluidas.
+export function semExcluidas(e) {
+  const turmas = e.turmas.filter((t) => !t.excluidaEm);
+  const vale = new Set(turmas.map((t) => t.id));
+  const daTurma = (x) => vale.has(x.turmaId);
+  const publicacoes = e.publicacoes.filter(daTurma);
+  const pubs = new Set(publicacoes.map((p) => p.id));
+  return {
+    ...e, turmas, publicacoes, alunos: e.alunos.filter(daTurma), aulas: e.aulas.filter(daTurma), entregas: e.entregas.filter((x) => pubs.has(x.pubId)),
+    turmasExcluidas: e.turmas.filter((t) => t.excluidaEm).sort((a, b) => b.excluidaEm - a.excluidaEm),
+  };
+}
+
 export function porTema(publicacoes) {
   const grupos = new Map();
   for (const p of [...publicacoes].sort((a, b) => b.criadaEm - a.criadaEm)) {

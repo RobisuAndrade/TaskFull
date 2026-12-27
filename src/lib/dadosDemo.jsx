@@ -1,7 +1,7 @@
 // Modo demonstração: dados de exemplo guardados só neste navegador (localStorage).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { criarExemplo, VERSAO } from './exemplo.js';
-import { alunosDa } from './consultas.js';
+import { alunosDa, semExcluidas } from './consultas.js';
 import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
 
 const CHAVE = 'taskfull-demo';
@@ -41,6 +41,9 @@ export function ProvedorDemo({ children }) {
       salvarAjustes: (dados) => mudar((e) => { Object.assign(e.ajustes, dados); }),
       entrarComoAluno: (id) => mudar((e) => { e.alunoAtual = id; }),
       criarTurma: (dados) => { const id = novoId(); mudar((e) => { e.turmas.push({ id, codigo: novoCodigo(), ...dados }); }); return id; },
+      renomearTurma: (id, nome) => mudar((e) => { e.turmas.find((t) => t.id === id).nome = nome; }),
+      excluirTurma: (id) => mudar((e) => { e.turmas.find((t) => t.id === id).excluidaEm = Date.now(); }),
+      restaurarTurma: (id) => mudar((e) => { delete e.turmas.find((t) => t.id === id).excluidaEm; }),
       entrarNaTurma: (turmaId, nome, email) => {
         const id = novoId();
         mudar((e) => { e.alunos.push({ id, nome, email, turmaId }); e.alunoAtual = id; });
@@ -91,6 +94,6 @@ export function ProvedorDemo({ children }) {
     };
   }, []);
 
-  const valor = useMemo(() => ({ demo: true, fase: 'demo', e: estado, acoes, aviso, avisar }), [estado, acoes, aviso, avisar]);
+  const valor = useMemo(() => ({ demo: true, fase: 'demo', e: semExcluidas(estado), acoes, aviso, avisar }), [estado, acoes, aviso, avisar]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
