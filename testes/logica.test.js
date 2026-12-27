@@ -8,7 +8,7 @@ import { linkMeet, linkSeguro } from '../src/lib/links.js';
 import { deCampos, inicioDaSemana, paraCampoData, proximoDiaSemana } from '../src/lib/datas.js';
 import { emailDoLogin, montarAdmin, quandoDoId, usuarioPara } from '../src/lib/admin.js';
 import { LIMITE_ARQUIVO, nomeCurto, recusaArquivo, rotuloArquivo, semUso, tamanhoArquivo, tipoArquivo } from '../src/lib/arquivos.js';
-import { acessoTrocado, aulasDoConvite, caminhos, montarEstado, papelDe } from '../src/lib/montar.js';
+import { acessoTrocado, aulasDoConvite, caminhos, montarEstado, papelDe, semNomeProprio, sugerirEspaco } from '../src/lib/montar.js';
 import { criarExemplo } from '../src/lib/exemplo.js';
 import { correcaoDe, faltamEntregar, media, paraCorrigir, porTema, proximasAulas, situacao, todosAlunos, ultimaAtividade } from '../src/lib/consultas.js';
 
@@ -304,4 +304,11 @@ test('fotos: cada lado ouve só as que pode ver', () => {
   assert.equal(e.alunos[0].foto, 'FA');
   const aluno = { 'liberados/a': null, 'usuarios/a': { turmaId: 't1', professorId: 'p' } };
   assert.deepEqual(caminhos(aluno, 'a').filter((c) => c.startsWith('fotos/')), ['fotos/a', 'fotos/p']);
+});
+
+test('nome da página: sugere pelo primeiro nome e cabe no limite', () => {
+  assert.equal(sugerirEspaco(' Lucía Pérez '), 'Espaço de Lucía');
+  assert.equal(sugerirEspaco('Maximilianofernando'), '');
+  assert.ok(semNomeProprio(montarEstado({ 'liberados/p': true, 'perfis/p': null }, 'p').ajustes));
+  assert.ok(!semNomeProprio({ espaco: 'Espaço de Lucía' }));
 });

@@ -95,7 +95,7 @@ export function criarExemplo(agora = Date.now()) {
 
   return {
     versao: VERSAO,
-    ajustes: { nome: 'Lucía', comoChamam: 'Profe Lucía', email: 'lucia@exemplo.com', espaco: 'TaskFull', idioma: 'es-ES', cor: 'azul' },
+    ajustes: { nome: 'Lucía', comoChamam: 'Profe Lucía', email: 'lucia@exemplo.com', espaco: 'Español con Lucía', idioma: 'es-ES', cor: 'azul' },
     alunoAtual: 'elisa',
     turmas: [
       { id: 'a2', nome: 'Espanhol A2', dia: 2, horario: '19:00', codigo: 'A2-7K4' },

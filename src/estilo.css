@@ -122,7 +122,16 @@ img.avatar { object-fit: cover; background: var(--linha); }
 .trocar-foto label input, .soltar input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .trocar-foto label:has(:focus-visible), .soltar:has(:focus-visible) { outline: 3px solid var(--marca); outline-offset: 2px; }
 .foto-aluno { width: 88px; height: 88px; }
-.seu-professor { display: flex; align-items: center; gap: 10px; font-weight: 600; overflow-wrap: anywhere; }
+.boas-vindas { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; background: var(--marca-suave); overflow-wrap: anywhere; }
+.boas-vindas .avatar { width: 48px; height: 48px; font-size: 1.25rem; }
+.boas-vindas b { display: block; font-size: 1.1875rem; line-height: 1.3; }
+.topo + .boas-vindas { margin-bottom: 24px; }
+.nome-pagina { display: grid; gap: 16px; padding: 18px; border: 2px solid var(--sol); border-radius: 14px; }
+.nome-pagina .campo > label { font-size: 1.125rem; }
+.nome-pagina .campo input { font-size: 1.125rem; font-weight: 600; }
+.nome-pagina .boas-vindas { margin-top: 6px; }
+.recado.sem-nome { flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.recado.sem-nome p { flex: 1 1 220px; }
 .selo { flex: none; display: inline-block; padding: 3px 10px; border-radius: 6px; background: var(--marca-suave); color: var(--tinta); font-size: .8125rem; font-weight: 600; }
 .selo.sol { background: var(--sol-suave); color: #5b4300; }
 .selo.verde { background: var(--verde-suave); color: var(--verde); }

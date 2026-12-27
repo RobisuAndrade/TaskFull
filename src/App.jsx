@@ -27,7 +27,7 @@ import { AtividadeAluno } from './aluno/Atividade.jsx';
 export const CORES = { azul: '#1d4ed8', verde: '#0b6b50', vinho: '#9b1c4a', roxo: '#6233b8', petroleo: '#0b5f7a' };
 
 export function App() {
-  const { e, aviso, demo, fase } = useDados();
+  const { e, aviso, demo, fase, perfilNovo } = useDados();
   const { pathname } = useLocation();
   useEffect(() => { document.documentElement.style.setProperty('--marca', CORES[e.ajustes.cor] ?? CORES.azul); }, [e.ajustes.cor]);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
@@ -38,6 +38,8 @@ export function App() {
     const casa = fase === 'admin' ? '/admin' : fase === 'professor' ? '/professor' : fase === 'aluno' ? '/aluno' : '/';
     if (casa === '/' ? pathname !== '/' : !`${pathname}/`.startsWith(`${casa}/`)) return <Navigate to={casa} replace />;
   }
+  // A primeira parada do professor novo é o perfil, para conferir o nome e dar nome à página.
+  if (fase === 'professor' && perfilNovo && pathname !== '/professor/ajustes') return <Navigate to="/professor/ajustes" replace />;
   return (
     <>
       <Routes>
