@@ -192,16 +192,16 @@ function Notas({ turma }) {
   );
 }
 
-const GUIAS = [['aulas', 'Próximas aulas', 'Aulas'], ['estudo', 'Atividades e estudo', 'Estudo'], ['alunos', 'Alunos e contatos', 'Alunos'], ['acesso', 'Acesso'], ['notas', 'Notas'], ['lousa', 'Lousa']];
+const GUIAS = [['estudo', 'Atividades e estudo', 'Estudo'], ['lousa', 'Lousa'], ['aulas', 'Próximas aulas', 'Aulas'], ['alunos', 'Alunos e contatos', 'Alunos'], ['notas', 'Notas'], ['acesso', 'Acesso']];
 
 export function Turma() {
   const { e } = useDados();
   const { concluir } = useVoltar();
-  const { id, aba = 'aulas' } = useParams();
+  const { id, aba = 'estudo' } = useParams();
   const turma = gruposDe(e).find((t) => t.id === id);
   if (!turma) return <NaoAchei para="/professor" />;
   const total = alunosDa(e, id).length;
-  const atual = GUIAS.some(([k]) => k === aba) ? aba : 'aulas';
+  const atual = GUIAS.some(([k]) => k === aba) ? aba : 'estudo';
   return (
     <>
       <Topo titulo={turma.nome} sub={`${total} ${total === 1 ? 'aluno' : 'alunos'}`} voltar="/professor/turmas">
