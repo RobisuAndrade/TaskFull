@@ -5,7 +5,7 @@ import { aindaVai, proximasAulas } from './lib/consultas.js';
 import { emailDoLogin, FINAL_USUARIO } from './lib/admin.js';
 import { diaLongo, hora } from './lib/datas.js';
 import { Campo, Carregando, useEnvio } from './ui/Pecas.jsx';
-import { SalvarAgenda } from './ui/SalvarAgenda.jsx';
+import { SalvarAgenda, SalvarTodas } from './ui/SalvarAgenda.jsx';
 import { useCorDoConvite } from './ui/FaixaConvite.jsx';
 import { AcessoPausado, ehEmail, FormConta, Moldura } from './EntradaReal.jsx';
 import { useAluno } from './aluno/Aluno.jsx';
@@ -132,6 +132,7 @@ function Pronto({ convite }) {
         <p>{aluno.usuario ? 'Este é o seu usuário. Entre por ele:' : 'Você entra com o seu e-mail:'}<b>{aluno.usuario || aluno.email}</b>Em outro aparelho, abra este mesmo link ou o site e digite {aluno.usuario ? 'o usuário' : 'o e-mail'} e a senha.</p>
       </div>
       <Horarios aulas={aulas} com={convite.comoChamam}>{(a) => <SalvarAgenda aula={a} turma={turmas.find((t) => t.id === a.turmaId)} />}</Horarios>
+      {aulas.length > 1 && <SalvarTodas turmas={turmas} className="btn cheio" />}
       <Link className="btn forte cheio" to="/aluno">Ver minhas aulas e atividades</Link>
     </div>
   );

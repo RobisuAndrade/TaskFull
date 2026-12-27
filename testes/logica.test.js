@@ -2,7 +2,7 @@ import { comEspacos } from '../src/lib/lacunas.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { desmarcar, dividir, lerNota, marcar, montar } from '../src/lib/correcao.js';
-import { arquivoAgenda, eventoDaAula, lerEvento, linkArquivo, linkGoogleAgenda, responderAgenda, seguidas } from '../src/lib/agenda.js';
+import { arquivoAgenda, conciliar, emSequencias, eventoDaAula, lerEventos, linkArquivo, linkGoogleAgenda, quantasCabem, responderAgenda, seguidas } from '../src/lib/agenda.js';
 import { anotacoes, curva, encosta, escreverPontos, fundo, lerPontos, linkGoogle, lousaDeHoje } from '../src/lib/lousa.js';
 import { aparece, chaveAtividade, guiasCriadas, guiasProntas } from '../src/lib/guias.js';
 import { linkMeet, linkSeguro } from '../src/lib/links.js';
@@ -192,30 +192,54 @@ test('sequência para quando falta uma semana ou muda o horário', () => {
   const s = 7 * 86_400_000;
   const a = (n, resto) => ({ inicio: agora + n * s, minutos: 60, turmaId: 'a2', meet: '', ...resto });
   const aulas = [a(0), a(1), a(2, { turmaId: 'b1' }), a(3)];
-  assert.equal(seguidas(aulas, aulas[0]), 2);
-  assert.equal(seguidas(aulas, aulas[3]), 1);
+  assert.equal(seguidas(aulas, aulas[0]).length, 2);
+  assert.equal(seguidas(aulas, aulas[3]).length, 1);
+  assert.deepEqual(emSequencias(aulas).map((g) => g.map((x) => aulas.indexOf(x))), [[0, 1], [2], [3]]);
 });
 
-test('arquivo da agenda: vai e volta pelo endereço, com acentos, vírgulas e linhas curtas', async () => {
-  const ev = { id: '-Oab_1', titulo: 'Aula com José, o "Zé"', inicio: Date.UTC(2027, 0, 5, 22), minutos: 90, vezes: 8, detalhes: `Tema; ${'ñ'.repeat(80)}\nfim`, meet: 'https://meet.google.com/abc-defg-hij' };
-  assert.deepEqual(lerEvento(new URL(linkArquivo(ev), 'http://x').searchParams), ev);
-  const ics = arquivoAgenda(ev);
+test('arquivo da agenda: várias aulas vão e voltam pelo endereço, com acentos, vírgulas e linhas curtas', () => {
+  const ev = { id: '-Oab_1', titulo: 'Aula com José, o "Zé"', inicio: Date.UTC(2027, 0, 5, 22), minutos: 90, detalhes: `Tema; ${'ñ'.repeat(80)}\nfim`, meet: 'https://meet.google.com/abc-defg-hij' };
+  const dois = [ev, { ...ev, id: 'x', inicio: ev.inicio + 7 * 86_400_000 }, { id: 'y', titulo: 'Aula: A2', inicio: ev.inicio, minutos: 30, detalhes: '', meet: '' }];
+  assert.deepEqual(lerEventos(new URL(linkArquivo(dois), 'http://x').searchParams), dois);
+  const ics = arquivoAgenda(dois);
   for (const l of ics.split('\r\n')) assert.ok(new TextEncoder().encode(l).length <= 75);
   const inteiro = ics.replaceAll('\r\n ', '');
-  assert.match(inteiro, /DTSTART:20270105T220000Z\r\nDTEND:20270105T233000Z\r\nRRULE:FREQ=WEEKLY;COUNT=8/);
+  assert.equal(inteiro.match(/BEGIN:VEVENT/g).length, 3);
+  assert.equal(inteiro.match(/BEGIN:VCALENDAR/g).length, 1);
+  assert.deepEqual(inteiro.match(/UID:.*/g).map((x) => x.trim()), ['UID:-Oab_1@taskfull', 'UID:x@taskfull', 'UID:y@taskfull']);
+  assert.match(inteiro, /DTSTART:20270105T220000Z\r\nDTEND:20270105T233000Z\r\n/);
   assert.match(inteiro, /SUMMARY:Aula com José\\, o "Zé"/);
   assert.match(inteiro, /DESCRIPTION:Tema\\; ñ+\\nfim\\nChamada/);
-  const r = responderAgenda(linkArquivo(ev));
-  assert.match(r.headers.get('content-type'), /text\/calendar/);
+  assert.match(responderAgenda(linkArquivo(dois)).headers.get('content-type'), /text\/calendar/);
 });
 
 test('endereço da agenda recusa dados estranhos e não deixa criar linhas novas', () => {
-  const ev = { id: 'x', titulo: 'Aula: A2', inicio: agora, minutos: 60, vezes: 1, detalhes: '', meet: '' };
-  const ler = (d) => lerEvento(new URL(linkArquivo({ ...ev, ...d }), 'http://x').searchParams);
-  for (const d of [{ titulo: 'Seu banco' }, { minutos: 0 }, { inicio: 'x' }, { vezes: 9999 }, { id: 'a\r\nB:1' }]) assert.equal(ler(d), null);
-  assert.equal(ler({ meet: 'https://golpe.com' }).meet, '');
+  const ev = { id: 'x', titulo: 'Aula: A2', inicio: Date.UTC(2027, 0, 5), minutos: 60, detalhes: '', meet: '' };
+  const ler = (d) => lerEventos(new URL(linkArquivo([ev, { ...ev, ...d }]), 'http://x').searchParams);
+  for (const d of [{ titulo: 'Seu banco' }, { minutos: 0 }, { inicio: NaN }, { id: 'a\r\nB:1' }, { id: '' }]) assert.equal(ler(d), null);
+  assert.equal(ler({ meet: 'https://golpe.com' })[1].meet, '');
   assert.doesNotMatch(arquivoAgenda(ler({ titulo: 'Aula: A2\r\nATTACH:x', detalhes: 'a\r\nATTACH:x' })), /^ATTACH/m);
   assert.equal(responderAgenda('/api/agenda').status, 400);
+});
+
+test('muitas aulas: o endereço não passa do limite', () => {
+  const evs = Array.from({ length: 600 }, (_, i) => ({ id: `-OabcdefghijklmnO${i}`, titulo: `Aula com Aluno ${i % 20}`, inicio: agora + i * 3_600_000, minutos: 60, detalhes: '', meet: '' }));
+  const n = quantasCabem(evs);
+  assert.ok(n > 100 && n < 600);
+  assert.ok(linkArquivo(evs.slice(0, n)).length <= 8000);
+  assert.equal(quantasCabem(evs.slice(0, 30)), 30);
+});
+
+test('salvar todas: separa nova, já salva, cancelada e o que é preciso apagar', () => {
+  const a = (id, dias, resto) => ({ id, turmaId: 'm', inicio: agora + dias * 86_400_000, minutos: 60, meet: '', ...resto });
+  const guardada = (dias, resto) => ({ inicio: agora + dias * 86_400_000, minutos: 60, turmaId: 'm', ...resto });
+  const aulas = [a('nova', 1), a('igual', 2), a('mudou', 4), a('folga', 5, { semAula: { tipo: 'folga' } }), a('folgaNova', 6, { semAula: { tipo: 'folga' } }), a('passou', -3), a('outra', 1, { turmaId: 'z' })];
+  const c = conciliar(aulas, { igual: guardada(2), mudou: guardada(3), folga: guardada(5), sumiu: guardada(7), velha: guardada(-9), deOutra: guardada(7, { turmaId: 'z' }) }, ['m'], agora);
+  assert.deepEqual(c.novas.map((x) => x.id), ['nova', 'mudou']);
+  assert.deepEqual(c.salvas.map((x) => x.id), ['igual']);
+  assert.deepEqual(c.canceladas.map((x) => x.id), ['folga', 'folgaNova']);
+  assert.deepEqual(c.apagar.map((x) => [x.id, x.motivo]), [['mudou', 'mudou'], ['folga', 'cancelada'], ['sumiu', 'desmarcada']]);
+  assert.equal(c.apagar[0].inicio, agora + 3 * 86_400_000);
 });
 
 test('lousa: desenho vai e volta do banco, e a borracha só pega o que encosta', () => {
@@ -295,7 +319,7 @@ test('convite da aula experimental leva o horário, a chamada e o link', () => {
   assert.doesNotMatch(mensagemExperimental({ nome: 'Bia', professor: 'P', aula: false, meet: 'https://meet', link: 'l' }), /chamada|undefined|false/);
   const ev = (professor) => eventoDaAula({ aula: { id: 'a', inicio: agora, minutos: 60, meet: '' }, turma: { nome: 'Bia', individual: true, experimental: true }, comoChamam: 'Profe', professor });
   assert.equal(ev(true).titulo, 'Aula com Bia (experimental)');
-  assert.ok(lerEvento(new URLSearchParams(ev(false))));
+  assert.ok(lerEventos(new URL(linkArquivo([ev(false)]), 'http://x').searchParams));
 });
 
 test('link do aluno leva só os próximos horários', () => {

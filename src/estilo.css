@@ -212,7 +212,7 @@ img.avatar { object-fit: cover; background: var(--linha); }
 .lista .meio a::after { content: ''; position: absolute; inset: 0; }
 .lista .meio a:focus-visible { outline: 0; }
 .lista .meio a:focus-visible::after { outline: 3px solid var(--marca); outline-offset: 2px; border-radius: 8px; }
-.lista > li > .btn { position: relative; z-index: 1; }
+.lista > li > :is(.btn, .link) { position: relative; z-index: 1; }
 @media (hover: hover) { .lista li:has(.meio a):hover .meio a { text-decoration: underline; } }
 .lista .meio b { display: block; }
 .icone { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 9px; background: var(--marca-suave); color: var(--marca); }
@@ -434,8 +434,19 @@ tbody th { font-weight: 600; }
 .caixa { width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 22px; border: 0; border-radius: 16px; background: var(--fundo); color: var(--tinta); box-shadow: 0 16px 48px rgb(20 33 61 / .3); overflow-y: auto; }
 .caixa::backdrop { background: rgb(20 33 61 / .5); }
 .caixa .form { gap: 10px; }
-.caixa .opcao { justify-content: flex-start; min-height: 52px; text-align: left; }
+.caixa .opcao-agenda { justify-content: flex-start; min-height: 52px; text-align: left; }
 .caixa .marcar { margin: 8px 0 4px; }
+.caixa .opcao-agenda small { display: block; font-weight: 500; font-size: .875rem; }
+.caixa .opcao-agenda span { overflow-wrap: anywhere; }
+.caixa .opcao-agenda svg { flex: none; }
+.caixa > .form { gap: 14px; }
+.caixa .recado ul { margin: 4px 0; padding-left: 18px; list-style: disc; }
+.caixa .recado .link { color: inherit; text-decoration: underline; }
+.passos { display: grid; gap: 10px; padding-left: 24px; list-style: decimal; }
+.passos .opcao-agenda { width: 100%; }
+.sequencia .opcao-agenda { width: 100%; }
+.dias-agenda summary { min-height: 44px; padding-block: 10px; font-weight: 600; }
+.dias-agenda li { padding: 4px 0; }
 @media (max-width: 899px) {
   .caixa { width: 100%; max-width: none; margin: auto 0 0; padding-bottom: var(--folga); border-radius: 18px 18px 0 0; transition: transform .25s var(--sair); }
   @starting-style { .caixa[open] { transform: translateY(40px); } }
