@@ -49,6 +49,19 @@ before(async () => {
 });
 after(async () => { await Promise.all(apps.map(deleteApp)); });
 
+test('usuário: dá para ver se um existe, nunca a lista; cada conta só marca o seu', async () => {
+  const robson = como('robson.freitas');
+  await robson.por('logins/robson,freitas', true);
+  assert.equal(await fora.ler('logins/robson,freitas'), true);
+  assert.equal(await fora.ler('logins/robson,freitas2'), null);
+  for (const x of [fora, robson, prof]) await nega(x.ler('logins'));
+  await nega(robson.por('logins/robson,freitas2', true));
+  await nega(robson.por('logins/robson,freitas', 'robson.freitas'));
+  await nega(robson.por('logins/robson,freitas', null));
+  await nega(como('falso', 'robson.freitas@x.com').por('logins/robson,freitas', true));
+  await nega(fora.por('logins/ana,lima', true));
+});
+
 test('só o professor cadastra, e só no que é dele', async () => {
   for (const x of [marina, fora]) await nega(x.mudar(cadastro(F, 'prof', COD)));
   await nega(prof.mudar(cadastro('contaDeAlguem', 'prof', COD))); // o código não pode imitar o de uma conta

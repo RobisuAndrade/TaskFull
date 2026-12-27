@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { initializeApp } from 'firebase/app';
 import {
   browserLocalPersistence, connectAuthEmulator, createUserWithEmailAndPassword, initializeAuth, onAuthStateChanged,
-  sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile,
+  sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile,
 } from 'firebase/auth';
 import { connectDatabaseEmulator, get, getDatabase, onValue, push, ref, serverTimestamp, update } from 'firebase/database';
 import { DIA } from './datas.js';
@@ -387,17 +387,27 @@ export default function ProvedorFirebase({ children }) {
       });
     };
     // Sem e-mail, o login é um usuário feito do nome. Se já houver outro igual, tenta o próximo número.
+    // `logins` só diz se um usuário já existe, um por vez. Ninguém consegue pedir a lista. O banco não aceita ponto no nome.
+    const noLogins = (usuario) => `logins/${usuario.replace('.', ',')}`;
+    const vezLivre = async (nome, sobrenome) => {
+      let vez = 0;
+      while (vez < 20 && await get(ref(db, noLogins(usuarioPara(nome, sobrenome, vez)))).then((s) => s.exists(), () => false)) vez += 1;
+      return vez;
+    };
+    const reservar = (u) => { if (usuarioDe(u).includes('.')) update(ref(db), { [noLogins(usuarioDe(u))]: true }).catch((x) => console.error(x)); };
     const criarLogin = async ({ nome, sobrenome, email, senha }) => {
       if (email) return createUserWithEmailAndPassword(auth, email, senha);
+      const livre = await vezLivre(nome, sobrenome);
       for (let vez = 0; ; vez++) {
-        const n = vez < 4 ? vez : 100 + crypto.getRandomValues(new Uint16Array(1))[0];
+        const n = vez < 4 ? livre + vez : 100 + crypto.getRandomValues(new Uint16Array(1))[0];
         try { return await createUserWithEmailAndPassword(auth, `${usuarioPara(nome, sobrenome, n)}${FINAL_USUARIO}`, senha); }
         catch (x) { if (x.code !== 'auth/email-already-in-use' || vez > 8) throw x; }
       }
     };
     const tentar = async (fn) => { try { await fn(); return null; } catch (x) { console.error(x); return explicarErro(x); } };
     return {
-      entrar: (email, senha) => tentar(() => signInWithEmailAndPassword(auth, email, senha)),
+      entrar: (email, senha) => tentar(async () => reservar((await signInWithEmailAndPassword(auth, email, senha)).user)),
+      usuarioLivre: async (nome, sobrenome) => usuarioPara(nome, sobrenome, await vezLivre(nome, sobrenome)),
       criar: (nome, email, senha, professor) => tentar(async () => {
         const { user } = await createUserWithEmailAndPassword(auth, email, senha);
         await updateProfile(user, { displayName: nome });
@@ -410,11 +420,21 @@ export default function ProvedorFirebase({ children }) {
         const { user } = await criarLogin(f);
         setLigando(true);
         try {
+          reservar(user);
           await updateProfile(user, { displayName: nome });
           await ligar(codigo, c, nome);
+          // O e-mail pronto e gratuito do Firebase. Sem ele a conta funciona igual, então uma falha aqui não atrapalha.
+          if (f.email) sendEmailVerification(user).then(() => avisar(`Mandamos um e-mail para ${f.email} sobre a sua conta nova. Olhe também no spam.`), (x) => console.error(x));
         } finally { setLigando(false); }
       }),
-      ligarAluno: (codigo, c, nome) => tentar(() => ligar(codigo, c, nome)),
+      ligarAluno: (codigo, c, nome) => tentar(async () => {
+        await ligar(codigo, c, nome);
+        // Se esta conta já tinha perdido o acesso, o banco parou de avisar sobre ele: volta a ouvir.
+        const onde = `acessos/${c.alunoId}`;
+        ouvindo.current.get(onde)?.();
+        ouvindo.current.delete(onde);
+        setRaw((r) => ({ ...r, [onde]: auth.currentUser.uid }));
+      }),
       pedirLiberacao: (nome) => tentar(() => pedir(auth.currentUser, nome)),
       recuperar: async (email) => {
         const erro = await tentar(() => sendPasswordResetEmail(auth, email));

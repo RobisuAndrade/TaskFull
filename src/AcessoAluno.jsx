@@ -26,8 +26,32 @@ function Horarios({ aulas, com, children }) {
   );
 }
 
+// Mostra, enquanto a pessoa digita, com o que ela vai entrar. O usuário já vem sem repetir o de outra pessoa.
+function SeuUsuario({ nome, sobrenome, email }) {
+  const { conta } = useDados();
+  const completo = Boolean(nome && sobrenome);
+  const [achado, setAchado] = useState({});
+  useEffect(() => {
+    if (!completo) return;
+    let vale = true;
+    const id = setTimeout(() => conta.usuarioLivre(nome, sobrenome).then((usuario) => vale && setAchado({ de: `${nome} ${sobrenome}`, usuario })), 400);
+    return () => { vale = false; clearTimeout(id); };
+  }, [nome, sobrenome, completo, conta]);
+  const pronto = completo && achado.de === `${nome} ${sobrenome}`;
+  const repetido = pronto && /\d$/.test(achado.usuario);
+  return (
+    <div className="recado seu-usuario" role="status">
+      {ehEmail(email) ? <p>Você vai entrar com o seu e-mail:<b>{email}</b>Sem o e-mail, o site cria um usuário para você.</p>
+        : !completo ? <p>Escreva nome e sobrenome para ver o seu usuário.</p>
+          : !pronto ? <p>Vendo qual será o seu usuário<b>&nbsp;</b></p>
+            : <p>Este é o seu usuário. Entre por ele:<b>{achado.usuario}</b>{repetido && 'Já existe outra pessoa com este nome, por isso o número.'}</p>}
+    </div>
+  );
+}
+
 function Cadastro({ codigo, convite, aulas }) {
   const { conta, demo } = useDados();
+  const [jaTem, setJaTem] = useState(false);
   const [enviando, enviar] = useEnvio();
   const [erros, setErros] = useState({});
   const [f, setF] = useState(() => {
@@ -51,16 +75,27 @@ function Cadastro({ codigo, convite, aulas }) {
       if (erro) { recemCriado = null; setErros({ geral: erro }); }
     });
   };
+  // Quem já tinha conta com e-mail e recebeu um link novo entra por aqui, ou troca a senha em "Esqueci a senha".
+  if (jaTem) {
+    return (
+      <>
+        <FormConta botao="Entrar" />
+        <p style={{ marginTop: 14, textAlign: 'center' }}><button type="button" className="link" onClick={() => setJaTem(false)}>Ainda não tenho conta</button></p>
+      </>
+    );
+  }
   return (
     <form className="form" noValidate onSubmit={mandar}>
       <Horarios aulas={aulas} com={convite.comoChamam} />
+      <SeuUsuario nome={f.nome.trim()} sobrenome={f.sobrenome.trim()} email={f.email.trim().toLowerCase()} />
       <Campo rotulo="Nome" autoComplete="given-name" maxLength={25} value={f.nome} erro={erros.nome} onChange={muda('nome')} />
       <Campo rotulo="Sobrenome" autoComplete="family-name" maxLength={34} value={f.sobrenome} erro={erros.sobrenome} onChange={muda('sobrenome')} />
       {/* Sem value: a senha digitada não pode ir para o HTML da página. */}
       <Campo rotulo="Crie uma senha" type="password" autoComplete="new-password" erro={erros.senha} dica={demo ? 'Demonstração: a senha não é guardada. Não use uma de verdade.' : 'Pelo menos 8 letras ou números.'} onChange={muda('senha')} />
-      <Campo rotulo="E-mail (opcional)" type="email" autoComplete="email" maxLength={120} value={f.email} erro={erros.email} dica="Serve para você trocar a senha sozinho, se esquecer." onChange={muda('email')} />
+      <Campo rotulo="E-mail (opcional)" type="email" autoComplete="email" maxLength={120} value={f.email} erro={erros.email} dica="Com ele, você entra pelo e-mail e troca a senha sozinho, se esquecer." onChange={muda('email')} />
       {erros.geral && <p className="erro" role="alert">{erros.geral}</p>}
       <button className="btn forte cheio" disabled={enviando}>{enviando ? 'Aguarde' : 'Entrar'}</button>
+      {!demo && <button type="button" className="link" style={{ justifySelf: 'center' }} onClick={() => setJaTem(true)}>Já tenho conta</button>}
     </form>
   );
 }
@@ -93,8 +128,10 @@ function Pronto({ convite }) {
   const aulas = proximasAulas(e, Date.now(), turmas.map((t) => t.id));
   return (
     <div className="form">
+      <div className="recado seu-usuario">
+        <p>{aluno.usuario ? 'Este é o seu usuário. Entre por ele:' : 'Você entra com o seu e-mail:'}<b>{aluno.usuario || aluno.email}</b>Em outro aparelho, abra este mesmo link ou o site e digite {aluno.usuario ? 'o usuário' : 'o e-mail'} e a senha.</p>
+      </div>
       <Horarios aulas={aulas} com={convite.comoChamam}>{(a) => <SalvarAgenda aula={a} turma={turmas.find((t) => t.id === a.turmaId)} />}</Horarios>
-      <div className="recado"><p>Para entrar em outro aparelho, abra este mesmo link e digite a senha.{aluno.usuario && <> Sem o link, seu usuário é <b>{aluno.usuario}</b>.</>}</p></div>
       <Link className="btn forte cheio" to="/aluno">Ver minhas aulas e atividades</Link>
     </div>
   );
