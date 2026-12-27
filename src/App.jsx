@@ -71,7 +71,7 @@ export function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <div role="status">{aviso && <div className="aviso" key={aviso.id}>{aviso.texto}</div>}</div>
+      <div role="status">{aviso && <div className={`aviso ${aviso.saindo ? 'saindo' : ''}`} key={aviso.id}>{aviso.texto}</div>}</div>
     </>
   );
 }

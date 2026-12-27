@@ -1,6 +1,6 @@
-import { useEffect, useId, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, CalendarPlus, Check, ChevronLeft, FileText, Link2, Pencil, Play, Video } from 'lucide-react';
+import { BookOpen, CalendarPlus, Check, ChevronLeft, Eye, EyeOff, FileText, Link2, Pencil, Play, Video } from 'lucide-react';
 import { diaLongo, hora } from '../lib/datas.js';
 import { linkGoogleAgenda, linkMeet } from '../lib/links.js';
 import { useDados } from '../lib/contexto.jsx';
@@ -34,6 +34,23 @@ export function useEnvio() {
   return [ocupado, enviar];
 }
 
+// Pede um segundo toque antes de fazer algo que não volta atrás.
+export function Confirmar({ rotulo, pergunta, sim, disabled, aoConfirmar, className = 'btn perigo' }) {
+  const [aberto, setAberto] = useState(false);
+  const caixa = useRef();
+  useEffect(() => { if (aberto) caixa.current?.scrollIntoView({ block: 'nearest' }); }, [aberto]);
+  if (!aberto) return <button type="button" className={className} disabled={disabled} onClick={() => setAberto(true)}>{rotulo}</button>;
+  return (
+    <div className="confirmar" ref={caixa} role="group" aria-label={pergunta}>
+      <p>{pergunta}</p>
+      <div className="fichas">
+        <button type="button" className="btn claro" autoFocus onClick={() => setAberto(false)}>Voltar</button>
+        <button type="button" className="btn perigo" disabled={disabled} onClick={aoConfirmar}>{sim}</button>
+      </div>
+    </div>
+  );
+}
+
 export function Vazio({ titulo, children }) {
   return <div className="vazio"><b>{titulo}</b>{children}</div>;
 }
@@ -53,13 +70,23 @@ export function Topo({ titulo, sub, voltar, children }) {
   );
 }
 
+// Senha não recebe value: com ele, o React escreve o que foi digitado no HTML da página, e o F12 mostra.
 export function Campo({ rotulo, dica, erro, filho: Filho = 'input', children, ...resto }) {
   const id = useId();
+  const [mostrar, setMostrar] = useState(false);
   const extra = erro || dica ? `${id}-d` : undefined;
+  const senha = resto.type === 'password';
+  if (senha) delete resto.value;
+  const entrada = <Filho id={id} aria-invalid={erro ? true : undefined} aria-describedby={extra} {...resto} {...(senha && mostrar ? { type: 'text', autoCapitalize: 'none', spellCheck: false } : {})}>{children}</Filho>;
   return (
     <div className="campo">
       <label htmlFor={id}>{rotulo}</label>
-      <Filho id={id} aria-invalid={erro ? true : undefined} aria-describedby={extra} {...resto}>{children}</Filho>
+      {senha ? (
+        <div className="senha">
+          {entrada}
+          <button type="button" aria-label="Mostrar senha" aria-pressed={mostrar} onClick={() => setMostrar(!mostrar)}>{mostrar ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}</button>
+        </div>
+      ) : entrada}
       {(erro || dica) && <p id={extra} className={erro ? 'erro' : 'suave menor'}>{erro || dica}</p>}
     </div>
   );
@@ -115,4 +142,4 @@ export function ConteudoPub({ pub }) {
   );
 }
 
-export const NaoAchei = ({ para }) => <Vazio titulo="Não encontrei esta página">Ela pode ter sido excluída.<br /><Link className="btn" to={para}>Voltar ao início</Link></Vazio>;
+export const NaoAchei = ({ para }) => <><Topo titulo="Não encontrei esta página" /><p>Ela pode ter sido excluída.</p><Link className="btn" style={{ marginTop: 16 }} to={para}>Voltar</Link></>;
