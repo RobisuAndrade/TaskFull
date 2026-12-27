@@ -1,7 +1,8 @@
 // Modo demonstração: dados de exemplo guardados só neste navegador (localStorage).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { criarExemplo, VERSAO } from './exemplo.js';
-import { alunosDa, semExcluidas } from './consultas.js';
+import { separar } from './lacunas.js';
+import { alunosDaPub, semExcluidas } from './consultas.js';
 import { tipoArquivo } from './arquivos.js';
 import { baixar, emBase64 } from './imagem.js';
 import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
@@ -113,7 +114,7 @@ export function ProvedorDemo({ children }) {
       lembrar: (pubId) => mudar((e) => {
         const p = e.publicacoes.find((x) => x.id === pubId);
         e.lembretes = e.lembretes.filter((l) => l.pubId !== pubId);
-        for (const a of alunosDa(e, p.turmaId)) {
+        for (const a of alunosDaPub(e, p)) {
           if (!e.entregas.some((x) => x.pubId === pubId && x.alunoId === a.id)) e.lembretes.push({ pubId, alunoId: a.id, em: Date.now() });
         }
       }),
@@ -122,11 +123,27 @@ export function ProvedorDemo({ children }) {
         const id = `${pubId}_${alunoId}`;
         e.entregas = e.entregas.filter((x) => x.id !== id);
         e.entregas.push({ id, pubId, alunoId, ...dados, enviadaEm: Date.now() });
-        delete e.correcoes[id]; // o texto mudou, então marcas começadas não valem mais
+        delete e.andamento[id];
+        // Nas predefinidas, os comentários feitos ao vivo continuam.
+        if (!dados.respostas) delete e.correcoes[id]; // o texto mudou, então marcas começadas não valem mais
         delete e.rascunhos[id];
         e.lembretes = e.lembretes.filter((l) => !(l.pubId === pubId && l.alunoId === alunoId));
       }),
       salvarCorrecao: (entregaId, dados) => mudar((e) => { e.correcoes[entregaId] = { ...e.correcoes[entregaId], ...dados }; }),
+      salvarModelo: (dados) => {
+        const id = dados.id ?? novoId();
+        mudar((e) => { e.modelos = [...e.modelos.filter((m) => m.id !== id), { ...dados, id, mudadoEm: Date.now() }]; });
+        return id;
+      },
+      excluirModelo: (id) => mudar((e) => { e.modelos = e.modelos.filter((m) => m.id !== id); }),
+      enviarModelo: ({ id: modeloId, titulo, texto, conteudo, lacunas }, destinos, prazo) => {
+        const { partes, gabarito } = separar(conteudo, lacunas);
+        const novas = destinos.map(({ turmaId, alunoId }) => ({ id: novoId(), turmaId, ...(alunoId ? { para: alunoId } : {}), tipo: 'atividade', titulo, texto, prazo, modeloId, partes, tema: '', link: '', anexos: [], respostas: [], vistoPor: [], status: 'publicada', criadaEm: Date.now() }));
+        mudar((e) => { for (const p of novas) { e.publicacoes.push(p); e.gabaritos[p.id] = gabarito; } });
+        return novas.map((p) => p.id);
+      },
+      guardarAndamento: (pubId, alunoId, respostas) => mudar((e) => { e.andamento[`${pubId}_${alunoId}`] = { respostas, em: Date.now() }; }),
+      salvarCorrecaoItens: (pubId, alunoId, dados) => mudar((e) => { e.correcoes[`${pubId}_${alunoId}`] = { marcas: [], notasAudio: [], comentarioAudio: null, ...dados }; }),
       marcarCorrecaoVista: (entregaId) => mudar((e) => { if (e.correcoes[entregaId]) e.correcoes[entregaId].vista = true; }),
       salvarAulas: (aulas) => mudar((e) => { for (const a of aulas) e.aulas.push({ id: novoId(), ...a }); }),
       mudarAula: (id, dados) => mudar((e) => { Object.assign(e.aulas.find((a) => a.id === id), dados); }),

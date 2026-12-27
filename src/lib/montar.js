@@ -3,7 +3,7 @@ import { aindaVai, semExcluidas } from './consultas.js';
 import { PARTES_ADMIN } from './admin.js';
 
 export const AJUSTES_PADRAO = { nome: 'Professor', comoChamam: 'Professor', email: '', espaco: 'TaskFull', idioma: 'es-ES', cor: 'azul' };
-export const VAZIO = { ajustes: AJUSTES_PADRAO, alunoAtual: null, turmas: [], turmasExcluidas: [], alunos: [], publicacoes: [], entregas: [], correcoes: {}, aulas: [], rascunhos: {}, lembretes: [] };
+export const VAZIO = { ajustes: AJUSTES_PADRAO, alunoAtual: null, turmas: [], turmasExcluidas: [], alunos: [], publicacoes: [], entregas: [], correcoes: {}, aulas: [], rascunhos: {}, lembretes: [], modelos: [], gabaritos: {}, andamento: {} };
 
 const lista = (o) => Object.entries(o ?? {});
 
@@ -31,13 +31,12 @@ export function caminhos(raw, uid) {
   const c = [`admins/${uid}`, `liberados/${uid}`, `usuarios/${uid}`];
   if (raw[`admins/${uid}`] === true) return [c[0], ...PARTES_ADMIN];
   if (raw[`liberados/${uid}`] === true) {
-    c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`);
-    c.push(`fotos/${uid}`);
+    c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`, `modelos/${uid}`, `fotos/${uid}`);
     for (const [t] of lista(raw[`professorTurmas/${uid}`])) {
       c.push(`turmas/${t}`);
       if (raw[`turmas/${t}`]?.excluidaEm) continue;
       if (raw[`turmas/${t}`]?.individual) c.push(`acessos/${t}`);
-      for (const no of ['alunos', 'publicacoes', 'vistos', 'entregas', 'correcoes', 'correcoesAbertas', 'aulas', 'lembretes', 'convitesAula']) c.push(`${no}/${t}`);
+      for (const no of ['alunos', 'publicacoes', 'vistos', 'entregas', 'correcoes', 'correcoesAbertas', 'aulas', 'lembretes', 'convitesAula', 'publicacoesAluno', 'gabaritos', 'andamento']) c.push(`${no}/${t}`);
       for (const [a] of lista(raw[`alunos/${t}`])) if (!c.includes(`fotos/${a}`)) c.push(`fotos/${a}`);
     }
   } else if (raw[`liberados/${uid}`] !== undefined && raw[`usuarios/${uid}`]) {
@@ -48,7 +47,7 @@ export function caminhos(raw, uid) {
     c.push(`perfis/${professorId}`, `fotos/${id}`, `fotos/${professorId}`);
     for (const t of turmasDoAluno(raw, uid)) {
       c.push(`turmas/${t}`, `publicacoes/${t}`, `aulas/${t}`);
-      for (const no of ['alunos', 'vistos', 'entregas', 'correcoes', 'lembretes']) c.push(`${no}/${t}/${id}`);
+      for (const no of ['alunos', 'vistos', 'entregas', 'correcoes', 'lembretes', 'publicacoesAluno', 'andamento']) c.push(`${no}/${t}/${id}`);
     }
   } else if (c.every((x) => raw[x] !== undefined)) c.push(`pedidos/${uid}`);
   return c;
@@ -60,10 +59,11 @@ export const papelDe = (raw, uid) => (raw[`admins/${uid}`] === true ? 'admin' : 
 
 const arrumarCorrecao = (c) => ({
   marcas: Object.values(c.marcas ?? {}).map((m) => ({ novo: '', ...m })), notasAudio: [], comentarioAudio: null,
-  comentario: c.comentario ?? '', nota: c.nota ?? null, devolvidaEm: c.devolvidaEm ?? null, vista: c.vista ?? false,
+  itens: c.itens ?? {}, comentario: c.comentario ?? '', nota: c.nota ?? null, devolvidaEm: c.devolvidaEm ?? null, vista: c.vista ?? false,
 });
 export const arrumarPub = (id, turmaId, p, status, vistoPor = []) => ({
   id, turmaId, status, vistoPor, texto: '', tema: '', link: '', prazo: null, ...p, anexos: Object.values(p.anexos ?? {}), respostas: Object.values(p.respostas ?? {}),
+  ...(p.partes ? { partes: Object.values(p.partes).map((x) => (x.opcoes ? { ...x, opcoes: Object.values(x.opcoes) } : x)) } : {}),
 });
 
 export function montarEstado(raw, uid, email = '') {
@@ -91,10 +91,16 @@ export function montarEstado(raw, uid, email = '') {
       e.alunos.push({ id, turmaId: t, nome: f?.nome ?? 'Aluno', email: f?.email ?? '', usuario: f?.usuario ?? '', foto: raw[`fotos/${id}`] ?? null });
     }
     for (const [id, p] of lista(raw[`publicacoes/${t}`])) e.publicacoes.push(arrumarPub(id, t, p, 'publicada', vistos.filter(([, v]) => v[id]).map(([a]) => a)));
+    for (const [alunoId, ps] of porAluno('publicacoesAluno', t)) for (const [id, p] of lista(ps)) e.publicacoes.push({ ...arrumarPub(id, t, p, 'publicada'), para: alunoId });
+    for (const [alunoId, ps] of porAluno('andamento', t)) for (const [id, x] of lista(ps)) e.andamento[`${id}_${alunoId}`] = { respostas: {}, ...x };
+    if (prof) Object.assign(e.gabaritos, raw[`gabaritos/${t}`]);
     for (const [id, a] of lista(raw[`aulas/${t}`])) e.aulas.push({ id, turmaId: t, assunto: '', meet: '', ...a });
     for (const [alunoId, ps] of porAluno('lembretes', t)) for (const [pubId, em] of lista(ps)) e.lembretes.push({ pubId, alunoId, em });
     const existe = new Set(e.publicacoes.map((p) => p.id));
     const abertas = Object.fromEntries(prof ? porAluno('correcoesAbertas', t) : []);
+    // Nas atividades predefinidas a professora comenta ao vivo, antes de o aluno entregar.
+    const exercicios = new Set(e.publicacoes.filter((p) => p.partes).map((p) => p.id));
+    for (const [alunoId, ps] of lista(abertas)) for (const [pubId, c] of lista(ps)) if (exercicios.has(pubId)) e.correcoes[`${pubId}_${alunoId}`] = arrumarCorrecao(c);
     const devolvidas = Object.fromEntries(porAluno('correcoes', t));
     for (const [alunoId, ps] of porAluno('entregas', t)) {
       if (!e.alunos.some((a) => a.id === alunoId && a.turmaId === t)) continue;
@@ -109,6 +115,7 @@ export function montarEstado(raw, uid, email = '') {
     }
   }
   for (const [id, { turmaId, ...p }] of lista(raw[`rascunhosPub/${uid}`])) if (prof) e.publicacoes.push(arrumarPub(id, turmaId, p, 'rascunho'));
+  if (prof) e.modelos = lista(raw[`modelos/${uid}`]).map(([id, m]) => ({ id, texto: '', ...m, lacunas: Object.values(m.lacunas ?? {}).map((l) => ({ resposta: '', porque: '', ...l, opcoes: Object.values(l.opcoes ?? {}) })) }));
   e.turmas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   return semExcluidas(e);
 }
