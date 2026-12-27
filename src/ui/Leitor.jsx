@@ -62,6 +62,7 @@ export function Leitor({ anexo }) {
     palco.current.replaceChildren(no);
     if (peca.semZoom) return;
     const ajustar = () => {
+      if (!palco.current) return; // a tela já fechou
       const espaco = palco.current.clientWidth - 2 * parseFloat(getComputedStyle(palco.current).paddingLeft);
       if (espaco <= 0) return;
       const cabe = largura ? espaco / largura : 1;

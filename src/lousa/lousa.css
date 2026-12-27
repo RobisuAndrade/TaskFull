@@ -127,3 +127,4 @@
 .grupo-frases .lista { margin-top: 8px; }
 .grupo-frases .lista .meio { flex-basis: 260px; }
 @media (max-width: 899px) { .lista > li:has(> .interruptor) > .meio { flex: 1 1 100%; } }
+.lousa-secao { margin: 14px 0 4px; font-size: .9375rem; color: var(--tinta-2); }

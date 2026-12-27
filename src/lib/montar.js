@@ -68,6 +68,7 @@ export function caminhos(raw, uid) {
 export const turmaEncerrada = (raw, uid) => Boolean(raw[`turmas/${raw[`usuarios/${uid}`]?.turmaId}`]?.excluidaEm);
 export const papelDe = (raw, uid) => (raw[`admins/${uid}`] === true ? 'admin' : raw[`liberados/${uid}`] === true ? 'professor' : raw[`usuarios/${uid}`] && temAcesso(raw, uid) && !estaBloqueado(raw, uid) && !turmaEncerrada(raw, uid) ? 'aluno' : 'semTurma');
 
+const arrumarLacunas = (x) => Object.values(x ?? {}).map((l) => ({ resposta: '', porque: '', ...l, opcoes: Object.values(l.opcoes ?? {}) }));
 const arrumarCorrecao = (c) => ({
   marcas: Object.values(c.marcas ?? {}).map((m) => ({ novo: '', ...m })), notasAudio: [], comentarioAudio: null,
   itens: c.itens ?? {}, comentario: c.comentario ?? '', nota: c.nota ?? null, devolvidaEm: c.devolvidaEm ?? null, vista: c.vista ?? false,
@@ -129,7 +130,7 @@ export function montarEstado(raw, uid, email = '') {
   }
   for (const [id, { turmaId, ...p }] of lista(raw[`rascunhosPub/${uid}`])) if (prof) e.publicacoes.push(arrumarPub(id, turmaId, p, 'rascunho'));
   if (prof) e.financeiro = raw[`financeiro/${uid}`] ?? {};
-  if (prof) e.modelos = lista(raw[`modelos/${uid}`]).map(([id, m]) => ({ id, texto: '', ...m, lacunas: Object.values(m.lacunas ?? {}).map((l) => ({ resposta: '', porque: '', ...l, opcoes: Object.values(l.opcoes ?? {}) })) }));
+  if (prof) e.modelos = lista(raw[`modelos/${uid}`]).map(([id, m]) => ({ id, texto: '', ...m, lacunas: arrumarLacunas(m.lacunas), ...(m.questoes ? { questoes: Object.values(m.questoes).map((q) => ({ modo: 'escolher', resposta: '', porque: '', ...q, opcoes: Object.values(q.opcoes ?? {}), lacunas: arrumarLacunas(q.lacunas) })) } : {}) }));
   if (prof) {
     e.folgas = lista(raw[`diasFora/${uid}`]).map(([id, f]) => ({ id, recado: '', avisados: {}, ...f })).sort((a, b) => a.de.localeCompare(b.de));
     e.contatos = raw[`contatos/${uid}`] ?? {};

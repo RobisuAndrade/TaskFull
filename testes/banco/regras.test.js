@@ -130,6 +130,14 @@ test('financeiro: só o próprio professor vê e marca, e só alunos dele', asyn
   await nega(prof.por('financeiro/prof/bia', x('pago')));
   await nega(prof.por('financeiro/prof/bia', { situacao: 'emDia', em: 5 }));
   await nega(prof.por('financeiro/prof/bia', { ...x(), valor: 100 }));
+  // A observação vai sozinha ou junto da marcação, e uma não apaga a outra.
+  await prof.por('financeiro/prof/bia/obs', 'Paga no dia 10');
+  await prof.mudar({ 'financeiro/prof/bia/situacao': 'pendente', 'financeiro/prof/bia/em': serverTimestamp() });
+  assert.deepEqual(Object.keys(await prof.ler('financeiro/prof/bia')).sort(), ['em', 'obs', 'situacao']);
+  for (const y of [ana, bia, outro, chefe]) { await nega(y.ler('financeiro/prof/bia/obs')); await nega(y.por('financeiro/prof/bia/obs', 'x')); }
+  await nega(prof.por('financeiro/prof/ninguem/obs', 'x'));
+  await nega(prof.por('financeiro/prof/bia/obs', 'x'.repeat(501)));
+  await prof.por('financeiro/prof/bia/obs', null);
 });
 
 test('entrega: só a própria, só atividade, com a hora do servidor', async () => {
@@ -370,6 +378,8 @@ test('lousa e guias: só o professor da turma lê e grava', async () => {
 
   await prof.por('guias/prof/g1', { nome: 'Cores', texto: 'rojo, azul' });
   assert.ok((await prof.ler('guias/prof')).g1);
+  // Frase pronta editada: mesma gaveta, com a chave da frase.
+  await prof.por('guias/prof/ser-estar_0', { nome: 'Ser', texto: 'soy' });
   await nega(outro.ler('guias/prof'));
   await nega(outro.por('guias/prof/g2', { nome: 'x', texto: 'y' }));
   await nega(ana.por('guias/ana/g1', { nome: 'x', texto: 'y' }));
@@ -464,4 +474,14 @@ test('material sem aluno e escolhas da lousa: só a própria professora', async 
     await nega(quem.por('lousaMostra/prof/presente_1', false));
   }
   await nega(ana.por('materiais/ana/m1', m));
+});
+
+test('atividade por questões: grava o original e a cópia com tradução e múltipla escolha', async () => {
+  const l = { k: 'l1', ini: 4, fim: 4, tipo: 'livre', resposta: 'Olá', porque: '', opcoes: [] };
+  const m = { titulo: 'Mista', texto: '', conteudo: 'Hola', lacunas: [l, { ...l, k: 'l2', tipo: 'escolher', fora: true, opcoes: ['a'] }], questoes: [{ tipo: 'traduzir', frase: 'Hola', modo: 'escolher', resposta: 'Olá', porque: '', opcoes: [], lacunas: [] }], mudadoEm: 1 };
+  await prof.por('modelos/prof/mista', m);
+  await nega(prof.por('modelos/prof/mista', { ...m, questoes: [{ tipo: 'outro', frase: 'x' }] }));
+  await prof.por('publicacoes/t1/mista', { tipo: 'atividade', titulo: 'Mista', criadaEm: 1, partes: [{ tipo: 'titulo', t: 'Traduza a frase' }, { t: 'Hola' }, { k: 'l1', tipo: 'livre' }, { k: 'l2', tipo: 'escolher', fora: true, opcoes: ['a', 'b'] }] });
+  await ana.por('entregas/t1/ana/mista', { respostas: { l1: 'x'.repeat(2000) }, enviadaEm: serverTimestamp() });
+  await nega(ana.por('entregas/t1/ana/mista', { respostas: { l1: 'x'.repeat(2001) }, enviadaEm: serverTimestamp() }));
 });

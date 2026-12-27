@@ -112,9 +112,11 @@ export function Campo({ rotulo, dica, erro, filho: Filho = 'input', children, ..
 // Opções de um campo "para quem": as turmas e, separados, os alunos cadastrados.
 export function OpcoesTurma({ turmas }) {
   const opcoes = (ts) => ts.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>);
-  const [grupos, fichas] = [turmas.filter((t) => !t.individual), turmas.filter((t) => t.individual)];
-  if (!fichas.length) return opcoes(grupos);
-  return <>{grupos.length > 0 && <optgroup label="Turmas">{opcoes(grupos)}</optgroup>}<optgroup label="Só um aluno">{opcoes([...fichas].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')))}</optgroup></>;
+  const emOrdem = (ts) => opcoes([...ts].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
+  const [grupos, todas] = [turmas.filter((t) => !t.individual), turmas.filter((t) => t.individual)];
+  if (!todas.length) return opcoes(grupos);
+  const [fichas, experimentais] = [todas.filter((t) => !t.experimental), todas.filter((t) => t.experimental)];
+  return <>{grupos.length > 0 && <optgroup label="Turmas">{opcoes(grupos)}</optgroup>}{fichas.length > 0 && <optgroup label="Só um aluno">{emOrdem(fichas)}</optgroup>}{experimentais.length > 0 && <optgroup label="Aula experimental">{emOrdem(experimentais)}</optgroup>}</>;
 }
 
 export function Ficha({ children, tipo = 'checkbox', ...resto }) {
@@ -148,7 +150,7 @@ export function CartaoAula({ aula, turma, texto, professor }) {
     <div className="aula sobre-marca">
       <p>{diaLongo(aula.inicio)}</p>
       <p className="hora numeros">{hora(aula.inicio)}</p>
-      <p>{turma.individual && professor ? <>Com <b>{turma.nome}</b></> : turma.nome}{aula.assunto && `: ${aula.assunto}`}</p>
+      <p>{turma.individual && professor ? <>{turma.experimental ? 'Aula experimental com' : 'Com'} <b>{turma.nome}</b></> : turma.nome}{aula.assunto && `: ${aula.assunto}`}</p>
       {professor && !turma.individual && alunos.length > 0 && <p>Com <b>{alunos.slice(0, 4).join(', ')}</b>{alunos.length > 4 && ` e mais ${alunos.length - 4}`}</p>}
       <BotaoChamada aula={aula} texto={texto} />
       {professor && <Link className="btn cheio" to={`/professor/lousa/${turma.id}`}><Presentation size={18} aria-hidden="true" />Abrir lousa</Link>}

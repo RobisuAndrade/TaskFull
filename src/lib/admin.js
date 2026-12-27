@@ -34,12 +34,12 @@ export function montarAdmin(raw, agora = Date.now()) {
       { id, tipo: t.individual ? 'aluno' : 'turma', titulo: t.nome, em: quandoDoId(id) },
       ...pubs.map(([p, x]) => ({ id: p, tipo: x.tipo, titulo: x.titulo, em: x.criadaEm })),
       ...marcadas.map(([a, x]) => ({ id: a, tipo: 'aula', titulo: x.assunto || 'Sem assunto', em: quandoDoId(a) })),
-    ].filter((x) => x.em).map((x) => ({ ...x, turma: t.individual ? 'Só para um aluno' : t.nome, professorId: t.professorId }));
+    ].filter((x) => x.em).map((x) => ({ ...x, turma: t.experimental ? 'Aula experimental' : t.individual ? 'Só para um aluno' : t.nome, professorId: t.professorId }));
     novidades.push(...suas);
     return {
       id, nome: t.nome, dia: t.dia, horario: t.horario, professorId: t.professorId,
       individual: t.individual === true,
-      quem: Object.keys(alunos[id] ?? {}),
+      quem: t.experimental ? [] : Object.keys(alunos[id] ?? {}), // aula experimental ainda não é aluno
       alunos: lista(alunos[id]).length,
       atividades: pubs.filter(([, p]) => p.tipo === 'atividade').length,
       materiais: pubs.filter(([, p]) => p.tipo === 'material').length,

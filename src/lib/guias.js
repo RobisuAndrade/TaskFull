@@ -1,5 +1,6 @@
 // Guias que já vêm na lousa. Cada parte pode ir para a lousa com um toque.
 // O professor cria as próprias guias dentro do site; elas ficam no banco, em guias/{uid}.
+// Uma frase pronta que ele editou fica no mesmo lugar, com a chave da frase. Por isso o título tem no máximo 30 letras.
 // O que aparece ou não na lousa fica em lousaMostra/{uid}, pela posição da parte: parte nova entra sempre no fim da guia.
 const MODELOS = {
   id: 'modelos', nome: 'Modelos', partes: [
@@ -33,7 +34,7 @@ const ESPANHOL = [
     ['Definidos', 'el libro, los libros\nla mesa, las mesas'],
     ['Indefinidos', 'un libro, unos libros\nuna mesa, unas mesas'],
     ['Só duas contrações', 'a + el = al (voy al trabajo)\nde + el = del (salgo del trabajo)'],
-    ['Terminam em -a, mas são masculinas', 'el día\nel mapa\nel problema\nel idioma'],
+    ['Masculinas que terminam em -a', 'el día\nel mapa\nel problema\nel idioma'],
   ] },
   { id: 'preposicoes', nome: 'Preposições', partes: [
     ['Dias e horas', 'el lunes (na segunda)\na las nueve (às nove)\nen enero (em janeiro)\npor la mañana (de manhã)'],
@@ -42,7 +43,7 @@ const ESPANHOL = [
   ] },
   { id: 'passado', nome: 'Passado', partes: [
     ['Indefinido: já terminou', 'Ayer, la semana pasada, en 2020\nhablé, hablaste, habló, hablamos, hablaron\ncomí, comiste, comió, comimos, comieron'],
-    ['Imperfecto: costume ou descrição', 'Antes, siempre, de niño\nhablaba, hablabas, hablaba, hablábamos, hablaban\ncomía, comías, comía, comíamos, comían'],
+    ['Imperfecto: costume, descrição', 'Antes, siempre, de niño\nhablaba, hablabas, hablaba, hablábamos, hablaban\ncomía, comías, comía, comíamos, comían'],
     ['Irregulares comuns', 'ir / ser: fui, fuiste, fue, fuimos, fueron\ntener: tuve, tuviste, tuvo, tuvimos, tuvieron\nhacer: hice, hiciste, hizo, hicimos, hicieron'],
   ] },
   { id: 'gustar', nome: 'Gustar', partes: [
@@ -59,12 +60,19 @@ const ESPANHOL = [
   ] },
 ];
 
-export function guiasProntas(idioma = 'es-ES') {
+const CHAVES = new Set([MODELOS, ...ESPANHOL].flatMap((g) => g.partes.map((_, i) => `${g.id}_${i}`)));
+
+// salvas: o que está em guias/{uid}. O que o professor editou entra no lugar do texto original.
+export function guiasProntas(idioma = 'es-ES', salvas = null) {
   const lingua = idioma.slice(0, 2);
   return (lingua === 'es' ? [MODELOS, ...ESPANHOL] : [MODELOS]).map(({ id, nome, partes }) => ({
-    id, nome, partes: partes.map(([titulo, texto, so]) => ({ titulo, texto, so, chave: `${id}_${partes.findIndex((p) => p[0] === titulo)}` })).filter((p) => !p.so || p.so === lingua),
+    id, nome, partes: partes.map(([titulo, texto, so]) => ({ titulo, texto, so, chave: `${id}_${partes.findIndex((p) => p[0] === titulo)}` })).filter((p) => !p.so || p.so === lingua)
+      .map((p) => (salvas?.[p.chave] ? { ...p, titulo: salvas[p.chave].nome, texto: salvas[p.chave].texto, editada: true } : p)),
   }));
 }
+
+// Só as que o professor criou, sem as prontas que ele editou.
+export const guiasCriadas = (salvas) => Object.entries(salvas ?? {}).filter(([id]) => !CHAVES.has(id)).map(([id, g]) => ({ id, ...g }));
 
 // Frases aparecem na lousa até a professora desligar. Atividades só aparecem se ela ligar.
 export const chaveGuia = (id) => `guia_${id}`;

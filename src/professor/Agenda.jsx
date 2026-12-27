@@ -8,16 +8,20 @@ import { linkMeet } from '../lib/links.js';
 import { vaiTer } from '../lib/consultas.js';
 import { CopiarLink } from '../ui/CopiarLink.jsx';
 import { BotaoChamada, Campo, Confirmar, OpcoesTurma, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
-import { folgasDoDia, horasFolga, pegaAula, TIPOS_FOLGA } from '../lib/folgas.js';
+import { folgasDoDia, horasFolga, TIPOS_FOLGA } from '../lib/folgas.js';
 import { podeMudar, remarcar } from '../lib/grade.js';
 import { useArraste } from '../lib/arraste.jsx';
 import { FormFolga, PainelFolga } from './Folgas.jsx';
 import { EtiquetaArraste, Grade } from './Grade.jsx';
+import { planejarAulas, SEM_REPETIR } from '../lib/repetir.js';
+import { Repetir } from './Repetir.jsx';
 import { PainelMudanca } from './Mudanca.jsx';
+import { DecidirExperimental } from './Experimentais.jsx';
 import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
 
 const classeAula = (a, agora) => `evento ${a.semAula ? 'cancelada' : a.inicio + a.minutos * 60_000 < agora ? 'passou' : ''}`;
 const EventoFolga = ({ folga, aberta, aoAbrir }) => <button type="button" className="evento fora" aria-pressed={aberta === folga.id} onClick={() => aoAbrir(folga.id)}><b>{TIPOS_FOLGA[folga.tipo].nome}</b><small>{horasFolga(folga) || 'Dia inteiro'}</small></button>;
+const ehExperimental = (turmas, a) => turmas.find((t) => t.id === a.turmaId)?.experimental;
 const diaDaSemana = (d) => new Date(d).getDay();
 // O que muda no cartão da aula quando dá para arrastar.
 const arrastavel = (a, pegar, arraste) => (pegar && podeMudar(a) ? { classe: `arrastavel ${arraste?.aula.id === a.id ? 'saindo' : ''}`, onPointerDown: pegar(a) } : { classe: '' });
@@ -58,7 +62,7 @@ function SemanaTelefone({ inicio, aulas, entregas, turmas, escolhida, dia: tocad
         {folgasDoDia(folgas, dia).map((f) => <EventoFolga key={f.id} folga={f} aberta={folgaAberta} aoAbrir={aoAbrirFolga} />)}
         {doDia.map((a) => { const { classe, ...toque } = arrastavel(a, pegar, arraste); return (
           <button type="button" key={a.id} className={`${classeAula(a, agora)} ${classe}`} {...toque} aria-pressed={escolhida === a.id} onClick={() => aoEscolher(a.id)}>
-            <b className="numeros">{hora(a.inicio)}</b><span>{turmas.find((t) => t.id === a.turmaId)?.nome}{a.assunto && <small>{a.assunto}</small>}{a.semAula && <small>Não vai ter aula</small>}</span>
+            <b className="numeros">{hora(a.inicio)}</b><span>{turmas.find((t) => t.id === a.turmaId)?.nome}{a.assunto && <small>{a.assunto}</small>}{pegar && ehExperimental(turmas, a) && <small className="selo sol">Experimental</small>}{a.semAula && <small>Não vai ter aula</small>}</span>
           </button>
         ); })}
         {prazos.map((p) => <Link key={p.id} className="evento entrega" to={linkEntrega(p)}><b>Entrega</b><span>{p.titulo}</span></Link>)}
@@ -84,7 +88,7 @@ function SemanaComputador({ inicio, aulas, entregas, turmas, escolhida, aoEscolh
             {folgasDoDia(folgas, dia).map((f) => <EventoFolga key={f.id} folga={f} aberta={folgaAberta} aoAbrir={aoAbrirFolga} />)}
             {aulas.filter((a) => mesmoDia(a.inicio, dia)).sort((a, b) => a.inicio - b.inicio).map((a) => { const { classe, ...toque } = arrastavel(a, pegar, arraste); return (
               <button type="button" key={a.id} className={`${classeAula(a, agora)} ${classe}`} {...toque} aria-pressed={escolhida === a.id} onClick={() => aoEscolher(a.id)}>
-                <b className="numeros">{hora(a.inicio)}</b>{turmas.find((t) => t.id === a.turmaId)?.nome}{a.semAula && <small>Não vai ter aula</small>}
+                <b className="numeros">{hora(a.inicio)}</b>{turmas.find((t) => t.id === a.turmaId)?.nome}{pegar && ehExperimental(turmas, a) && <small className="selo sol">Experimental</small>}{a.semAula && <small>Não vai ter aula</small>}
               </button>
             ); })}
             {entregas.filter((p) => mesmoDia(p.prazo, dia)).map((p) => <Link key={p.id} className="evento entrega" to={linkEntrega(p)}><b>Entrega</b>{p.titulo}</Link>)}
@@ -116,11 +120,12 @@ export function FormAula({ aula, turmaFixa, inicio: tocado, aoFechar, aoSalvar }
   const [enviando, enviar] = useEnvio();
   const t0 = e.turmas.find((t) => t.id === turmaFixa) ?? e.turmas[0];
   const [f, setF] = useState(() => aula
-    ? { turmaId: aula.turmaId, data: paraCampoData(aula.inicio), horario: hora(aula.inicio), minutos: String(aula.minutos), assunto: aula.assunto, meet: aula.meet === 'exemplo' ? '' : aula.meet, repetir: false }
-    : { turmaId: t0.id, data: paraCampoData(tocado ?? somaDias(Date.now(), 1)), horario: tocado ? hora(tocado) : t0.horario ?? '19:00', minutos: '60', assunto: '', meet: '', repetir: false });
+    ? { turmaId: aula.turmaId, data: paraCampoData(aula.inicio), horario: hora(aula.inicio), minutos: String(aula.minutos), assunto: aula.assunto, meet: aula.meet === 'exemplo' ? '' : aula.meet, ...SEM_REPETIR }
+    : { turmaId: t0.id, data: paraCampoData(tocado ?? somaDias(Date.now(), 1)), horario: tocado ? hora(tocado) : t0.horario ?? '19:00', minutos: '60', assunto: '', meet: '', ...SEM_REPETIR });
   const [erros, setErros] = useState({});
   const poe = (d) => { setF((x) => ({ ...x, ...d })); setErros({}); };
   const muda = (k) => (ev) => poe({ [k]: ev.target.value });
+  const plano = planejarAulas(f, e.folgas);
   const salvar = (ev) => {
     ev.preventDefault();
     const x = {};
@@ -128,32 +133,32 @@ export function FormAula({ aula, turmaFixa, inicio: tocado, aoFechar, aoSalvar }
     if (!f.horario) x.horario = 'Escolha o horário.';
     const meet = linkMeet(f.meet);
     if (f.meet.trim() && !meet) x.meet = 'O link precisa ser do Meet, como https://meet.google.com/abc-defg-hij';
+    if (plano.erro) x.repetir = plano.erro;
     setErros(x);
     if (Object.keys(x).length) return;
-    const inicio = deCampos(f.data, f.horario);
+    const inicio = aula ? deCampos(f.data, f.horario) : plano.inicios[0];
     const dados = { turmaId: f.turmaId, inicio, minutos: Number(f.minutos), assunto: f.assunto.trim(), meet: meet ?? (aula?.meet === 'exemplo' ? 'exemplo' : ''),
       // Outra turma: para ela, a aula é nova.
       ...(aula ? (({ semAula = null, remarcadaDe = null }) => ({ semAula, remarcadaDe }))(aula.turmaId === f.turmaId ? remarcar(aula, inicio) : {}) : {}) };
     enviar(async () => {
-      const ok = await (aula ? acoes.mudarAula(aula.id, dados) : acoes.salvarAulas(Array.from({ length: f.repetir ? 8 : 1 }, (_, i) => ({ ...dados, inicio: somaDias(inicio, i * 7) }))));
+      const ok = await (aula ? acoes.mudarAula(aula.id, dados) : acoes.salvarAulas(plano.inicios.map((t) => ({ ...dados, inicio: t }))));
       if (ok === false) return;
-      avisar(aula ? 'Aula atualizada.' : f.repetir ? '8 aulas marcadas, uma por semana.' : 'Aula marcada.');
+      avisar(aula ? 'Aula atualizada.' : plano.inicios.length > 1 ? `${plano.inicios.length} aulas marcadas, uma por semana.` : 'Aula marcada.');
       aoSalvar(dados);
     });
   };
-  const dias = f.data && f.horario ? Array.from({ length: f.repetir ? 8 : 1 }, (_, i) => somaDias(deCampos(f.data, f.horario), i * 7)) : [];
-  const fora = dias.filter((inicio) => e.folgas.some((x) => pegaAula(x, { inicio, minutos: Number(f.minutos) })));
   return (
     <form className="form" noValidate onSubmit={salvar}>
       <h2>{aula ? 'Editar aula' : 'Nova aula'}</h2>
       {!turmaFixa && <Campo rotulo="Com quem" filho="select" value={f.turmaId} onChange={(ev) => poe({ turmaId: ev.target.value, ...(aula || tocado ? {} : { horario: e.turmas.find((t) => t.id === ev.target.value).horario ?? f.horario }) })}><OpcoesTurma turmas={e.turmas} /></Campo>}
+      {!turmaFixa && !aula && <p className="menor">É uma pessoa nova? <Link className="link" to="/professor/experimentais" state={{ etapas: { novo: tocado ?? true } }}>Marcar aula experimental</Link></p>}
       <Campo rotulo="Dia" type="date" value={f.data} erro={erros.data} onChange={muda('data')} />
       <Campo rotulo="Horário" type="time" value={f.horario} erro={erros.horario} onChange={muda('horario')} />
       <Campo rotulo="Duração" filho="select" value={f.minutos} onChange={muda('minutos')}>{[30, 45, 60, 90, 120].map((m) => <option key={m} value={m}>{m} minutos</option>)}</Campo>
       <Campo rotulo="Assunto (opcional)" maxLength={80} value={f.assunto} onChange={muda('assunto')} />
       <Campo rotulo="Link do Meet (opcional)" inputMode="url" value={f.meet} erro={erros.meet} dica="Cole o link da chamada. Depois de conectar a conta Google, ele será criado sozinho." onChange={muda('meet')} />
-      {!aula && <label className="marcar"><input type="checkbox" checked={f.repetir} onChange={(ev) => poe({ repetir: ev.target.checked })} />Repetir toda semana, por 8 semanas</label>}
-      {fora.length > 0 && <p className="recado">Você marcou que não vai dar aula em {fora.map(diaMes).join(', ')}. Se salvar, a aula fica valendo mesmo assim.</p>}
+      {!aula && <Repetir f={f} poe={poe} plano={plano} erro={erros.repetir} />}
+      {aula && plano.emFolga.length > 0 && <p className="recado">Você marcou que não vai dar aula em {diaMes(plano.emFolga[0])}. Se salvar, a aula fica valendo mesmo assim.</p>}
       <div className="fichas"><button className="btn forte" disabled={enviando}>{aula ? 'Salvar' : 'Marcar aula'}</button><button type="button" className="btn" onClick={aoFechar}>Cancelar</button></div>
     </form>
   );
@@ -219,7 +224,7 @@ export function Agenda() {
     const a = recem && e.aulas.findLast((x) => x.inicio === recem.inicio && x.turmaId === recem.turmaId);
     if (a) { agenda.trocar({ ...noDia(recem), escolhida: a.id }); setRecem(null); }
   }, [recem, e.aulas]);
-  if (!e.turmas.length) return <><Topo titulo="Agenda" /><Vazio titulo="Cadastre um aluno ou crie uma turma primeiro"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link></Vazio></>;
+  if (!e.turmas.length) return <><Topo titulo="Agenda" /><Vazio titulo="Cadastre um aluno ou crie uma turma primeiro"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link> <Link className="btn" to="/professor/experimentais">Marcar aula experimental</Link></Vazio></>;
   return (
     <>
       <Topo titulo="Agenda">
@@ -256,6 +261,7 @@ export function Agenda() {
               <h2>{turma.nome}</h2>
               <p>{diaLongo(aula.inicio)}, {hora(aula.inicio)}</p>
               <p className="suave">{aula.minutos} minutos{aula.assunto && ` · ${aula.assunto}`}</p>
+              {turma.experimental && <div className="form" style={{ gap: 10, marginTop: 12 }}><p><Selo cor="sol">Aula experimental</Selo></p><DecidirExperimental key={turma.id} ficha={turma} /></div>}
               <div className="form" style={{ gap: 8, marginTop: 14 }}>
                 {aula.meet ? <BotaoChamada aula={aula} texto="Abrir chamada" /> : <button type="button" className="btn sol cheio" onClick={() => agenda.abrir({ modo: 'editar' })}>Adicionar link do Meet</button>}
                 {turma.individual && <CopiarLink key={aula.id} caminho={`/acesso/${turma.codigo}`} rotulo="Copiar link do aluno" copiado={`Link de ${turma.nome} copiado. Mande só para essa pessoa.`} className="btn cheio" />}

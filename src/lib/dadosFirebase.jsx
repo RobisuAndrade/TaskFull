@@ -10,7 +10,7 @@ import { DIA } from './datas.js';
 import { config, usarEmulador } from './config.js';
 import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
 import { alunosDaPub } from './consultas.js';
-import { separar } from './lacunas.js';
+import { copiaDoAluno } from './lacunas.js';
 import { FINAL_USUARIO, montarAdmin, usuarioPara } from './admin.js';
 import { semUso, tipoArquivo } from './arquivos.js';
 import { baixar, emBase64 } from './imagem.js';
@@ -162,7 +162,7 @@ export default function ProvedorFirebase({ children }) {
     const pubDe = (id) => [...atual.current.e.publicacoes, ...atual.current.e.guardados].find((p) => p.id === id);
     const entregaPor = (id) => atual.current.e.entregas.find((x) => x.id === id);
     const convite = (t, a) => ({ turmaId: t.id, professorId: atual.current.uid, nome: t.nome, dia: t.dia, horario: t.horario, comoChamam: a.comoChamam, espaco: a.espaco, cor: a.cor });
-    const conviteAluno = (t, aulas, a) => ({ alunoId: t.id, professorId: atual.current.uid, nome: t.nome, comoChamam: a.comoChamam, espaco: a.espaco, cor: a.cor, aulas: aulasDoConvite(aulas) });
+    const conviteAluno = (t, aulas, a) => ({ alunoId: t.id, professorId: atual.current.uid, nome: t.nome, comoChamam: a.comoChamam, espaco: a.espaco, cor: a.cor, aulas: aulasDoConvite(aulas), ...(t.experimental ? { experimental: true } : {}) });
     const turmaDe = (id) => atual.current.e.turmas.find((t) => t.id === id);
     const excluidaDe = (id) => atual.current.e.turmasExcluidas.find((t) => t.id === id);
     const aulasDe = (id) => atual.current.e.aulas.filter((a) => a.turmaId === id);
@@ -262,11 +262,12 @@ export default function ProvedorFirebase({ children }) {
         return gravar({ [`turmas/${id}/excluidaEm`]: null, [`convites/${t.codigo}`]: convite(t, ee.ajustes) });
       },
       // O aluno passa a existir antes de criar a senha: já dá para pôr em turma, marcar aula e mandar atividade.
-      cadastrarAluno: async ({ nome, grupo }) => {
+      // experimental: ainda não é aluno, só vai fazer uma aula para conhecer.
+      cadastrarAluno: async ({ nome, grupo, experimental }) => {
         const { uid: eu, e: ee } = atual.current;
-        const t = { id: novoId(), nome, codigo: codigoLongo() };
+        const t = { id: novoId(), nome, codigo: codigoLongo(), ...(experimental ? { experimental: true } : {}) };
         const ok = await gravar({
-          [`turmas/${t.id}`]: { professorId: eu, nome, codigo: t.codigo, individual: true, ...(grupo ? { grupo } : {}) },
+          [`turmas/${t.id}`]: { professorId: eu, nome, codigo: t.codigo, individual: true, ...(grupo ? { grupo } : {}), ...(experimental ? { experimental: true } : {}) },
           [`professorTurmas/${eu}/${t.id}`]: true,
           [`alunos/${t.id}/${t.id}`]: { nome },
           ...(grupo ? { [`alunos/${grupo}/${t.id}`]: { ficha: true } } : {}),
@@ -274,6 +275,8 @@ export default function ProvedorFirebase({ children }) {
         }, REGRAS_ANTIGAS);
         return ok && t.id;
       },
+      // false: fechou, e vira aluno com o mesmo link, senha, aulas e lousa. true: desfaz.
+      marcarExperimental: (id, sim) => gravar({ [`turmas/${id}/experimental`]: sim || null, [`convitesAluno/${turmaDe(id).codigo}/experimental`]: sim || null }, REGRAS_ANTIGAS),
       renomearAluno: (id, nome) => gravar({ [`turmas/${id}/nome`]: nome, [`alunos/${id}/${id}/nome`]: nome, [`convitesAluno/${turmaDe(id).codigo}/nome`]: nome }),
       mudarGrupo: (id, grupo) => {
         const antes = turmaDe(id).grupo;
@@ -357,13 +360,15 @@ export default function ProvedorFirebase({ children }) {
           ? { [`correcoes/${fim}`]: { ...c, devolvidaEm, vista: Boolean(vista) }, [`correcoesAbertas/${fim}`]: null }
           : { [`correcoesAbertas/${fim}`]: c });
       },
-      marcarPagamento: (alunoId, situacao) => gravar({ [`financeiro/${atual.current.uid}/${alunoId}`]: { situacao, em: serverTimestamp() } }, REGRAS_ANTIGAS),
-      salvarModelo: async ({ id = novoId(), titulo, texto, conteudo, lacunas }) =>
-        await gravar({ [`modelos/${atual.current.uid}/${id}`]: { titulo, texto, conteudo, lacunas, mudadoEm: Date.now() } }, REGRAS_ANTIGAS) && id,
+      marcarPagamento: (alunoId, situacao) => gravar({ [`financeiro/${atual.current.uid}/${alunoId}/situacao`]: situacao, [`financeiro/${atual.current.uid}/${alunoId}/em`]: serverTimestamp() }, REGRAS_ANTIGAS),
+      observarPagamento: (alunoId, obs) => gravar({ [`financeiro/${atual.current.uid}/${alunoId}/obs`]: obs || null }, REGRAS_ANTIGAS),
+      salvarModelo: async ({ id = novoId(), titulo, texto, conteudo, lacunas, questoes }) =>
+        await gravar({ [`modelos/${atual.current.uid}/${id}`]: { titulo, texto, conteudo, lacunas, questoes, mudadoEm: Date.now() } }, REGRAS_ANTIGAS) && id,
       excluirModelo: (id) => gravar({ [`modelos/${atual.current.uid}/${id}`]: null }),
       // Cada destino ganha uma cópia sem as respostas; o gabarito fica onde só a professora lê.
-      enviarModelo: async ({ id: modeloId, titulo, texto, conteudo, lacunas }, destinos, prazo) => {
-        const { partes, gabarito } = separar(conteudo, lacunas);
+      enviarModelo: async (modelo, destinos, prazo) => {
+        const { id: modeloId, titulo, texto } = modelo;
+        const { partes, gabarito } = copiaDoAluno(modelo);
         const m = {};
         const ids = destinos.map(({ turmaId, alunoId }) => {
           const id = novoId();

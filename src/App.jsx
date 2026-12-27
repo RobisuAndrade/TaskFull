@@ -14,8 +14,11 @@ import { Publicar } from './professor/Publicar.jsx';
 import { Corrigir, FilaCorrigir } from './professor/Corrigir.jsx';
 import { Agenda } from './professor/Agenda.jsx';
 import { Materiais, VerMaterial } from './professor/Materiais.jsx';
-import { EditarPredefinida, EnviarPredefinida, Predefinidas } from './professor/Predefinidas.jsx';
+import { FrasesDaLousa } from './lousa/FrasesDaLousa.jsx';
+import { EditarPredefinida } from './professor/CriarAtividade.jsx';
+import { EnviarPredefinida, Predefinidas } from './professor/Predefinidas.jsx';
 import { Acompanhar } from './professor/Acompanhar.jsx';
+import { Experimentais } from './professor/Experimentais.jsx';
 import { Financeiro } from './professor/Financeiro.jsx';
 import { Ajustes } from './professor/Ajustes.jsx';
 import { PainelAdmin, ProfessorAdmin, ProfessoresAdmin } from './admin/Admin.jsx';
@@ -58,6 +61,7 @@ export function App() {
           <Route index element={<Inicio />} />
           <Route path="alunos" element={<Alunos />} />
           <Route path="alunos/:id/:aba?" element={<Aluno />} />
+          <Route path="experimentais" element={<Experimentais />} />
           <Route path="turmas" element={<Turmas />} />
           <Route path="turmas/:id/:aba?" element={<Turma />} />
           <Route path="publicar/:id?" element={<Publicar />} />
@@ -66,6 +70,7 @@ export function App() {
           <Route path="agenda" element={<Agenda />} />
           <Route path="materiais" element={<Materiais />} />
           <Route path="materiais/ver/:id" element={<VerMaterial />} />
+          <Route path="materiais/frases" element={<FrasesDaLousa />} />
           <Route path="materiais/predefinidas" element={<Predefinidas />} />
           <Route path="materiais/predefinidas/:id" element={<EditarPredefinida />} />
           <Route path="materiais/predefinidas/:id/enviar" element={<EnviarPredefinida />} />

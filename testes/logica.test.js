@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { desmarcar, dividir, lerNota, marcar, montar } from '../src/lib/correcao.js';
 import { arquivoAgenda, eventoDaAula, lerEvento, linkArquivo, linkGoogleAgenda, responderAgenda, seguidas } from '../src/lib/agenda.js';
 import { anotacoes, curva, encosta, escreverPontos, fundo, lerPontos, linkGoogle, lousaDeHoje } from '../src/lib/lousa.js';
-import { aparece, chaveAtividade, guiasProntas } from '../src/lib/guias.js';
+import { aparece, chaveAtividade, guiasCriadas, guiasProntas } from '../src/lib/guias.js';
 import { linkMeet, linkSeguro } from '../src/lib/links.js';
 import { deCampos, inicioDaSemana, paraCampoData, proximoDiaSemana } from '../src/lib/datas.js';
 import { emailDoLogin, montarAdmin, quandoDoId, usuarioPara } from '../src/lib/admin.js';
@@ -12,8 +12,9 @@ import { LIMITE_ARQUIVO, nomeCurto, recusaArquivo, rotuloArquivo, semUso, tamanh
 import { acessoTrocado, aulasDoConvite, caminhos, estaBloqueado, montarEstado, papelDe, semNomeProprio, sugerirEspaco } from '../src/lib/montar.js';
 import { aproximar, encaixar, ladoDo, mover, recorteInicial } from '../src/lib/recorte.js';
 import { combina } from '../src/lib/busca.js';
+import { arquivados, experimentais, mensagemExperimental } from '../src/lib/experimental.js';
 import { criarExemplo } from '../src/lib/exemplo.js';
-import { correcaoDe, faltamEntregar, media, paraCorrigir, porTema, diasDeAula, proximasAulas, situacao, todosAlunos, ultimaAtividade } from '../src/lib/consultas.js';
+import { correcaoDe, faltamEntregar, media, paraCorrigir, porTema, diasDeAula, proximasAulas, semExcluidas, situacao, todosAlunos, ultimaAtividade } from '../src/lib/consultas.js';
 
 const agora = new Date(2026, 11, 24, 17, 0).getTime();
 
@@ -273,6 +274,30 @@ test('aluno cadastrado: espaço individual, turma opcional e senha refeita', () 
   assert.deepEqual([x.total.turmas, x.total.alunos, x.professores[0].turmas.length], [1, 1, 1]);
 });
 
+test('aula experimental: não conta como aluno até fechar, e quem não fecha fica arquivado', () => {
+  const turma = (id, x) => ({ id, nome: id, codigo: id, individual: true, ...x });
+  const base = (lista, aulas = []) => semExcluidas({ turmas: lista, alunos: lista.map((t) => ({ id: t.id, nome: t.nome, turmaId: t.id })), aulas, publicacoes: [], entregas: [] });
+  const aula = (turmaId, dias, x) => ({ id: `${turmaId}${dias}`, turmaId, inicio: agora + dias * 86_400_000, minutos: 60, ...x });
+  const e = base([turma('Ana'), turma('Bia', { experimental: true }), turma('Caio', { experimental: true }), turma('Davi', { experimental: true }), turma('Eva', { experimental: true, excluidaEm: 1 })],
+    [aula('Bia', 3), aula('Caio', -1), aula('Davi', 1, { semAula: { tipo: 'folga' } }), aula('Eva', 2)]);
+  assert.deepEqual(todosAlunos(e).map((a) => a.nome), ['Ana']);
+  assert.deepEqual(experimentais(e, agora).map((x) => [x.ficha.nome, x.fase]), [['Caio', 'decidir'], ['Bia', 'marcada'], ['Davi', 'semAula']]);
+  assert.deepEqual(arquivados(e).map((t) => t.nome), ['Eva']);
+  assert.equal(e.aulas.some((a) => a.turmaId === 'Eva'), false);
+  assert.deepEqual(todosAlunos(base([turma('Bia', { experimental: null })])).map((a) => a.nome), ['Bia']);
+  const x = montarAdmin({ liberados: { p: true }, turmas: { '-F': { professorId: 'p', ...turma('Bia', { experimental: true }) } }, alunos: { '-F': { '-F': {} } } });
+  assert.equal(x.total.alunos, 0);
+});
+
+test('convite da aula experimental leva o horário, a chamada e o link', () => {
+  const m = mensagemExperimental({ nome: 'Bia Lima', professor: 'Profe', aula: { inicio: agora }, meet: 'https://meet.google.com/abc-defg-hij', link: 'https://x/acesso/1' });
+  for (const t of [/^Oi, Bia! Aqui é Profe\./, /experimental é quinta.*às 17:00/, /meet\.google/, /acesso\/1$/]) assert.match(m, t);
+  assert.doesNotMatch(mensagemExperimental({ nome: 'Bia', professor: 'P', aula: false, meet: 'https://meet', link: 'l' }), /chamada|undefined|false/);
+  const ev = (professor) => eventoDaAula({ aula: { id: 'a', inicio: agora, minutos: 60, meet: '' }, turma: { nome: 'Bia', individual: true, experimental: true }, comoChamam: 'Profe', professor });
+  assert.equal(ev(true).titulo, 'Aula com Bia (experimental)');
+  assert.ok(lerEvento(new URLSearchParams(ev(false))));
+});
+
 test('link do aluno leva só os próximos horários', () => {
   const aulas = Array.from({ length: 12 }, (_, i) => ({ id: `a${i}`, inicio: agora + (i - 1) * 86_400_000, minutos: 60, meet: 'segredo' }));
   const c = aulasDoConvite(aulas, agora);
@@ -318,6 +343,16 @@ test('frases da lousa: cada uma tem chave própria e fixa, e aparece até ser de
   assert.equal(aparece({}, 'presente_0'), true);
   assert.equal(aparece({ presente_0: false }, 'presente_0'), false);
   assert.equal(aparece({}, chaveAtividade('x')), false);
+});
+
+test('frase pronta editada troca o original e não vira uma guia a mais', () => {
+  const salvas = { presente_0: { nome: 'Meu -ar', texto: 'yo canto' }, abc: { nome: 'Cores', texto: 'rojo' } };
+  const partes = guiasProntas('es-ES', salvas).find((g) => g.id === 'presente').partes;
+  assert.deepEqual([partes[0].titulo, partes[0].texto, partes[0].chave, partes[0].editada], ['Meu -ar', 'yo canto', 'presente_0', true]);
+  assert.equal(partes[1].editada, undefined);
+  assert.deepEqual(guiasCriadas(salvas).map((g) => g.id), ['abc']);
+  // O banco só aceita título de até 30 letras: sem isso, editar só o texto falharia.
+  assert.ok(guiasProntas('es-ES').every((g) => g.partes.every((p) => p.titulo.length <= 30)));
 });
 
 test('atividade na lousa não mostra a resposta', () => {

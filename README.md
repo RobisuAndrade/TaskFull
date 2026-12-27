@@ -113,13 +113,13 @@ Cada dia da semana tem uma cor fixa (`--dia-0`, domingo, a `--dia-6`, em `estilo
 
 ### Atividades predefinidas
 
-Em "Materiais", aba "Atividades predefinidas". A professora escreve as frases, toca na palavra que o aluno vai completar e escolhe: o aluno escreve, o aluno escolhe entre opções, ou a palavra só fica destacada. "Enviar" manda uma cópia para uma turma ou para alguns alunos; o original não muda.
+Em "Materiais", aba "Atividades predefinidas". A professora escolhe o tipo de questão (completar a frase, escolher a correta, traduzir ou dizer o sentido), pode misturar tipos e vê ao lado como fica para o aluno. Para completar, basta tocar na palavra. "Enviar" manda uma cópia para uma turma ou para alguns alunos; o original não muda.
 
-Enquanto o aluno preenche, a professora vê ao vivo e já pode comentar cada resposta. O site confere sozinho e sugere a nota; ela decide. O aluno só vê comentários e respostas certas depois da devolução.
+Enquanto o aluno preenche, a professora vê ao vivo e já pode comentar cada resposta. O site confere sozinho e sugere a nota; ela decide. Tradução e sentido escritos de um jeito diferente do esperado ficam para ela marcar como certo ou errado. O aluno só vê comentários e respostas certas depois da devolução.
 
 ### Financeiro
 
-O professor marca à mão quem está em dia e quem está pendente. O site não cobra nem recebe pagamento. No computador fica no menu; no telefone, é uma guia dentro de "Alunos".
+O professor marca à mão quem está em dia e quem está pendente. Cada aluno pode ter uma observação. O site não cobra nem recebe pagamento. No computador fica no menu; no telefone, é uma guia dentro de "Alunos".
 
 Só o próprio professor lê e grava essas marcações (`financeiro/{professor}/{aluno}`). Nem o aluno nem o administrador têm acesso.
 
@@ -138,13 +138,15 @@ Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o ca
 - A busca abre o Google em uma janela ao lado, porque ele não deixa abrir dentro de outro site.
 - As guias abrem ao passar o mouse (no telefone, no botão "Guias"). "Aulas passadas" mostra o que foi escrito antes naquela turma. As prontas ficam em `src/lib/guias.js`; o professor cria as próprias no site.
 - "Fixar menu" deixa o menu sempre na tela; solto, ele aparece ao levar o mouse até a borda. Cada guia aberta também pode ser fixada, e a lousa encolhe para não ficar coberta.
-- Em Materiais, "Atividades predefinidas", cada frase e cada atividade tem o interruptor "Aparece na lousa".
+- Em Materiais, a guia "Frases de apoio na lousa" tem as frases prontas e as criadas pela professora. Cada uma pode ser editada (também na própria lousa), voltar ao original e ter o interruptor "Aparece na lousa". Uma frase pronta editada fica em `guias/{uid}` com a chave dela.
+- As atividades predefinidas têm o mesmo interruptor, desligado no começo.
 - "Meus materiais" traz o que está em Materiais. Um material pode ser "Só para mim", sem turma nem aluno. Imagens vão para a lousa; os outros arquivos são baixados.
 
 ### Agenda do professor
 
 - **Quadro no alto:** uma linha por dia e uma janelinha por hora, das 7h às 23h (cresce se houver algo fora disso). Clicar em um horário livre abre a aula nova já com o dia e a hora.
 - **Arrastar:** no computador, arraste a aula para outro dia ou para uma janelinha. No telefone, segure um pouco e arraste. Sem arrastar: "Editar" na aula. Depois de mudar, aparecem "Desfazer" e a mensagem pronta para os alunos. O aluno vê no início dele o horário novo e o antigo (`remarcadaDe`).
+- **Repetir a aula:** 4, 6 ou 8 semanas, ou até uma data (no máximo um ano). O formulário diz quantas aulas serão criadas. Dias de folga já marcados são pulados, a não ser que o professor peça para marcar neles também. As contas ficam em `src/lib/repetir.js` e os campos em `src/professor/Repetir.jsx`.
 - **Dia sem aula:** "Dia inteiro" ou "Só algumas horas" (`horaDe` e `horaAte`). Com horas, só as aulas desse horário são canceladas; em mais de um dia, vale o mesmo horário em cada um.
 
 ### Salvar a aula na agenda
