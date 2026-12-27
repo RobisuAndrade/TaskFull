@@ -97,7 +97,7 @@ export default function ProvedorFirebase({ children }) {
         if (!ouvindo.current.has(c)) return;
         setRaw((r) => ({ ...r, [c]: null }));
         // Estes só faltam quando as regras novas ainda não foram publicadas; o resto do site segue igual.
-        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
+        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|financeiro\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
       }));
     }
     for (const [c, parar] of ouvindo.current) if (!quero.has(c)) { parar(); ouvindo.current.delete(c); }
@@ -311,6 +311,7 @@ export default function ProvedorFirebase({ children }) {
           ? { [`correcoes/${fim}`]: { ...c, devolvidaEm, vista: Boolean(vista) }, [`correcoesAbertas/${fim}`]: null }
           : { [`correcoesAbertas/${fim}`]: c });
       },
+      marcarPagamento: (alunoId, situacao) => gravar({ [`financeiro/${atual.current.uid}/${alunoId}`]: { situacao, em: serverTimestamp() } }, REGRAS_ANTIGAS),
       salvarModelo: async ({ id = novoId(), titulo, texto, conteudo, lacunas }) =>
         await gravar({ [`modelos/${atual.current.uid}/${id}`]: { titulo, texto, conteudo, lacunas, mudadoEm: Date.now() } }, REGRAS_ANTIGAS) && id,
       excluirModelo: (id) => gravar({ [`modelos/${atual.current.uid}/${id}`]: null }),

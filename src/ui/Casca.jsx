@@ -1,12 +1,12 @@
 import { NavLink, Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, CalendarDays, ChartNoAxesColumn, House, LayoutDashboard, Pencil, UserPlus, Users } from 'lucide-react';
+import { BookOpen, CalendarDays, ChartNoAxesColumn, House, LayoutDashboard, Pencil, UserPlus, Users, Wallet } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { paraCorrigir } from '../lib/consultas.js';
 import { Avatar, useTelefone } from './Pecas.jsx';
 
 const MENU = {
   admin: [['', 'Painel', LayoutDashboard], ['contas', 'Contas novas', UserPlus], ['professores', 'Professores', Users]],
-  professor: [['', 'Início', House], ['alunos', 'Turmas e alunos', Users, 'Alunos'], ['corrigir', 'Corrigir', Pencil], ['agenda', 'Agenda', CalendarDays], ['materiais', 'Materiais', BookOpen]],
+  professor: [['', 'Início', House], ['alunos', 'Turmas e alunos', Users, 'Alunos'], ['corrigir', 'Corrigir', Pencil], ['agenda', 'Agenda', CalendarDays], ['materiais', 'Materiais', BookOpen], ['financeiro', 'Financeiro', Wallet]],
   aluno: [['', 'Início', House], ['materiais', 'Materiais', BookOpen], ['agenda', 'Agenda', CalendarDays], ['notas', 'Notas', ChartNoAxesColumn]],
 };
 
@@ -30,6 +30,9 @@ export function Casca({ papel }) {
   if (papel === 'aluno' && !aluno) return <Navigate to="/" replace />;
   const fila = papel === 'professor' ? paraCorrigir(e).length : 0;
   const pedidos = admin?.professores.filter((p) => p.situacao === 'esperando').length ?? 0;
+  // No telefone, o Financeiro é uma guia dentro de Alunos: seis itens apertam o menu de baixo.
+  const itens = MENU[papel].filter(([para]) => !telefone || para !== 'financeiro');
+  const emAlunos = pathname.startsWith('/professor/turmas') || (telefone && pathname.startsWith('/professor/financeiro'));
   const nome = papel === 'admin' ? usuario.displayName || 'Administrador' : papel === 'professor' ? e.ajustes.comoChamam : aluno.nome;
   return (
     <div className="app com-lateral">
@@ -39,8 +42,8 @@ export function Casca({ papel }) {
       <div className="lateral">
         <Link className="logo" to={`/${papel}`}>{e.ajustes.espaco}</Link>
         <nav aria-label="Menu">
-          {MENU[papel].map(([para, rotulo, Icone, curto]) => (
-            <NavLink key={para} to={para ? `/${papel}/${para}` : `/${papel}`} end={!para} className={({ isActive }) => (isActive || (para === 'alunos' && pathname.startsWith('/professor/turmas')) ? 'active' : '')}>
+          {itens.map(([para, rotulo, Icone, curto]) => (
+            <NavLink key={para} to={para ? `/${papel}/${para}` : `/${papel}`} end={!para} className={({ isActive }) => (isActive || (para === 'alunos' && emAlunos) ? 'active' : '')}>
               <Icone size={20} aria-hidden="true" />{(telefone && curto) || rotulo}
               {para === 'corrigir' && fila > 0 && <span className="contador" aria-label={`${fila} para corrigir`}>{fila}</span>}
               {para === 'contas' && pedidos > 0 && <span className="contador" aria-label={`${pedidos} esperando liberação`}>{pedidos}</span>}

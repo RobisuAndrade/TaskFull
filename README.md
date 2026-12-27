@@ -95,6 +95,12 @@ Em "Materiais", aba "Atividades predefinidas". A professora escreve as frases, t
 
 Enquanto o aluno preenche, a professora vê ao vivo e já pode comentar cada resposta. O site confere sozinho e sugere a nota; ela decide. O aluno só vê comentários e respostas certas depois da devolução.
 
+### Financeiro
+
+O professor marca à mão quem está em dia e quem está pendente. O site não cobra nem recebe pagamento. No computador fica no menu; no telefone, é uma guia dentro de "Alunos".
+
+Só o próprio professor lê e grava essas marcações (`financeiro/{professor}/{aluno}`). Nem o aluno nem o administrador têm acesso.
+
 ### Convidar um aluno
 
 - **Link da turma** (na turma): mostra o nome do professor, a turma, o dia e o horário.

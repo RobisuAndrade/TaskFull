@@ -104,6 +104,7 @@ export function criarExemplo(agora = Date.now()) {
     ],
     alunos, publicacoes, entregas, correcoes, aulas,
     rascunhos: {}, lembretes: [], modelos: [modelo], gabaritos: { 'artigos-a2': copia.gabarito }, andamento: { 'artigos-a2_carla': { respostas: { l1: 'un', l2: 'el' }, em: agora } },
+    financeiro: Object.fromEntries([['ana', 'emDia'], ['bruno', 'emDia'], ['carla', 'pendente'], ['gabi', 'emDia'], ['hugo', 'pendente']].map(([id, situacao]) => [id, { situacao, em: agora - 4 * DIA }])),
     lousas: { a2: { exemplo: {
       titulo: 'Rotina e horários', criadaEm: somaDias(aulaA2, -7), mudadaEm: somaDias(aulaA2, -7),
       textos: {

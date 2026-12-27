@@ -276,6 +276,15 @@ tbody th { font-weight: 600; }
 .numeros-admin + .bloco, .bloco + .numeros-admin { margin-top: 32px; }
 .acesso { display: flex; gap: 10px; margin-left: auto; }
 
+/* Financeiro */
+.pagamento .ficha:has(:checked) { background: var(--verde-suave); color: var(--verde); }
+.pagamento .ficha.nao:has(:checked) { background: var(--vermelho-suave); color: var(--vermelho); }
+.filtro-pagamento { margin: 20px 0 14px; }
+@media (max-width: 899px) {
+  .pagamento { display: flex; width: 100%; }
+  .pagamento .ficha { flex: 1; justify-content: center; }
+}
+
 /* Agenda */
 .semana { display: grid; gap: 0; border: 1px solid var(--linha); border-radius: 12px; overflow: hidden; }
 .dia { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; padding: 12px 14px; }
