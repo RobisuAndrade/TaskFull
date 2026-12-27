@@ -141,6 +141,12 @@ Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o ca
 - Em Materiais, "Atividades predefinidas", cada frase e cada atividade tem o interruptor "Aparece na lousa".
 - "Meus materiais" traz o que está em Materiais. Um material pode ser "Só para mim", sem turma nem aluno. Imagens vão para a lousa; os outros arquivos são baixados.
 
+### Agenda do professor
+
+- **Quadro no alto:** uma linha por dia e uma janelinha por hora, das 7h às 23h (cresce se houver algo fora disso). Clicar em um horário livre abre a aula nova já com o dia e a hora.
+- **Arrastar:** no computador, arraste a aula para outro dia ou para uma janelinha. No telefone, segure um pouco e arraste. Sem arrastar: "Editar" na aula. Depois de mudar, aparecem "Desfazer" e a mensagem pronta para os alunos. O aluno vê no início dele o horário novo e o antigo (`remarcadaDe`).
+- **Dia sem aula:** "Dia inteiro" ou "Só algumas horas" (`horaDe` e `horaAte`). Com horas, só as aulas desse horário são canceladas; em mais de um dia, vale o mesmo horário em cada um.
+
 ### Salvar a aula na agenda
 
 "Salvar na minha agenda" aparece em cada aula, para o professor e para o aluno: Google Agenda, iPhone, Samsung ou outra. Não precisa conectar conta. Quando há aulas iguais nas semanas seguintes, dá para salvar todas de uma vez. É uma cópia: se a aula mudar, a pessoa precisa salvar de novo.

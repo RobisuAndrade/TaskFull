@@ -404,17 +404,17 @@ export default function ProvedorFirebase({ children }) {
           ...(temConvite(antes) ? { [`convitesAula/${antes.turmaId}/${id}`]: mudou ? null : aulaDoConvite(a) } : {}),
           ...(mudou ? horariosNoLink(antes.turmaId, aulasDe(antes.turmaId).filter((x) => x.id !== id)) : {}),
           ...horariosNoLink(turmaId, [...aulasDe(turmaId).filter((x) => x.id !== id), { ...a, id }]),
-        });
+        }, a.remarcadaDe ? REGRAS_ANTIGAS : undefined);
       },
       excluirAula: (id) => {
         const a = atual.current.e.aulas.find((x) => x.id === id);
         return gravar({ [`aulas/${a.turmaId}/${id}`]: null, ...(temConvite(a) ? { [`convitesAula/${a.turmaId}/${id}`]: null } : {}), ...horariosNoLink(a.turmaId, aulasDe(a.turmaId).filter((x) => x.id !== id)) });
       },
       // Marca os dias e cancela as aulas escolhidas. A aula cancelada continua no banco, para o aluno ver o aviso.
-      salvarFolga: async ({ id = novoId(), tipo, de, ate, recado, avisados }, ids) => {
+      salvarFolga: async ({ id = novoId(), tipo, de, ate, horaDe, horaAte, recado, avisados }, ids) => {
         const semAula = { tipo, recado, marca: id };
         const m = trocarSemAula((a) => (ids.includes(a.id) ? semAula : a.semAula?.marca === id ? null : undefined));
-        return await gravar({ [`diasFora/${atual.current.uid}/${id}`]: { tipo, de, ate, recado, avisados }, ...m }, REGRAS_ANTIGAS) && id;
+        return await gravar({ [`diasFora/${atual.current.uid}/${id}`]: { tipo, de, ate, ...(horaDe ? { horaDe, horaAte } : {}), recado, avisados }, ...m }, REGRAS_ANTIGAS) && id;
       },
       excluirFolga: (id) => gravar({ [`diasFora/${atual.current.uid}/${id}`]: null, ...trocarSemAula((a) => (a.semAula?.marca === id ? null : undefined)) }),
       voltarAula: (id) => gravar(trocarSemAula((a) => (a.id === id ? null : undefined))),
