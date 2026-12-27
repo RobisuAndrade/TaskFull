@@ -57,7 +57,7 @@ export function App() {
         <Route path="/professor" element={<Casca papel="professor" />}>
           <Route index element={<Inicio />} />
           <Route path="alunos" element={<Alunos />} />
-          <Route path="alunos/:id" element={<Aluno />} />
+          <Route path="alunos/:id/:aba?" element={<Aluno />} />
           <Route path="turmas" element={<Turmas />} />
           <Route path="turmas/:id/:aba?" element={<Turma />} />
           <Route path="publicar/:id?" element={<Publicar />} />

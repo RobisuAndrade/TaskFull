@@ -180,3 +180,62 @@ test('aluno cadastrado recebe, responde e vê a correção de uma atividade pred
     await lia.por(`correcoes/${t}/${A}/${p}/vista`, true);
   }
 });
+
+test('bloquear vale no banco: a conta perde tudo, o link não reabre, e desbloquear devolve', async () => {
+  const B = '-FichaDoBloqueio000';
+  const cod = 'f'.repeat(32);
+  const rui = como('rui');
+  await prof.mudar(cadastro(B, 'prof', cod, 't1'));
+  await rui.mudar(entrar('rui', cod, {}, B));
+  await prof.por('arquivos/prof/f2', 'AAAA');
+  const bloqueio = { [`bloqueados/${B}/${B}`]: 'rui', [`acessos/${B}`]: null };
+  for (const x of [rui, outro, ana]) await nega(x.mudar(bloqueio));
+  await nega(prof.por(`bloqueados/${B}/${B}`, 'intruso')); // só guarda a conta que já era dele
+  await prof.mudar(bloqueio);
+  for (const c of [`turmas/${B}`, `aulas/${B}`, 'turmas/t1', 'publicacoes/t1', `entregas/t1/${B}`, 'arquivos/prof/f2']) await nega(rui.ler(c));
+  await nega(rui.por(`entregas/t1/${B}/p1`, entrega()));
+  await nega(rui.por(`ultimosAcessos/${B}/${B}`, serverTimestamp()));
+  await nega(rui.mudar(entrar('rui', cod, {}, B)));
+  await nega(intruso.mudar(entrar('intruso', cod, {}, B)));
+  await nega(rui.por(`bloqueados/${B}/${B}`, null));
+  assert.equal(await rui.ler(`bloqueados/${B}/${B}`), 'rui'); // para a tela dizer que está pausado
+  await nega(ana.ler(`bloqueados/${B}/${B}`));
+  await nega(prof.por(`acessos/${B}`, 'intruso'));
+  await prof.mudar({ [`bloqueados/${B}/${B}`]: null, [`acessos/${B}`]: 'rui' });
+  assert.ok(await rui.ler('publicacoes/t1'));
+});
+
+test('bloquear quem entrou pelo link da turma', async () => {
+  assert.ok(await ana.ler('publicacoes/t1'));
+  await nega(outro.por('bloqueados/t1/ana', true));
+  await nega(prof.por('bloqueados/t2/ana', true));
+  await prof.por('bloqueados/t1/ana', true);
+  for (const c of ['turmas/t1', 'publicacoes/t1', 'aulas/t1', 'alunos/t1/ana', 'entregas/t1/ana', 'arquivos/prof/f1']) await nega(ana.ler(c));
+  await nega(ana.por('vistos/t1/ana/p1', true));
+  await nega(ana.por('bloqueados/t1/ana', null));
+  await nega(ana.por('alunos/t1/ana', { nome: 'Ana', email: 'ana@taskfull.local', codigo: 'AAA-222' }));
+  await prof.por('bloqueados/t1/ana', null);
+  assert.ok(await ana.ler('publicacoes/t1'));
+});
+
+test('último acesso: o aluno anota só o dele, com a hora do banco, e só o professor lê', async () => {
+  await ana.por('ultimosAcessos/t1/ana', serverTimestamp());
+  await nega(ana.por('ultimosAcessos/t1/ana', 5));
+  await nega(ana.por('ultimosAcessos/t1/ana', null));
+  await nega(intruso.por('ultimosAcessos/t1/ana', serverTimestamp()));
+  await nega(prof.por('ultimosAcessos/t1/ana', serverTimestamp()));
+  assert.equal(typeof (await prof.ler('ultimosAcessos/t1')).ana, 'number');
+  for (const x of [ana, intruso, outro]) { await nega(x.ler('ultimosAcessos/t1')); await nega(x.ler('ultimosAcessos/t1/ana')); }
+});
+
+test('e-mail novo: vai no link, e sai dele quando o aluno entra', async () => {
+  const E = '-FichaDoEmail000000';
+  const cod = '9'.repeat(32);
+  const eva = como('eva', 'eva@x.com');
+  await prof.mudar(cadastro(E, 'prof', cod));
+  await prof.por(`convitesAluno/${cod}/email`, 'eva@x.com');
+  await nega(intruso.por(`convitesAluno/${cod}/email`, null));
+  await eva.mudar({ ...entrar('eva', cod, {}, E), [`alunos/${E}/${E}`]: { nome: 'Eva', email: 'eva@x.com' }, [`convitesAluno/${cod}/usado`]: '', [`convitesAluno/${cod}/email`]: null });
+  assert.equal((await fora.ler(`convitesAluno/${cod}`)).email, undefined);
+  await nega(eva.por(`convitesAluno/${cod}/email`, 'outra@x.com'));
+});

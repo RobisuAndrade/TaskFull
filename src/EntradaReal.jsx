@@ -89,11 +89,22 @@ export function Porta({ novo = false }) {
 }
 
 // Conta criada, mas sem turma (aluno) e sem liberação (professor).
+export function AcessoPausado() {
+  const { conta } = useDados();
+  return (
+    <Moldura faixa={<h1>Seu acesso está pausado</h1>}>
+      <p>Fale com o seu professor para voltar a entrar. Suas atividades e notas continuam guardadas.</p>
+      <button type="button" className="btn" style={{ marginTop: 20 }} onClick={conta.sair}>Sair</button>
+    </Moldura>
+  );
+}
+
 export function SemTurma() {
-  const { usuario, conta, pediu, encerrada, trocado } = useDados();
+  const { usuario, conta, pediu, encerrada, trocado, bloqueado } = useDados();
   const [erro, setErro] = useState('');
   const [enviando, enviar] = useEnvio();
   const pedir = () => enviar(async () => setErro((await conta.pedirLiberacao(usuario.displayName || usuario.email.split('@')[0])) ?? ''));
+  if (bloqueado) return <AcessoPausado />;
   if (trocado) {
     return (
       <Moldura faixa={<h1>Seu acesso mudou</h1>}>
@@ -131,7 +142,7 @@ export function SemTurma() {
 }
 
 export function ConviteReal() {
-  const { e, fase, falha, usuario, conta, avisar } = useDados();
+  const { e, fase, falha, usuario, conta, avisar, bloqueado } = useDados();
   const { codigo: digitado, aulaId } = useParams();
   const codigo = digitado.toUpperCase();
   const navegar = useNavigate();
@@ -204,6 +215,7 @@ export function ConviteReal() {
       </Moldura>
     );
   }
+  if (bloqueado) return <AcessoPausado />;
   if (fase === 'semTurma') {
     return (
       <Moldura espaco={convite.espaco} faixa={faixa}>

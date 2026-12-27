@@ -61,7 +61,7 @@ function Passadas({ turma, lousas, atual, colocar }) {
         return texto ? <Parte key={l.id} titulo={titulo} texto={texto} colocar={colocar}>{abrir}</Parte>
           : <section className="lousa-parte" key={l.id}><h3>{titulo}</h3><p className="suave">Só desenhos ou imagens.</p>{abrir}</section>;
       })}
-      {outras.length > 8 && <Link className="link" to={turma.individual ? casaDaTurma(turma) : `${casaDaTurma(turma)}/lousa`}>Ver todas ({outras.length})</Link>}
+      {outras.length > 8 && <Link className="link" to={`${casaDaTurma(turma)}/lousa`}>Ver todas ({outras.length})</Link>}
     </>
   );
 }

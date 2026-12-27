@@ -2,13 +2,13 @@
 import { acompanharTexto, separar } from './lacunas.js';
 import { DIA, proximoDiaSemana, somaDias, deCampos, paraCampoData } from './datas.js';
 
-export const VERSAO = 8;
+export const VERSAO = 9;
 
 export function criarExemplo(agora = Date.now()) {
   const aulaA2 = proximoDiaSemana(agora, 2, '19:00', 2);
   const aulaB1 = proximoDiaSemana(agora, 4, '20:00', 2);
   const vespera = deCampos(paraCampoData(somaDias(aulaA2, -1)), '23:59');
-  const aluno = (id, nome, turmaId) => ({ id, nome, email: `${id}@exemplo.com`, turmaId });
+  const aluno = (id, nome, turmaId) => ({ id, nome, email: `${id}@exemplo.com`, turmaId, ultimoAcesso: agora - (id.codePointAt(0) % 9) * DIA });
   const alunos = [
     aluno('ana', 'Ana', 'a2'), aluno('bruno', 'Bruno', 'a2'), aluno('carla', 'Carla', 'a2'),
     aluno('diego', 'Diego', 'a2'), aluno('elisa', 'Elisa', 'a2'), aluno('fabio', 'Fábio', 'a2'),
@@ -103,7 +103,7 @@ export function criarExemplo(agora = Date.now()) {
       { id: 'marina', nome: 'Marina', codigo: 'marina', individual: true, grupo: null, entrou: false },
     ],
     alunos, publicacoes, entregas, correcoes, aulas,
-    folgas: [], contatos: {}, rascunhos: {}, lembretes: [], modelos: [modelo], gabaritos: { 'artigos-a2': copia.gabarito }, andamento: { 'artigos-a2_carla': { respostas: { l1: 'un', l2: 'el' }, em: agora } },
+    folgas: [], contatos: { ana: { telefone: '5511912345678', email: 'ana@exemplo.com' }, marina: { telefone: '5521998765432', email: '' } }, rascunhos: {}, lembretes: [], modelos: [modelo], gabaritos: { 'artigos-a2': copia.gabarito }, andamento: { 'artigos-a2_carla': { respostas: { l1: 'un', l2: 'el' }, em: agora } },
     guardados: [{ id: 'estudo', turmaId: null, status: 'guardado', vistoPor: [], tipo: 'material', titulo: 'Ideias para aquecer a aula', tema: 'Minhas anotações', texto: '¿Qué hiciste ayer?\n¿Qué vas a hacer el fin de semana?\n¿Cuál es tu comida favorita?', link: '', prazo: null, respostas: [], anexos: [], criadaEm: agora - DIA }],
     lousaMostra: {},
     financeiro: Object.fromEntries([['ana', 'emDia'], ['bruno', 'emDia'], ['carla', 'pendente'], ['gabi', 'emDia'], ['hugo', 'pendente']].map(([id, situacao]) => [id, { situacao, em: agora - 4 * DIA }])),

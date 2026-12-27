@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { Mail, MessageCircle } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
-import { emailValido, lerTelefone, mostrarTelefone } from '../lib/folgas.js';
-import { Campo, useEnvio } from '../ui/Pecas.jsx';
+import { emailValido, lerTelefone, linkEmail, mostrarTelefone } from '../lib/folgas.js';
+import { Campo, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 
 export const contatoDe = (e, aluno) => { const c = e.contatos[aluno.id]; return { telefone: c?.telefone ?? '', email: c?.email || aluno.email || '' }; };
 export const ERRO_TELEFONE = 'Escreva com o DDD, como (11) 91234-5678. De outro país, comece com +.';
@@ -36,6 +37,7 @@ export function FormContato({ aluno, aoFechar }) {
 
 export function CartaoContato({ aluno }) {
   const { e } = useDados();
+  const noTelefone = useTelefone();
   const [aberto, setAberto] = useState(false);
   const { telefone, email } = contatoDe(e, aluno);
   return (
@@ -43,10 +45,16 @@ export function CartaoContato({ aluno }) {
       <h2 style={{ marginBottom: 6 }}>Contato</h2>
       {aberto ? <FormContato aluno={aluno} aoFechar={() => setAberto(false)} /> : (
         <>
-          {telefone && <p>WhatsApp: {mostrarTelefone(telefone)}</p>}
-          {email && <p style={{ overflowWrap: 'anywhere' }}>{email}</p>}
+          <dl className="dados">
+            {telefone && <div><dt>WhatsApp</dt><dd className="numeros">{mostrarTelefone(telefone)}</dd></div>}
+            {email && <div><dt>E-mail</dt><dd>{email}</dd></div>}
+          </dl>
           {!telefone && !email && <p>Guarde o WhatsApp ou o e-mail para avisar quando não tiver aula.</p>}
-          <button type="button" className="btn claro" style={{ marginTop: 12 }} onClick={() => setAberto(true)}>{telefone || email ? 'Mudar contato' : 'Adicionar contato'}</button>
+          <div className="fichas" style={{ marginTop: 14 }}>
+            {telefone && <a className="btn" href={`https://wa.me/${telefone}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" />Abrir WhatsApp</a>}
+            {email && <a className="btn" href={linkEmail(email, '', '', noTelefone)} target="_blank" rel="noopener noreferrer"><Mail size={18} aria-hidden="true" />Escrever e-mail</a>}
+            <button type="button" className="btn claro" onClick={() => setAberto(true)}>{telefone || email ? 'Mudar contato' : 'Adicionar contato'}</button>
+          </div>
         </>
       )}
     </section>

@@ -56,7 +56,7 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
   const soMeu = !f.turmaId;
   const guardado = editando && base.status === 'guardado';
   const total = alunosDa(e, f.turmaId).length;
-  const casa = (id) => !id ? '/professor/materiais' : casaDaTurma(e.turmas.find((t) => t.id === id));
+  const casa = (id) => !id ? '/professor/materiais' : `${casaDaTurma(e.turmas.find((t) => t.id === id))}/estudo`;
   const publicada = editando && base.status === 'publicada';
   const fimDoPrazo = f.data ? deCampos(f.data, '23:59') : null;
   const temas = [...new Set((soMeu ? e.guardados : e.publicacoes).filter((p) => soMeu || p.turmaId === f.turmaId).map((p) => p.tema).filter(Boolean))];
@@ -112,7 +112,7 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
         <form className="form" noValidate onSubmit={(ev) => { ev.preventDefault(); salvar(soMeu ? 'guardado' : 'publicada'); }}>
           {recuperado && <div className="recado"><p style={{ flex: 1 }}>Recuperei o que você tinha escrito e não salvou. <button type="button" className="link" onClick={() => { setF(doInicio()); esquecer(); }}>Descartar</button></p></div>}
           <Campo rotulo="Título" maxLength={100} value={f.titulo} erro={erros.titulo} onChange={muda('titulo')} />
-          <Campo rotulo={atividade ? 'O que o aluno deve fazer' : 'Texto do material'} filho="textarea" maxLength={5000} value={f.texto} erro={erros.texto} onChange={muda('texto')} />
+          <Campo rotulo={atividade ? 'O que o aluno deve fazer' : 'Texto do material'} filho="textarea" maxLength={5000} dica={atividade ? undefined : 'O começo aparece como descrição, para saber do que se trata sem abrir.'} value={f.texto} erro={erros.texto} onChange={muda('texto')} />
           <div className="duplo">
             <Campo rotulo="Para quem" filho="select" disabled={publicada || guardado} dica={guardado ? 'Para mandar a um aluno, use Enviar na lista de Materiais.' : undefined} value={f.turmaId} onChange={muda('turmaId')}>{!atividade && <option value="">Só para mim</option>}<OpcoesTurma turmas={e.turmas} /></Campo>
             <div>

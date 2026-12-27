@@ -19,6 +19,9 @@ export const alunoIdDe = (raw, uid) => raw[`usuarios/${uid}`]?.alunoId ?? uid;
 const temAcesso = (raw, uid) => { const id = alunoIdDe(raw, uid); return id === uid || raw[`acessos/${id}`] === uid; };
 // A conta é de aluno, mas o professor liberou uma senha nova e ela deixou de valer.
 export const acessoTrocado = (raw, uid) => Boolean(raw[`usuarios/${uid}`]) && !temAcesso(raw, uid);
+// O professor bloqueou: o banco recusa tudo a esta conta até ele desbloquear.
+const ondeBloqueio = (raw, uid) => `bloqueados/${raw[`usuarios/${uid}`]?.turmaId}/${alunoIdDe(raw, uid)}`;
+export const estaBloqueado = (raw, uid) => Boolean(raw[`usuarios/${uid}`] && raw[ondeBloqueio(raw, uid)]);
 // O aluno pode estar no espaço individual dele e, ao mesmo tempo, em uma turma.
 const turmasDoAluno = (raw, uid) => {
   const t = raw[`usuarios/${uid}`].turmaId;
@@ -39,14 +42,16 @@ export function caminhos(raw, uid) {
   if (raw[`liberados/${uid}`] === true) {
     c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`, `modelos/${uid}`, `financeiro/${uid}`, `fotos/${uid}`, `materiais/${uid}`, `lousaMostra/${uid}`, `diasFora/${uid}`, `contatos/${uid}`);
     for (const [t] of lista(raw[`professorTurmas/${uid}`])) {
-      c.push(`turmas/${t}`);
+      c.push(`turmas/${t}`, `bloqueados/${t}`);
       if (raw[`turmas/${t}`]?.excluidaEm) continue;
       if (raw[`turmas/${t}`]?.individual) c.push(`acessos/${t}`);
-      for (const no of ['alunos', 'publicacoes', 'vistos', 'entregas', 'correcoes', 'correcoesAbertas', 'aulas', 'lembretes', 'convitesAula', 'publicacoesAluno', 'gabaritos', 'andamento']) c.push(`${no}/${t}`);
+      for (const no of ['alunos', 'publicacoes', 'vistos', 'entregas', 'correcoes', 'correcoesAbertas', 'aulas', 'lembretes', 'convitesAula', 'publicacoesAluno', 'gabaritos', 'andamento', 'ultimosAcessos']) c.push(`${no}/${t}`);
       for (const [a] of lista(raw[`alunos/${t}`])) if (!c.includes(`fotos/${a}`)) c.push(`fotos/${a}`);
     }
   } else if (raw[`liberados/${uid}`] !== undefined && raw[`usuarios/${uid}`]) {
     const id = alunoIdDe(raw, uid);
+    c.push(ondeBloqueio(raw, uid));
+    if (estaBloqueado(raw, uid)) return c;
     if (id !== uid) c.push(`acessos/${id}`);
     if (!temAcesso(raw, uid)) return c;
     const { professorId } = raw[`usuarios/${uid}`];
@@ -61,7 +66,7 @@ export function caminhos(raw, uid) {
 
 // O aluno de uma turma excluída fica sem turma, e assim pode entrar em outra.
 export const turmaEncerrada = (raw, uid) => Boolean(raw[`turmas/${raw[`usuarios/${uid}`]?.turmaId}`]?.excluidaEm);
-export const papelDe = (raw, uid) => (raw[`admins/${uid}`] === true ? 'admin' : raw[`liberados/${uid}`] === true ? 'professor' : raw[`usuarios/${uid}`] && temAcesso(raw, uid) && !turmaEncerrada(raw, uid) ? 'aluno' : 'semTurma');
+export const papelDe = (raw, uid) => (raw[`admins/${uid}`] === true ? 'admin' : raw[`liberados/${uid}`] === true ? 'professor' : raw[`usuarios/${uid}`] && temAcesso(raw, uid) && !estaBloqueado(raw, uid) && !turmaEncerrada(raw, uid) ? 'aluno' : 'semTurma');
 
 const arrumarCorrecao = (c) => ({
   marcas: Object.values(c.marcas ?? {}).map((m) => ({ novo: '', ...m })), notasAudio: [], comentarioAudio: null,
@@ -90,11 +95,13 @@ export function montarEstado(raw, uid, email = '') {
   for (const t of turmasIds) {
     const turma = raw[`turmas/${t}`];
     if (!turma) continue;
-    e.turmas.push({ id: t, ...turma, ...(turma.individual ? { nome: ficha(t)?.nome ?? turma.nome, entrou: prof && Boolean(raw[`acessos/${t}`]) } : {}) });
+    e.turmas.push({ id: t, ...turma, ...(turma.individual ? { nome: ficha(t)?.nome ?? turma.nome, entrou: prof && (Boolean(raw[`acessos/${t}`]) || typeof raw[`bloqueados/${t}`]?.[t] === 'string') } : {}) });
     const vistos = porAluno('vistos', t);
     for (const [id, a] of porAluno('alunos', t)) {
       const f = a.ficha ? ficha(id) : a;
-      e.alunos.push({ id, turmaId: t, nome: f?.nome ?? 'Aluno', email: f?.email ?? '', usuario: f?.usuario ?? '', foto: raw[`fotos/${id}`] ?? null });
+      const casa = a.ficha ? id : t;
+      e.alunos.push({ id, turmaId: t, nome: f?.nome ?? 'Aluno', email: f?.email ?? '', usuario: f?.usuario ?? '', foto: raw[`fotos/${id}`] ?? null,
+        ...(prof ? { bloqueado: Boolean(raw[`bloqueados/${casa}`]?.[id]), ultimoAcesso: raw[`ultimosAcessos/${casa}`]?.[id] ?? null } : {}) });
     }
     for (const [id, p] of lista(raw[`publicacoes/${t}`])) e.publicacoes.push(arrumarPub(id, t, p, 'publicada', vistos.filter(([, v]) => v[id]).map(([a]) => a)));
     for (const [alunoId, ps] of porAluno('publicacoesAluno', t)) for (const [id, p] of lista(ps)) e.publicacoes.push({ ...arrumarPub(id, t, p, 'publicada'), para: alunoId });

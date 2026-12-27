@@ -102,6 +102,15 @@ Quem tem e-mail troca a senha por ele: em "Esqueci a senha", ou quando o profess
 
 No banco, o aluno cadastrado é uma turma com `individual: true`, em que ele é o único aluno. `acessos/{aluno}` diz qual conta entra por ele, e `turmas/{aluno}/grupo` diz em que turma ele está.
 
+### Guias de turma e de aluno
+
+- **Próximas aulas**, **Atividades e estudo**, **Contatos**, **Acesso** e **Lousa**. A turma tem também **Notas**.
+- **Acesso** mostra quando o aluno entrou pela última vez (`ultimosAcessos`, só o professor lê) e tem bloquear, trocar a senha, mudar o e-mail, a turma e o nome.
+- **Bloquear** vale nas regras do banco. Para o aluno cadastrado, a conta sai de `acessos` e fica guardada em `bloqueados`, e desbloquear a devolve. Para quem entrou pelo link da turma, as regras olham `bloqueados/{turma}/{conta}`.
+- **Mudar o e-mail** gera um link novo com o e-mail já preenchido, e a conta antiga para. O Firebase só deixa cada pessoa mudar o próprio login; mudar o de outra exigiria um servidor. Quem entrou pelo link da turma não tem essa opção.
+
+Cada dia da semana tem uma cor fixa (`--dia-0`, domingo, a `--dia-6`, em `estilo.css`; `SeloDia`, em `src/ui/Dias.jsx`). O nome do dia aparece sempre junto.
+
 ### Atividades predefinidas
 
 Em "Materiais", aba "Atividades predefinidas". A professora escreve as frases, toca na palavra que o aluno vai completar e escolhe: o aluno escreve, o aluno escolhe entre opções, ou a palavra só fica destacada. "Enviar" manda uma cópia para uma turma ou para alguns alunos; o original não muda.

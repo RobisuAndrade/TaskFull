@@ -1,15 +1,22 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from '../lib/contexto.jsx';
-import { useEtapa, useVoltar } from '../lib/voltar.jsx';
-import { alunosDa, correcaoDe, ehPara, entregaDe, media, gruposDe, porTema, publicadasDa } from '../lib/consultas.js';
+import { useEtapa, useGuardado, useVoltar } from '../lib/voltar.jsx';
+import { alunosDa, correcaoDe, ehPara, entregaDe, media, gruposDe, publicadasDa } from '../lib/consultas.js';
+import { combina } from '../lib/busca.js';
 import { mostrarNota } from '../lib/correcao.js';
-import { DIAS_SEMANA, horaCurta, prazo, quando } from '../lib/datas.js';
-import { Avatar, Campo, Confirmar, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useEnvio, useTelefone } from '../ui/Pecas.jsx';
+import { DIAS_SEMANA, horaCurta, quando } from '../lib/datas.js';
+import { mostrarTelefone } from '../lib/folgas.js';
+import { Avatar, Campo, Confirmar, Guias, NaoAchei, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
+import { SeloDia } from '../ui/Dias.jsx';
 import { CopiarLink } from '../ui/CopiarLink.jsx';
 import { ListaLousas } from '../lousa/ListaLousas.jsx';
 import { CartaoTurma } from './Inicio.jsx';
 import { AbasAlunos } from './Alunos.jsx';
+import { contatoDe } from './Contato.jsx';
+import { AcessoDaTurma } from './Acesso.jsx';
+import { Aulas } from './Aulas.jsx';
+import { Estudo } from './Estudo.jsx';
 
 function AcoesTurma({ turma, aoExcluir }) {
   const { e, acoes, avisar } = useDados();
@@ -77,6 +84,9 @@ export function Turmas() {
   const [aberta, etapa] = useEtapa('nova', false);
   const [f, setF] = useState({ nome: '', dia: '1', horario: '19:00' });
   const muda = (k) => (ev) => setF({ ...f, [k]: ev.target.value });
+  const [busca, setBusca] = useGuardado('busca', '');
+  const todas = gruposDe(e);
+  const achadas = todas.filter((t) => combina(busca, t.nome, DIAS_SEMANA[t.dia], ...alunosDa(e, t.id).map((a) => a.nome)));
   const criar = (ev) => {
     ev.preventDefault();
     if (!f.nome.trim()) return;
@@ -101,39 +111,12 @@ export function Turmas() {
           <div className="fichas"><button className="btn forte" disabled={enviando}>Criar turma</button><button type="button" className="btn" onClick={etapa.fechar}>Cancelar</button></div>
         </form>
       )}
-      {gruposDe(e).length ? <div className="grade">{gruposDe(e).map((t) => <div className="cartao-acoes" key={t.id}><CartaoTurma turma={t} /><AcoesTurma turma={t} /></div>)}</div> : <Vazio titulo="Nenhuma turma ainda">Crie a primeira para poder publicar atividades.</Vazio>}
+      {todas.length > 0 && <div className="procurar"><Campo rotulo="Procurar turma" type="search" placeholder="Nome da turma, dia ou aluno" value={busca} onChange={(ev) => setBusca(ev.target.value)} /></div>}
+      {achadas.length ? <div className="grade">{achadas.map((t) => <div className="cartao-acoes" key={t.id}><CartaoTurma turma={t} /><AcoesTurma turma={t} /></div>)}</div>
+        : todas.length ? <Vazio titulo="Nenhuma turma com essa busca"><button type="button" className="btn" onClick={() => setBusca('')}>Mostrar todas</button></Vazio> : <Vazio titulo="Nenhuma turma ainda">Crie a primeira para poder publicar atividades.</Vazio>}
       <Excluidas />
     </>
   );
-}
-
-export function Conteudo({ turma }) {
-  const { e } = useDados();
-  const pubs = e.publicacoes.filter((p) => p.turmaId === turma.id);
-  const alunos = alunosDa(e, turma.id);
-  if (!pubs.length) return <Vazio titulo={turma.individual ? 'Nada publicado só para este aluno' : 'Esta turma ainda não tem conteúdo'}><Link className="btn" to={`/professor/publicar?turma=${turma.id}`}>Publicar o primeiro</Link></Vazio>;
-  const selo = (p) => {
-    if (p.status === 'rascunho') return <Selo>Rascunho</Selo>;
-    if (p.tipo === 'material') return <Selo>Visto por {alunos.filter((a) => p.vistoPor.includes(a.id)).length} de {alunos.length}</Selo>;
-    const destino = alunos.filter((a) => ehPara(p, a.id));
-    const entregas = destino.map((a) => entregaDe(e, p.id, a.id)).filter(Boolean);
-    if (destino.length && entregas.length === destino.length && entregas.every((x) => correcaoDe(e, x.id))) return <Selo cor="verde">Corrigida</Selo>;
-    return <Selo cor="sol">{entregas.length} de {destino.length} entregues</Selo>;
-  };
-  return porTema(pubs).map(([tema, itens]) => (
-    <section className="bloco" key={tema}>
-      <h2>{tema}</h2>
-      <ul className="lista">
-        {itens.map((p) => (
-          <li key={p.id}>
-            <IconePub pub={p} />
-            <div className="meio"><Link to={`/professor/publicar/${p.id}`}>{p.titulo || 'Sem título'}</Link><p className="suave menor">{p.tipo === 'atividade' ? `Atividade${p.para ? ` para ${alunos.find((a) => a.id === p.para)?.nome ?? 'um aluno'}` : ''}${p.prazo ? ` · entrega até ${prazo(p.prazo)}` : ''}` : formatoDe(p)}</p></div>
-            {selo(p)}
-          </li>
-        ))}
-      </ul>
-    </section>
-  ));
 }
 
 function Alunos({ turma }) {
@@ -146,7 +129,8 @@ function Alunos({ turma }) {
       {alunos.map((a) => {
         const dele = atividades.filter((p) => ehPara(p, a.id));
         const feitas = dele.filter((p) => entregaDe(e, p.id, a.id)).length;
-        return <li key={a.id}><Avatar nome={a.nome} foto={a.foto} /><div className="meio">{e.turmas.some((t) => t.id === a.id) ? <Link to={`/professor/alunos/${a.id}`}>{a.nome}</Link> : <b>{a.nome}</b>}<p className="suave menor">{a.email || a.usuario || 'Ainda não entrou'}</p></div><Selo cor={feitas === dele.length ? 'verde' : 'sol'}>{feitas} de {dele.length} atividades</Selo></li>;
+        const { telefone, email } = contatoDe(e, a);
+        return <li key={a.id}><Avatar nome={a.nome} foto={a.foto} /><div className="meio"><Link to={`/professor/alunos/${a.id}/contatos`}>{a.nome}</Link><p className="suave menor">{[telefone && mostrarTelefone(telefone), email].filter(Boolean).join(' · ') || 'Sem telefone nem e-mail'}</p></div>{dele.length > 0 && <Selo cor={feitas === dele.length ? 'verde' : 'sol'}>{feitas} de {dele.length} atividades</Selo>}</li>;
       })}
     </ul>
   );
@@ -208,27 +192,29 @@ function Notas({ turma }) {
   );
 }
 
+const GUIAS = [['aulas', 'Próximas aulas', 'Aulas'], ['estudo', 'Atividades e estudo', 'Estudo'], ['alunos', 'Alunos e contatos', 'Alunos'], ['acesso', 'Acesso'], ['notas', 'Notas'], ['lousa', 'Lousa']];
+
 export function Turma() {
   const { e } = useDados();
   const { concluir } = useVoltar();
-  const { id, aba = 'conteudo' } = useParams();
+  const { id, aba = 'aulas' } = useParams();
   const turma = gruposDe(e).find((t) => t.id === id);
   if (!turma) return <NaoAchei para="/professor" />;
   const total = alunosDa(e, id).length;
-  const Aba = { alunos: Alunos, notas: Notas, lousa: ListaLousas }[aba] ?? Conteudo;
+  const atual = GUIAS.some(([k]) => k === aba) ? aba : 'aulas';
   return (
     <>
-      <Topo titulo={turma.nome} sub={`${DIAS_SEMANA[turma.dia]}, ${horaCurta(turma.horario)} · ${total} ${total === 1 ? 'aluno' : 'alunos'}`} voltar="/professor/turmas">
+      <Topo titulo={turma.nome} sub={`${total} ${total === 1 ? 'aluno' : 'alunos'}`} voltar="/professor/turmas">
         <CopiarLink caminho={`/entrar/${turma.codigo}`} rotulo="Copiar link da turma" copiado="Link copiado. É só colar no WhatsApp da turma." />
-        <Link className="btn forte" to={`/professor/publicar?turma=${id}`}>Publicar</Link>
       </Topo>
-      <nav className="abas" aria-label="Partes da turma">
-        {[['conteudo', 'Conteúdo'], ['alunos', 'Alunos'], ['notas', 'Notas'], ['lousa', 'Lousa']].map(([k, r]) => (
-          <Link key={k} to={`/professor/turmas/${id}${k === 'conteudo' ? '' : `/${k}`}`} className={aba === k ? 'sim' : ''} aria-current={aba === k ? 'page' : undefined}>{r}</Link>
-        ))}
-      </nav>
-      <Aba turma={turma} />
-      <section className="bloco" style={{ marginTop: 40 }} aria-label="Renomear ou excluir a turma"><AcoesTurma key={id} turma={turma} aoExcluir={() => concluir('/professor/turmas', { longe: true })} /></section>
+      <div className="dias da-pagina"><SeloDia dia={turma.dia} hora={horaCurta(turma.horario)} /></div>
+      <Guias rotulo="Partes da turma" base={`/professor/turmas/${id}`} aba={atual} guias={GUIAS} />
+      {atual === 'aulas' && <Aulas turmas={[turma]} marcarEm={id} />}
+      {atual === 'estudo' && <Estudo destino={turma} />}
+      {atual === 'alunos' && <Alunos turma={turma} />}
+      {atual === 'acesso' && <AcessoDaTurma turma={turma}><AcoesTurma key={id} turma={turma} aoExcluir={() => concluir('/professor/turmas', { longe: true })} /></AcessoDaTurma>}
+      {atual === 'notas' && <Notas turma={turma} />}
+      {atual === 'lousa' && <ListaLousas turma={turma} />}
     </>
   );
 }

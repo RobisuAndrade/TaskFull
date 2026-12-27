@@ -3,10 +3,9 @@ import { Copy, Send } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { useGuardado } from '../lib/voltar.jsx';
 import { porTema } from '../lib/consultas.js';
+import { combina } from '../lib/busca.js';
 import { AbasMateriais } from './Predefinidas.jsx';
 import { Campo, IconePub, OpcoesTurma, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
-
-const limpo = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 export function Materiais() {
   const { e } = useDados();
@@ -14,7 +13,7 @@ export function Materiais() {
   const [busca, setBusca] = useGuardado('busca', '');
   const [turma, setTurma] = useGuardado('turma', '');
   const todos = [...e.guardados, ...e.publicacoes.filter((p) => p.tipo === 'material')];
-  const achados = todos.filter((p) => (!turma || (turma === 'eu' ? !p.turmaId : p.turmaId === turma)) && limpo(`${p.titulo} ${p.tema} ${p.texto} ${p.anexos.map((a) => a.nome).join(' ')}`).includes(limpo(busca.trim())));
+  const achados = todos.filter((p) => (!turma || (turma === 'eu' ? !p.turmaId : p.turmaId === turma)) && combina(busca, p.titulo, p.tema, p.texto, ...p.anexos.map((a) => a.nome)));
   return (
     <>
       <Topo titulo="Materiais"><Link className="btn forte" to="/professor/publicar?tipo=material">Novo material</Link></Topo>

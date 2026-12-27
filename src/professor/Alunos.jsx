@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from '../lib/contexto.jsx';
-import { useEtapa, useVoltar } from '../lib/voltar.jsx';
-import { fichasDe, gruposDe, proximasAulas, todosAlunos } from '../lib/consultas.js';
-import { deCampos, diaLongo, hora, paraCampoData, quando, somaDias } from '../lib/datas.js';
-import { Avatar, Campo, Confirmar, NaoAchei, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
-import { CopiarLink } from '../ui/CopiarLink.jsx';
-import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
+import { useEtapa, useGuardado } from '../lib/voltar.jsx';
+import { diasDeAula, fichasDe, gruposDe, todosAlunos } from '../lib/consultas.js';
+import { combina } from '../lib/busca.js';
+import { deCampos, DIAS_SEMANA, horaCurta, paraCampoData, quando, somaDias } from '../lib/datas.js';
+import { Avatar, Campo, Ficha, Guias, NaoAchei, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
+import { SeloDia } from '../ui/Dias.jsx';
 import { ListaLousas } from '../lousa/ListaLousas.jsx';
-import { FormAula } from './Agenda.jsx';
 import { CartaoContato, ERRO_TELEFONE } from './Contato.jsx';
 import { lerTelefone } from '../lib/folgas.js';
-import { Conteudo } from './Turmas.jsx';
+import { AcessoDoAluno, LinkDoAluno } from './Acesso.jsx';
+import { Aulas } from './Aulas.jsx';
+import { Estudo } from './Estudo.jsx';
 
 export function AbasAlunos({ aba }) {
   const telefone = useTelefone();
@@ -21,9 +22,6 @@ export function AbasAlunos({ aba }) {
     </nav>
   );
 }
-
-const LinkDoAluno = ({ ficha, className }) => <CopiarLink caminho={`/acesso/${ficha.codigo}`} rotulo="Copiar link do aluno" copiado={`Link de ${ficha.nome} copiado. Mande só para essa pessoa.`} className={className} />;
-const grupoDe = (e, ficha) => gruposDe(e).find((t) => t.id === ficha.grupo);
 
 function NovoAluno({ aoFechar }) {
   const { e, acoes, avisar } = useDados();
@@ -98,107 +96,75 @@ function Excluidos() {
 export function Alunos() {
   const { e } = useDados();
   const [novo, etapa] = useEtapa('novo', false);
-  const todos = todosAlunos(e);
+  const [busca, setBusca] = useGuardado('busca', '');
+  const [dia, setDia] = useGuardado('dia', null);
+  const todos = todosAlunos(e).map((a) => ({ ...a, dias: diasDeAula(e, a.turmaIds), telefone: e.contatos[a.id]?.telefone ?? '' }));
+  const noDia = (d) => todos.filter((a) => a.dias.some((x) => x.dia === d)).length;
+  const comAula = [1, 2, 3, 4, 5, 6, 0].filter((d) => d === dia || noDia(d));
+  const achados = todos.filter((a) => (dia === null || a.dias.some((x) => x.dia === dia)) && combina(busca, a.nome, a.turma, a.email, a.usuario, a.telefone, ...a.dias.map((x) => DIAS_SEMANA[x.dia])));
   return (
     <>
       <Topo titulo="Alunos">{!novo && <button type="button" className="btn forte" onClick={() => etapa.abrir()}>Novo aluno</button>}</Topo>
       <AbasAlunos aba="alunos" />
       {novo && <NovoAluno aoFechar={etapa.fechar} />}
-      {todos.length ? (
+      {todos.length > 0 && (
+        <div className="form procurar">
+          <Campo rotulo="Procurar aluno" type="search" placeholder="Nome, turma, e-mail ou telefone" value={busca} onChange={(ev) => setBusca(ev.target.value)} />
+          {comAula.length > 0 && (
+            <div className="fichas" role="group" aria-label="Mostrar quem tem aula em">
+              <Ficha tipo="radio" name="dia" checked={dia === null} onChange={() => setDia(null)}>Todos os dias</Ficha>
+              {comAula.map((d) => <label key={d} className="ficha do-dia" data-dia={d}><input type="radio" name="dia" checked={dia === d} onChange={() => setDia(d)} />{DIAS_SEMANA[d]}<span className="numeros" aria-label={`${noDia(d)} com aula`}>{noDia(d)}</span></label>)}
+            </div>
+          )}
+        </div>
+      )}
+      {achados.length ? (
         <ul className="lista">
-          {todos.map((a) => (
-            <li key={a.id}><Avatar nome={a.nome} foto={a.foto} /><div className="meio"><Link to={a.para}>{a.nome}</Link><p className="suave menor">{a.turma ?? 'Sem turma'}{a.peloLink && ' · entrou pelo link da turma'}</p></div>{a.esperando && <Selo cor="sol">Ainda não entrou</Selo>}</li>
+          {achados.map((a) => (
+            <li key={a.id}>
+              <Avatar nome={a.nome} foto={a.foto} />
+              <div className="meio">
+                <Link to={a.para}>{a.nome}</Link><p className="suave menor">{a.turma ?? 'Sem turma'}</p>
+              </div>
+              {a.bloqueado ? <Selo cor="vermelho">Bloqueado</Selo> : a.esperando && <Selo cor="sol">Ainda não entrou</Selo>}
+              <div className="dias dos-alunos">{a.dias.slice(0, 3).map((x) => <SeloDia key={`${x.dia}${x.horario}`} dia={x.dia} hora={horaCurta(x.horario)} />)}{a.dias.length > 3 && <span className="suave menor">e mais {a.dias.length - 3}</span>}{!a.dias.length && <span className="suave menor">Sem aula marcada</span>}</div>
+            </li>
           ))}
         </ul>
-      ) : !novo && <Vazio titulo="Nenhum aluno ainda">Cadastre o primeiro e mande o link para ele criar a senha.</Vazio>}
+      ) : todos.length ? <Vazio titulo="Ninguém com essa busca"><button type="button" className="btn" onClick={() => { setBusca(''); setDia(null); }}>Mostrar todos</button></Vazio>
+        : !novo && <Vazio titulo="Nenhum aluno ainda">Cadastre o primeiro e mande o link para ele criar a senha.</Vazio>}
       <Excluidos />
     </>
   );
 }
 
-function AcoesAluno({ ficha }) {
-  const { acoes, avisar } = useDados();
-  const { concluir } = useVoltar();
-  const [enviando, enviar] = useEnvio();
-  const [renomeando, etapa] = useEtapa('renomear', false);
-  const [nome, setNome] = useState(ficha.nome);
-  if (renomeando) {
-    return (
-      <form className="form" style={{ gap: 12 }} onSubmit={(ev) => { ev.preventDefault(); if (nome.trim()) enviar(async () => { if (await acoes.renomearAluno(ficha.id, nome.trim()) !== false) { etapa.fechar(); avisar('Nome trocado.'); } }); }}>
-        <Campo rotulo="Nome do aluno" required autoFocus maxLength={60} value={nome} onChange={(ev) => setNome(ev.target.value)} />
-        <div className="fichas"><button className="btn forte" disabled={enviando}>Salvar</button><button type="button" className="btn claro" onClick={etapa.fechar}>Cancelar</button></div>
-      </form>
-    );
-  }
-  return (
-    <div className="fichas acoes-turma">
-      <button type="button" className="btn claro" onClick={() => { setNome(ficha.nome); etapa.abrir(); }}>Trocar nome</button>
-      <Confirmar rotulo="Excluir aluno" pergunta={`Excluir ${ficha.nome}? A pessoa deixa de entrar e as aulas saem da agenda. Atividades e notas ficam guardadas, e dá para restaurar.`} sim="Excluir aluno" disabled={enviando}
-        aoConfirmar={() => enviar(async () => { concluir('/professor/alunos', { longe: true }); if (await acoes.excluirAluno(ficha.id) !== false) avisar('Aluno excluído. Para trazer de volta, use Restaurar, no fim da tela Alunos.'); })} />
-    </div>
-  );
-}
+const GUIAS = [['aulas', 'Próximas aulas', 'Aulas'], ['estudo', 'Atividades e estudo', 'Estudo'], ['contatos', 'Contatos'], ['acesso', 'Acesso'], ['lousa', 'Lousa']];
 
 export function Aluno() {
-  const { e, acoes, avisar, conta, demo } = useDados();
-  const { id } = useParams();
-  const [enviando, enviar] = useEnvio();
-  const [marcando, etapa] = useEtapa('marcar', false);
+  const { e } = useDados();
+  const { id, aba = 'aulas' } = useParams();
   const ficha = fichasDe(e).find((t) => t.id === id);
-  if (!ficha) return <NaoAchei para="/professor/alunos" />;
-  const aluno = e.alunos.find((a) => a.id === id);
-  const grupo = grupoDe(e, ficha);
-  const aulas = proximasAulas(e, Date.now(), id);
-  const mudarGrupo = (ev) => {
-    const novo = ev.target.value;
-    enviar(async () => { if (await acoes.mudarGrupo(id, novo || null) !== false) avisar(novo ? `${ficha.nome} agora está em ${gruposDe(e).find((t) => t.id === novo).nome}.` : `${ficha.nome} ficou sem turma.`); });
-  };
+  const aluno = e.alunos.find((a) => a.id === id && (!ficha || a.turmaId === id));
+  if (!aluno) return <NaoAchei para="/professor/alunos" />;
+  const grupo = gruposDe(e).find((t) => t.id === (ficha ? ficha.grupo : aluno.turmaId));
+  const turmas = [ficha, grupo].filter(Boolean);
+  const nome = ficha?.nome ?? aluno.nome;
+  const dias = diasDeAula(e, turmas.map((t) => t.id));
+  // Sem cadastro próprio não há aula nem lousa individual: as dele são as da turma.
+  const guias = GUIAS.filter(([k]) => ficha || k !== 'lousa');
+  const atual = guias.some(([k]) => k === aba) ? aba : 'aulas';
   return (
     <>
-      <Topo titulo={ficha.nome} sub={grupo?.nome ?? 'Sem turma'} voltar="/professor/alunos">
-        <LinkDoAluno key={ficha.codigo} ficha={ficha} />
-        <Link className="btn forte" to={`/professor/publicar?turma=${id}`}>Publicar</Link>
+      <Topo titulo={nome} sub={grupo?.nome ?? 'Sem turma'} voltar="/professor/alunos">
+        {ficha && !ficha.entrou && !aluno.bloqueado && atual !== 'acesso' && <LinkDoAluno key={ficha.codigo} ficha={ficha} />}
       </Topo>
-      <div className="colunas lado">
-        <div>
-          <section className="bloco">
-            <div className="linha-titulo"><h2>Próximas aulas</h2>{!marcando && <button type="button" className="btn" onClick={() => etapa.abrir()}>Marcar aula</button>}</div>
-            {marcando && <div className="cartao" style={{ marginBottom: 14 }}><FormAula turmaFixa={id} aoFechar={etapa.fechar} aoSalvar={etapa.fechar} /></div>}
-            {aulas.length ? <ul className="lista">{aulas.slice(0, 4).map((a) => <li key={a.id}><div className="meio"><b>{diaLongo(a.inicio)}</b><span className="suave menor">{hora(a.inicio)}, {a.minutos} minutos{a.assunto && ` · ${a.assunto}`}</span></div><SalvarAgenda aula={a} turma={ficha} professor /></li>)}</ul>
-              : !marcando && <Vazio titulo="Nenhuma aula marcada só com este aluno" />}
-            {aulas.length > 4 && <Link className="link" to="/professor/agenda">Ver todas na agenda ({aulas.length})</Link>}
-          </section>
-          <section className="bloco">
-            <h2>Só para {ficha.nome.split(' ')[0]}</h2>
-            <Conteudo turma={ficha} />
-          </section>
-          <section className="bloco">
-            <h2>Lousa</h2>
-            <ListaLousas turma={ficha} />
-          </section>
-        </div>
-        <div className="form" style={{ alignContent: 'start' }}>
-          {aluno?.foto && <img className="avatar foto-aluno" src={aluno.foto} alt={`Foto de ${ficha.nome}`} />}
-          <section className="cartao">
-            <h2>Acesso</h2>
-            {ficha.entrou ? (
-              <>
-                <p style={{ margin: '6px 0 12px' }}>{aluno.usuario ? <>Entra com o usuário <b>{aluno.usuario}</b>.</> : <>Entra com o e-mail <b style={{ overflowWrap: 'anywhere' }}>{aluno.email}</b>.</>}</p>
-                <div className="form" style={{ gap: 8 }}>
-                  {aluno.email && !demo && (
-                    <button type="button" className="btn" disabled={enviando} onClick={() => enviar(async () => { avisar(await conta.recuperar(aluno.email) ?? `E-mail enviado para ${aluno.email}. Peça para olhar também no spam.`); })}>Enviar e-mail para trocar a senha</button>
-                  )}
-                  <Confirmar key={ficha.codigo} rotulo={aluno.email ? 'Perdeu o e-mail também' : 'Esqueceu a senha'} className="btn claro" pergunta={`Liberar uma senha nova para ${ficha.nome}? A senha e o link atuais param de funcionar. Atividades e notas continuam.`} sim="Liberar" disabled={enviando}
-                    aoConfirmar={() => enviar(async () => { if (await acoes.liberarSenha(id) !== false) avisar('Pronto. Copie o link novo e mande para o aluno criar outra senha.'); })} />
-                </div>
-              </>
-            ) : <p style={{ marginTop: 6 }}>Ainda não entrou. Mande o link para {ficha.nome.split(' ')[0]} criar a senha.</p>}
-          </section>
-          <CartaoContato key={`contato-${id}`} aluno={aluno} />
-          <Campo rotulo="Turma" filho="select" disabled={enviando} dica="Na turma, o aluno também vê as aulas e atividades dela." value={grupo?.id ?? ''} onChange={mudarGrupo}><option value="">Sem turma</option>{gruposDe(e).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</Campo>
-        </div>
-      </div>
-      <section className="bloco" style={{ marginTop: 40 }} aria-label="Trocar nome ou excluir"><AcoesAluno key={id} ficha={ficha} /></section>
+      {(dias.length > 0 || aluno.bloqueado) && <div className="dias da-pagina">{aluno.bloqueado && <Selo cor="vermelho">Bloqueado</Selo>}{dias.map((x) => <SeloDia key={`${x.dia}${x.horario}`} dia={x.dia} hora={horaCurta(x.horario)} />)}</div>}
+      <Guias rotulo="Partes do aluno" base={`/professor/alunos/${id}`} aba={atual} guias={guias} />
+      {atual === 'aulas' && <Aulas turmas={turmas} marcarEm={(ficha ?? grupo).id} />}
+      {atual === 'estudo' && <Estudo destino={ficha} aluno={aluno} grupo={grupo} />}
+      {atual === 'contatos' && <div className="estreito form">{aluno.foto && <img className="avatar foto-aluno" src={aluno.foto} alt={`Foto de ${nome}`} />}<CartaoContato key={id} aluno={aluno} /></div>}
+      {atual === 'acesso' && <AcessoDoAluno key={id} aluno={aluno} ficha={ficha} grupo={grupo} />}
+      {atual === 'lousa' && <ListaLousas turma={ficha} />}
     </>
   );
 }
