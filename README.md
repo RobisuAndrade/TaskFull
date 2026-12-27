@@ -30,7 +30,7 @@ Abra http://localhost:5173. Para ver professor e aluno ao mesmo tempo, abra duas
 
 ## Onde fica cada coisa
 
-- `src/professor` e `src/aluno`: as telas
+- `src/professor`, `src/aluno` e `src/admin`: as telas
 - `src/ui`: peças usadas nos dois lados (áudio, texto corrigido, menu)
 - `src/lib/dadosFirebase.jsx`: lê e grava no banco. `dadosDemo.jsx` faz o mesmo na demonstração
 - `database.rules.json`: quem pode ler e gravar cada coisa
@@ -51,12 +51,18 @@ As cinco variáveis de `.env.exemplo` têm os mesmos nomes nos dois, com valores
 
 No Firebase: Realtime Database, aba Regras, cole o conteúdo de `database.rules.json` e publique. Repita nos dois projetos sempre que o arquivo mudar.
 
+### Administrador
+
+O administrador tem um painel (`/admin`) com os professores, as turmas e os números de cada um. Ele não lê as respostas nem as correções dos alunos. Só dá para criar um administrador dentro do Firebase, nunca pelo site. Em cada projeto:
+
+1. Authentication, aba Users, "Add user". Para entrar com um nome de usuário, use `nome@taskfull.local` no e-mail (em minúsculas). No site, basta digitar o nome.
+2. Copie o "User UID" dessa conta.
+3. Realtime Database, aba Dados: crie `admins`, dentro dele o UID, com o valor `true` (tipo booleano).
+
+Um nome de usuário não recebe e-mail. Se esquecer a senha, apague a conta no Firebase, crie outra e troque o UID em `admins`.
+
 ### Liberar um professor
 
-Qualquer pessoa pode criar conta, mas só vira professor quem for liberado:
-
-1. A pessoa cria a conta em "Sou professor e quero criar conta" e manda o código que aparece.
-2. No Firebase, em Realtime Database, aba Dados, crie `liberados`, dentro dele o código, com o valor `true` (sem aspas, tipo booleano).
-3. A página da pessoa muda sozinha.
+A pessoa cria a conta em "Sou professor e quero criar conta" e o pedido aparece no painel, com os botões Liberar e Recusar. Bloquear um professor não apaga nada.
 
 Nunca colocar senha, conta de serviço ou arquivo `.env.local` neste repositório.

@@ -9,6 +9,7 @@ import { connectDatabaseEmulator, get, getDatabase, onValue, push, ref, serverTi
 import { config, usarEmulador } from './config.js';
 import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
 import { alunosDa } from './consultas.js';
+import { montarAdmin } from './admin.js';
 import { AJUSTES_PADRAO, caminhos, montarEstado, papelDe, VAZIO } from './montar.js';
 
 const app = initializeApp(config);
@@ -21,7 +22,7 @@ if (usarEmulador) {
 }
 
 const ERROS = {
-  'auth/invalid-credential': 'E-mail ou senha errados.',
+  'auth/invalid-credential': 'E-mail, usuário ou senha errados.',
   'auth/wrong-password': 'E-mail ou senha errados.',
   'auth/user-not-found': 'E-mail ou senha errados.',
   'auth/invalid-email': 'Confira o e-mail. Ele precisa ter @ e o final, como .com',
@@ -80,7 +81,12 @@ export default function ProvedorFirebase({ children }) {
     for (const c of quero) {
       if (ouvindo.current.has(c)) continue;
       ouvindo.current.set(c, () => {});
-      ouvindo.current.set(c, onValue(ref(db, c), (s) => setRaw((r) => ({ ...r, [c]: s.val() })), () => { setRaw((r) => ({ ...r, [c]: null })); setFalha(true); }));
+      ouvindo.current.set(c, onValue(ref(db, c), (s) => setRaw((r) => ({ ...r, [c]: s.val() })), () => {
+        if (!ouvindo.current.has(c)) return;
+        setRaw((r) => ({ ...r, [c]: null }));
+        // Estes dois só faltam quando as regras novas ainda não foram publicadas; o resto do site segue igual.
+        if (!/^(admins|pedidos)\//.test(c)) setFalha(true);
+      }));
     }
     for (const [c, parar] of ouvindo.current) if (!quero.has(c)) { parar(); ouvindo.current.delete(c); }
   }, [uid, chaveQuerer]);
@@ -89,6 +95,8 @@ export default function ProvedorFirebase({ children }) {
   useEffect(() => { if (completo) setAbriu(uid); }, [completo, uid]);
 
   const papel = uid ? papelDe(raw, uid) : null;
+  useEffect(() => setFalha(false), [papel]);
+  const admin = useMemo(() => (papel === 'admin' ? montarAdmin(raw) : null), [papel, raw]);
   const e = useMemo(() => {
     if (!uid) return VAZIO;
     const x = montarEstado(raw, uid, usuario.email);
@@ -121,6 +129,9 @@ export default function ProvedorFirebase({ children }) {
       return r;
     });
     return {
+      liberar: (id) => gravar({ [`liberados/${id}`]: true }),
+      bloquear: (id) => gravar({ [`liberados/${id}`]: null }),
+      recusar: (id) => gravar({ [`pedidos/${id}`]: null }),
       salvarAjustes: ({ nome, comoChamam, espaco, idioma, cor }) => {
         const m = { [`perfis/${atual.current.uid}`]: { nome, comoChamam, espaco, idioma, cor } };
         for (const t of atual.current.e.turmas) m[`convites/${t.codigo}`] = convite(t, { comoChamam, espaco, cor });
@@ -191,13 +202,17 @@ export default function ProvedorFirebase({ children }) {
 
   // Estas devolvem o texto do erro, ou null se deu certo. As telas mostram embaixo do campo.
   const conta = useMemo(() => {
+    const pedir = (u, nome) => update(ref(db), { [`pedidos/${u.uid}`]: { nome: nome.slice(0, 40), email: u.email, em: serverTimestamp() } });
     const tentar = async (fn) => { try { await fn(); return null; } catch (x) { console.error(x); return explicarErro(x); } };
     return {
       entrar: (email, senha) => tentar(() => signInWithEmailAndPassword(auth, email, senha)),
-      criar: (nome, email, senha) => tentar(async () => {
+      criar: (nome, email, senha, professor) => tentar(async () => {
         const { user } = await createUserWithEmailAndPassword(auth, email, senha);
         await updateProfile(user, { displayName: nome });
+        // Se o pedido falhar, a tela seguinte tem um botão para pedir de novo.
+        if (professor) await pedir(user, nome).catch((x) => console.error(x));
       }),
+      pedirLiberacao: (nome) => tentar(() => pedir(auth.currentUser, nome)),
       recuperar: async (email) => {
         const erro = await tentar(() => sendPasswordResetEmail(auth, email));
         return erro;
@@ -215,6 +230,7 @@ export default function ProvedorFirebase({ children }) {
   }, []);
 
   const fase = usuario === undefined || (uid && abriu !== uid) ? 'carregando' : !uid ? 'fora' : papel;
-  const valor = useMemo(() => ({ demo: false, fase, usuario, e, acoes, conta, aviso, avisar, conectado, falha }), [fase, usuario, e, acoes, conta, aviso, avisar, conectado, falha]);
+  const pediu = Boolean(uid && raw[`pedidos/${uid}`]);
+  const valor = useMemo(() => ({ demo: false, fase, usuario, e, admin, pediu, acoes, conta, aviso, avisar, conectado, falha }), [fase, usuario, e, admin, pediu, acoes, conta, aviso, avisar, conectado, falha]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

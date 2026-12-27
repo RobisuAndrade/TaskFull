@@ -1,0 +1,62 @@
+// Contas do painel do administrador. Sem Firebase, para dar para testar.
+const lista = (o) => Object.entries(o ?? {});
+
+// Quem entra com nome de usuário usa, por dentro, um e-mail que não existe de verdade.
+// O final .local não pode ser registrado por ninguém, então nenhum e-mail do site vai parar com estranhos.
+export const FINAL_USUARIO = '@taskfull.local';
+export const emailDoLogin = (t) => {
+  const x = t.trim();
+  if (x.includes('@')) return x;
+  return /^[a-z0-9._-]{3,30}$/i.test(x) ? `${x.toLowerCase()}${FINAL_USUARIO}` : '';
+};
+
+// Os códigos criados pelo Firebase guardam, nas 8 primeiras letras, a hora em que nasceram.
+const LETRAS = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+export const quandoDoId = (id) => {
+  if (!/^-[\w-]{19}$/.test(id)) return null;
+  return [...id.slice(0, 8)].reduce((n, c) => n * 64 + LETRAS.indexOf(c), 0);
+};
+
+export const PARTES_ADMIN = ['liberados', 'pedidos', 'perfis', 'turmas', 'alunos', 'publicacoes', 'aulas'];
+
+// Junta tudo por professor. situacao: 'liberado', 'bloqueado' (já usou o site) ou 'esperando' (nunca foi liberado).
+export function montarAdmin(raw) {
+  const { liberados, pedidos, perfis, turmas, alunos, publicacoes, aulas } = Object.fromEntries(PARTES_ADMIN.map((p) => [p, raw[p] ?? {}]));
+  const novidades = [];
+  const daTurma = lista(turmas).map(([id, t]) => {
+    const pubs = lista(publicacoes[id]);
+    const marcadas = lista(aulas[id]);
+    const suas = [
+      { id, tipo: 'turma', titulo: t.nome, em: quandoDoId(id) },
+      ...pubs.map(([p, x]) => ({ id: p, tipo: x.tipo, titulo: x.titulo, em: x.criadaEm })),
+      ...marcadas.map(([a, x]) => ({ id: a, tipo: 'aula', titulo: x.assunto || 'Sem assunto', em: quandoDoId(a) })),
+    ].filter((x) => x.em).map((x) => ({ ...x, turma: t.nome, professorId: t.professorId }));
+    novidades.push(...suas);
+    return {
+      id, nome: t.nome, dia: t.dia, horario: t.horario, professorId: t.professorId,
+      alunos: lista(alunos[id]).length,
+      atividades: pubs.filter(([, p]) => p.tipo === 'atividade').length,
+      materiais: pubs.filter(([, p]) => p.tipo === 'material').length,
+      aulas: marcadas.length,
+    };
+  }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  novidades.sort((a, b) => b.em - a.em);
+
+  const soma = (ts, k) => ts.reduce((n, t) => n + t[k], 0);
+  const contar = (ts) => ({ turmas: ts.length, alunos: soma(ts, 'alunos'), atividades: soma(ts, 'atividades'), materiais: soma(ts, 'materiais'), aulas: soma(ts, 'aulas') });
+  const ids = new Set([liberados, pedidos, perfis].flatMap((o) => Object.keys(o)).concat(daTurma.map((t) => t.professorId)));
+  const professores = [...ids].map((id) => {
+    const suas = daTurma.filter((t) => t.professorId === id);
+    return {
+      id,
+      nome: perfis[id]?.nome ?? pedidos[id]?.nome ?? 'Professor sem nome',
+      email: pedidos[id]?.email ?? '',
+      pediuEm: pedidos[id]?.em ?? null,
+      situacao: liberados[id] === true ? 'liberado' : perfis[id] || suas.length ? 'bloqueado' : 'esperando',
+      turmas: suas,
+      total: contar(suas),
+      ultima: novidades.find((n) => n.professorId === id)?.em ?? null,
+    };
+  }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  return { professores, novidades, total: { professores: professores.filter((p) => p.situacao === 'liberado').length, ...contar(daTurma) } };
+}

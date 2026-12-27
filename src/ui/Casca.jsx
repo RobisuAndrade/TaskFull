@@ -1,10 +1,11 @@
 import { NavLink, Link, Navigate, Outlet, useNavigate } from 'react-router-dom';
-import { BookOpen, CalendarDays, ChartNoAxesColumn, House, Pencil, Users } from 'lucide-react';
+import { BookOpen, CalendarDays, ChartNoAxesColumn, House, LayoutDashboard, Pencil, Users } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { paraCorrigir } from '../lib/consultas.js';
 import { Avatar } from './Pecas.jsx';
 
 const MENU = {
+  admin: [['', 'Painel', LayoutDashboard], ['professores', 'Professores', Users]],
   professor: [['', 'Início', House], ['turmas', 'Turmas', Users], ['corrigir', 'Corrigir', Pencil], ['agenda', 'Agenda', CalendarDays], ['materiais', 'Materiais', BookOpen]],
   aluno: [['', 'Início', House], ['materiais', 'Materiais', BookOpen], ['agenda', 'Agenda', CalendarDays], ['notas', 'Notas', ChartNoAxesColumn]],
 };
@@ -22,11 +23,12 @@ function FaixaDemo({ papel }) {
 }
 
 export function Casca({ papel }) {
-  const { e, demo, conectado, falha } = useDados();
+  const { e, demo, conectado, falha, admin, usuario } = useDados();
   const aluno = e.alunos.find((a) => a.id === e.alunoAtual);
   if (papel === 'aluno' && !aluno) return <Navigate to="/" replace />;
   const fila = papel === 'professor' ? paraCorrigir(e).length : 0;
-  const nome = papel === 'professor' ? e.ajustes.comoChamam : aluno.nome;
+  const pedidos = admin?.professores.filter((p) => p.situacao === 'esperando').length ?? 0;
+  const nome = papel === 'admin' ? usuario.displayName || 'Administrador' : papel === 'professor' ? e.ajustes.comoChamam : aluno.nome;
   return (
     <div className="app com-lateral">
       {demo && <FaixaDemo papel={papel} />}
@@ -39,12 +41,13 @@ export function Casca({ papel }) {
             <NavLink key={para} to={`/${papel}/${para}`} end={!para}>
               <Icone size={20} aria-hidden="true" />{rotulo}
               {para === 'corrigir' && fila > 0 && <span className="contador" aria-label={`${fila} para corrigir`}>{fila}</span>}
+              {para === 'professores' && pedidos > 0 && <span className="contador" aria-label={`${pedidos} esperando liberação`}>{pedidos}</span>}
             </NavLink>
           ))}
         </nav>
-        <Link className="quem" to={papel === 'professor' ? '/professor/ajustes' : demo ? '/' : '/aluno/conta'} aria-label={papel === 'professor' ? `${nome}, abrir ajustes` : `${nome}, sua conta`}>
+        {papel === 'admin' ? <div className="quem"><Avatar nome={nome} cor="var(--sol)" /><span>{nome}</span></div> : <Link className="quem" to={papel === 'professor' ? '/professor/ajustes' : demo ? '/' : '/aluno/conta'} aria-label={papel === 'professor' ? `${nome}, abrir ajustes` : `${nome}, sua conta`}>
           <Avatar nome={e.ajustes.nome && papel === 'professor' ? e.ajustes.nome : nome} cor="var(--sol)" /><span>{nome}</span>
-        </Link>
+        </Link>}
       </div>
       <main key={papel}><Outlet /></main>
     </div>

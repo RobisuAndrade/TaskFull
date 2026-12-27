@@ -1,4 +1,6 @@
 // Transforma o que vem do banco no formato que as telas usam. Sem Firebase, para dar para testar.
+import { PARTES_ADMIN } from './admin.js';
+
 export const AJUSTES_PADRAO = { nome: 'Professor', comoChamam: 'Professor', email: '', espaco: 'TaskFull', idioma: 'es-ES', cor: 'azul' };
 export const VAZIO = { ajustes: AJUSTES_PADRAO, alunoAtual: null, turmas: [], alunos: [], publicacoes: [], entregas: [], correcoes: {}, aulas: [], rascunhos: {}, lembretes: [] };
 
@@ -6,7 +8,8 @@ const lista = (o) => Object.entries(o ?? {});
 
 // Quais pedaços do banco esta pessoa precisa ouvir. A lista cresce conforme as respostas chegam.
 export function caminhos(raw, uid) {
-  const c = [`liberados/${uid}`, `usuarios/${uid}`];
+  const c = [`admins/${uid}`, `liberados/${uid}`, `usuarios/${uid}`];
+  if (raw[`admins/${uid}`] === true) return [c[0], ...PARTES_ADMIN];
   if (raw[`liberados/${uid}`] === true) {
     c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`);
     for (const [t] of lista(raw[`professorTurmas/${uid}`])) {
@@ -16,11 +19,11 @@ export function caminhos(raw, uid) {
     const { turmaId: t, professorId } = raw[`usuarios/${uid}`];
     c.push(`perfis/${professorId}`, `turmas/${t}`, `publicacoes/${t}`, `aulas/${t}`);
     for (const no of ['alunos', 'vistos', 'entregas', 'correcoes', 'lembretes']) c.push(`${no}/${t}/${uid}`);
-  }
+  } else if (c.every((x) => raw[x] !== undefined)) c.push(`pedidos/${uid}`);
   return c;
 }
 
-export const papelDe = (raw, uid) => (raw[`liberados/${uid}`] === true ? 'professor' : raw[`usuarios/${uid}`] ? 'aluno' : 'semTurma');
+export const papelDe = (raw, uid) => (raw[`admins/${uid}`] === true ? 'admin' : raw[`liberados/${uid}`] === true ? 'professor' : raw[`usuarios/${uid}`] ? 'aluno' : 'semTurma');
 
 const arrumarCorrecao = (c) => ({
   marcas: Object.values(c.marcas ?? {}).map((m) => ({ novo: '', ...m })), notasAudio: [], comentarioAudio: null,
@@ -32,7 +35,7 @@ export const arrumarPub = (id, turmaId, p, status, vistoPor = []) => ({
 
 export function montarEstado(raw, uid, email = '') {
   const papel = papelDe(raw, uid);
-  if (papel === 'semTurma') return VAZIO;
+  if (papel === 'semTurma' || papel === 'admin') return VAZIO;
   const prof = papel === 'professor';
   const turmasIds = prof ? lista(raw[`professorTurmas/${uid}`]).map(([t]) => t) : [raw[`usuarios/${uid}`].turmaId];
   // O professor ouve a turma inteira; o aluno, só a parte dele.

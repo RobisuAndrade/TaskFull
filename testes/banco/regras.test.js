@@ -30,12 +30,13 @@ const passado = Date.now() - 86_400_000;
 const pub = (x) => ({ tipo: 'atividade', titulo: 'Um', texto: 'x', tema: '', link: '', respostas: ['texto'], prazo: futuro, criadaEm: 1, ...x });
 const correcao = { marcas: [{ ini: 0, fim: 0, novo: 'a' }], comentario: 'oi', nota: 8.5, entregaEm: 1 };
 const entrega = () => ({ texto: 'hola', enviadaEm: serverTimestamp() });
-let prof, outro, ana, bia, nova, fora;
+let prof, outro, ana, bia, nova, chefe, fora;
 
 before(async () => {
   const r = await fetch(`${URL_BANCO}/.settings/rules.json?ns=${NS}`, { method: 'PUT', headers: DONO, body: readFileSync('database.rules.json') });
   assert.equal(r.status, 200, await r.text());
   await semear({
+    admins: { chefe: true },
     liberados: { prof: true, outro: true },
     perfis: { prof: { nome: 'P', comoChamam: 'Profe', espaco: 'TaskFull', idioma: 'es-ES', cor: 'azul' } },
     professorTurmas: { prof: { t1: true } }, turmas: { t1: turma }, convites: { 'AAA-222': convite },
@@ -48,7 +49,7 @@ before(async () => {
     correcoes: { t1: { bia: { velha: { ...correcao, devolvidaEm: 1, vista: false } } } },
     aulas: { t1: { a1: { inicio: futuro, minutos: 60, assunto: '', meet: '' } } },
   });
-  [prof, outro, ana, bia, nova] = ['prof', 'outro', 'ana', 'bia', 'nova'].map(como);
+  [prof, outro, ana, bia, nova, chefe] = ['prof', 'outro', 'ana', 'bia', 'nova', 'chefe'].map(como);
   fora = como(null);
 });
 after(async () => { await Promise.all(apps.map(deleteApp)); });
@@ -141,4 +142,57 @@ test('excluir atividade apaga as respostas junto', async () => {
   for (const a of ['ana', 'bia']) for (const no of ['entregas', 'correcoes', 'correcoesAbertas', 'vistos', 'lembretes']) m[`${no}/t1/${a}/p1`] = null;
   await prof.mudar(m);
   assert.equal(await prof.ler('entregas/t1/bia'), null);
+});
+
+test('ninguém vira administrador pelo site, nem o próprio administrador cria outro', async () => {
+  for (const x of [nova, prof, ana, chefe]) await nega(x.por('admins/nova', true));
+  await nega(chefe.por('admins/chefe', null));
+  await nega(fora.por('admins/nova', true));
+  await nega(prof.ler('admins'));
+  await nega(prof.ler('admins/chefe'));
+  assert.equal(await chefe.ler('admins/chefe'), true);
+});
+
+test('só o administrador vê as listas do painel, e nunca as respostas dos alunos', async () => {
+  const painel = ['liberados', 'pedidos', 'perfis', 'turmas', 'alunos', 'publicacoes', 'aulas'];
+  for (const c of painel) {
+    await chefe.ler(c);
+    for (const x of [prof, ana, nova, fora]) await nega(x.ler(c));
+  }
+  for (const c of ['entregas', 'entregas/t1', 'correcoes/t1', 'correcoesAbertas/t1', 'rascunhosPub/prof', '/']) await nega(chefe.ler(c));
+  await nega(chefe.por('turmas/t1/nome', 'X'));
+  await nega(chefe.por('publicacoes/t1/x', pub()));
+});
+
+test('pedido de professor: só o próprio cria, uma vez, com o próprio e-mail; só o administrador apaga', async () => {
+  const novo = como('novo');
+  const pedido = (x) => ({ nome: 'Novo', email: 'novo@x.com', em: serverTimestamp(), ...x });
+  await nega(novo.por('pedidos/nova', pedido()));
+  await nega(novo.por('pedidos/novo', pedido({ email: 'ana@x.com' })));
+  await nega(novo.por('pedidos/novo', pedido({ em: 5 })));
+  await nega(novo.por('pedidos/novo', pedido({ admin: true })));
+  await novo.por('pedidos/novo', pedido());
+  await nega(novo.por('pedidos/novo', pedido()));
+  await nega(novo.por('pedidos/novo', null));
+  await nega(prof.ler('pedidos/novo'));
+  await nega(novo.por('liberados/novo', true));
+  await nega(chefe.por('liberados/novo', 'sim'));
+  await chefe.por('liberados/novo', true);
+  await novo.por('perfis/novo', { nome: 'N', comoChamam: 'N', espaco: 'x', idioma: 'es-ES', cor: 'azul' });
+  await chefe.por('pedidos/novo', null);
+});
+
+test('professor bloqueado perde tudo; os alunos continuam vendo; liberar de novo devolve', async () => {
+  await chefe.por('liberados/prof', null);
+  for (const c of ['turmas/t1', 'alunos/t1', 'publicacoes/t1', 'entregas/t1', 'correcoes/t1', 'aulas/t1']) await nega(prof.ler(c));
+  await nega(prof.por('publicacoes/t1/x', pub()));
+  await nega(prof.por('aulas/t1/y', { inicio: 1, minutos: 60 }));
+  await nega(prof.por('convites/AAA-222', { ...convite, nome: 'Z' }));
+  const eva = como('eva');
+  const entrar = { 'alunos/t1/eva': { nome: 'Eva', email: 'eva@x.com', codigo: 'AAA-222' }, 'usuarios/eva': { turmaId: 't1', professorId: 'prof' } };
+  await nega(eva.mudar(entrar));
+  assert.ok(await ana.ler('publicacoes/t1'));
+  await chefe.por('liberados/prof', true);
+  await eva.mudar(entrar);
+  await prof.por('publicacoes/t1/x', pub());
 });

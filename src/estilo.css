@@ -210,6 +210,13 @@ thead th { font-size: .875rem; color: var(--tinta-2); font-weight: 600; }
 tbody tr { border-top: 1px solid var(--linha); }
 tbody th { font-weight: 600; }
 
+/* Painel do administrador */
+.numeros-admin { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 40%), 1fr)); gap: 12px; }
+.numeros-admin dt { font-size: .875rem; color: var(--tinta-2); font-weight: 600; }
+.numeros-admin dd { font-size: 1.875rem; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; }
+.numeros-admin + .bloco { margin-top: 32px; }
+.acesso { display: flex; gap: 10px; margin-left: auto; }
+
 /* Agenda */
 .semana { display: grid; gap: 0; border: 1px solid var(--linha); border-radius: 12px; overflow: hidden; }
 .dia { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; padding: 12px 14px; }

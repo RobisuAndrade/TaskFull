@@ -12,6 +12,7 @@ import { Corrigir, FilaCorrigir } from './professor/Corrigir.jsx';
 import { Agenda } from './professor/Agenda.jsx';
 import { Materiais } from './professor/Materiais.jsx';
 import { Ajustes } from './professor/Ajustes.jsx';
+import { PainelAdmin, ProfessorAdmin, ProfessoresAdmin } from './admin/Admin.jsx';
 import { AgendaAluno, ContaAluno, InicioAluno, MateriaisAluno, MaterialAluno, NotasAluno } from './aluno/Aluno.jsx';
 import { AtividadeAluno } from './aluno/Atividade.jsx';
 
@@ -26,7 +27,7 @@ export function App() {
   if (fase === 'carregando') return <Carregando />;
   // No modo real, cada um só abre o seu lado.
   if (!demo && !convite) {
-    const casa = fase === 'professor' ? '/professor' : fase === 'aluno' ? '/aluno' : '/';
+    const casa = fase === 'admin' ? '/admin' : fase === 'professor' ? '/professor' : fase === 'aluno' ? '/aluno' : '/';
     if (casa === '/' ? pathname !== '/' : !`${pathname}/`.startsWith(`${casa}/`)) return <Navigate to={casa} replace />;
   }
   return (
@@ -46,6 +47,14 @@ export function App() {
           <Route path="ajustes" element={<Ajustes />} />
           <Route path="*" element={<NaoAchei para="/professor" />} />
         </Route>
+        {fase === 'admin' && (
+          <Route path="/admin" element={<Casca papel="admin" />}>
+            <Route index element={<PainelAdmin />} />
+            <Route path="professores" element={<ProfessoresAdmin />} />
+            <Route path="professores/:id" element={<ProfessorAdmin />} />
+            <Route path="*" element={<NaoAchei para="/admin" />} />
+          </Route>
+        )}
         <Route path="/aluno" element={<Casca papel="aluno" />}>
           <Route index element={<InicioAluno />} />
           <Route path="materiais" element={<MateriaisAluno />} />

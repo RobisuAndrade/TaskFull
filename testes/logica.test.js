@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { desmarcar, dividir, lerNota, marcar, montar } from '../src/lib/correcao.js';
 import { linkGoogleAgenda, linkMeet, linkSeguro } from '../src/lib/links.js';
 import { deCampos, inicioDaSemana, paraCampoData, proximoDiaSemana } from '../src/lib/datas.js';
+import { emailDoLogin, montarAdmin, quandoDoId } from '../src/lib/admin.js';
+import { caminhos, papelDe } from '../src/lib/montar.js';
 import { criarExemplo } from '../src/lib/exemplo.js';
 import { correcaoDe, faltamEntregar, media, paraCorrigir, porTema, proximasAulas, situacao, ultimaAtividade } from '../src/lib/consultas.js';
 
@@ -86,4 +88,42 @@ test('a marca de exemplo cai na palavra certa', () => {
 
 test('publicação sem tema vai para Geral', () => {
   assert.equal(porTema([{ criadaEm: 1, tema: '' }])[0][0], 'Geral');
+});
+
+test('entrar com usuário ou com e-mail', () => {
+  assert.equal(emailDoLogin(' Chefe '), 'chefe@taskfull.local');
+  assert.equal(emailDoLogin('ana@x.com'), 'ana@x.com');
+  for (const ruim of ['', 'ab', 'com espaço', 'a/b/c']) assert.equal(emailDoLogin(ruim), '');
+});
+
+test('administrador ouve só o que o painel usa', () => {
+  const raw = { 'admins/a': true, 'liberados/a': true };
+  assert.equal(papelDe(raw, 'a'), 'admin');
+  assert.equal(caminhos(raw, 'a').some((c) => /entregas|correcoes/.test(c)), false);
+  assert.ok(caminhos({ 'admins/n': null, 'liberados/n': null, 'usuarios/n': null }, 'n').includes('pedidos/n'));
+  assert.equal(caminhos({}, 'n').includes('pedidos/n'), false);
+});
+
+test('painel junta turmas e números por professor', () => {
+  // Código de exemplo da documentação do Firebase.
+  assert.equal(new Date(quandoDoId('-JhLeOlGIEjaIOFHR0xd')).getUTCFullYear(), 2015);
+  assert.equal(quandoDoId('t1'), null);
+  const t = (professorId, nome) => ({ professorId, nome, dia: 1, horario: '19:00', codigo: 'AAA-222' });
+  const x = montarAdmin({
+    liberados: { p: true, semPerfil: true },
+    pedidos: { p: { nome: 'Velho', email: 'p@x.com', em: 1 }, novo: { nome: 'Novo', email: 'n@x.com', em: 2 } },
+    perfis: { p: { nome: 'Paula' }, b: { nome: 'Beto' } },
+    turmas: { t1: t('p', 'A2'), t2: t('p', 'A1'), t3: t('b', 'B1') },
+    alunos: { t1: { a: {}, c: {} }, t3: { d: {} } },
+    publicacoes: { t1: { x: { tipo: 'atividade', titulo: 'Um', criadaEm: 10 }, y: { tipo: 'material', titulo: 'Dois', criadaEm: 20 } } },
+    aulas: { t2: { z: { inicio: 1, minutos: 60 } } },
+  });
+  const de = (id) => x.professores.find((p) => p.id === id);
+  assert.deepEqual(de('p').total, { turmas: 2, alunos: 2, atividades: 1, materiais: 1, aulas: 1 });
+  assert.equal(de('p').nome, 'Paula');
+  assert.equal(de('p').ultima, 20);
+  assert.deepEqual(['p', 'b', 'novo', 'semPerfil'].map((i) => de(i).situacao), ['liberado', 'bloqueado', 'esperando', 'liberado']);
+  assert.deepEqual(x.total, { professores: 2, turmas: 3, alunos: 3, atividades: 1, materiais: 1, aulas: 1 });
+  assert.equal(x.novidades[0].titulo, 'Dois');
+  assert.deepEqual(montarAdmin({}).professores, []);
 });

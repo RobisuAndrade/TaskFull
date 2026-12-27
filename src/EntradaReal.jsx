@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from './lib/contexto.jsx';
+import { emailDoLogin, FINAL_USUARIO } from './lib/admin.js';
 import { DIAS_SEMANA, horaCurta } from './lib/datas.js';
 import { Campo, Carregando, useEnvio } from './ui/Pecas.jsx';
 
@@ -12,7 +13,8 @@ const ehEmail = (t) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
 const conferir = (f, novo) => {
   const x = {};
   if (novo && !f.nome.trim()) x.nome = 'Escreva seu nome.';
-  if (!ehEmail(f.email.trim())) x.email = 'Confira o e-mail. Ele precisa ter @ e o final, como .com';
+  if (!ehEmail(novo ? f.email.trim() : emailDoLogin(f.email))) x.email = novo ? 'Confira o e-mail. Ele precisa ter @ e o final, como .com' : 'Confira o e-mail ou o usuário.';
+  else if (novo && f.email.trim().toLowerCase().endsWith(FINAL_USUARIO)) x.email = 'Use um e-mail de verdade.';
   if (novo ? f.senha.length < 8 : !f.senha) x.senha = novo ? 'Use pelo menos 8 letras ou números.' : 'Escreva sua senha.';
   return x;
 };
@@ -34,7 +36,7 @@ function FormConta({ novo, botao, codigo }) {
     enviar(async () => {
       const email = f.email.trim();
       entrando = novo && codigo ? { codigo, nome: f.nome.trim() } : null;
-      const erro = novo ? await conta.criar(f.nome.trim(), email, f.senha) : await conta.entrar(email, f.senha);
+      const erro = novo ? await conta.criar(f.nome.trim(), email, f.senha, !codigo) : await conta.entrar(emailDoLogin(email), f.senha);
       if (erro) entrando = null;
       if (erro) setErros({ geral: erro });
     });
@@ -51,7 +53,7 @@ function FormConta({ novo, botao, codigo }) {
   return (
     <form className="form" noValidate onSubmit={mandar}>
       {novo && <Campo rotulo="Seu nome" autoComplete="name" maxLength={40} value={f.nome} erro={erros.nome} onChange={muda('nome')} />}
-      <Campo rotulo="E-mail" type="email" autoComplete="email" maxLength={120} value={f.email} erro={erros.email} onChange={muda('email')} />
+      <Campo rotulo={novo ? 'E-mail' : 'E-mail ou usuário'} type={novo ? 'email' : 'text'} inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete={novo ? 'email' : 'username'} maxLength={120} value={f.email} erro={erros.email} onChange={muda('email')} />
       <Campo rotulo={novo ? 'Crie uma senha' : 'Senha'} type="password" autoComplete={novo ? 'new-password' : 'current-password'} value={f.senha} erro={erros.senha} dica={novo ? 'Pelo menos 8 letras ou números.' : undefined} onChange={muda('senha')} />
       {erros.geral && <p className="erro" role="alert">{erros.geral}</p>}
       <button className="btn forte cheio" disabled={enviando}>{enviando ? 'Aguarde' : botao}</button>
@@ -76,12 +78,24 @@ export function Porta() {
 
 // Conta criada, mas sem turma (aluno) e sem liberação (professor).
 export function SemTurma() {
-  const { usuario, conta } = useDados();
+  const { usuario, conta, pediu } = useDados();
+  const [erro, setErro] = useState('');
+  const [enviando, enviar] = useEnvio();
+  const pedir = () => enviar(async () => setErro((await conta.pedirLiberacao(usuario.displayName || usuario.email.split('@')[0])) ?? ''));
   return (
     <Moldura faixa={<h1>Sua conta está pronta</h1>}>
       <div className="form">
         <div><h2>Se você é aluno</h2><p>Abra o link da turma que o professor mandou.</p></div>
-        <div><h2>Se você é professor</h2><p style={{ marginBottom: 10 }}>Falta liberar a sua conta. Mande este código para quem cuida do site. Quando liberarem, esta página muda sozinha.</p><code className="codigo">{usuario?.uid}</code></div>
+        <div>
+          <h2>Se você é professor</h2>
+          {pediu ? <p>Seu pedido já chegou para quem cuida do site. Quando liberarem, esta página muda sozinha.</p> : (
+            <>
+              <p style={{ marginBottom: 10 }}>Falta liberar a sua conta.</p>
+              <button type="button" className="btn forte cheio" disabled={enviando} onClick={pedir}>{enviando ? 'Aguarde' : 'Pedir liberação'}</button>
+              {erro && <p className="erro" role="alert" style={{ marginTop: 8 }}>{erro}</p>}
+            </>
+          )}
+        </div>
         <button type="button" className="btn" onClick={conta.sair}>Sair</button>
       </div>
     </Moldura>
@@ -128,10 +142,10 @@ export function ConviteReal() {
 
   const faixa = <><p>Você foi convidado para</p><h1>{convite.nome}</h1><p>com {convite.comoChamam}<br />{DIAS_SEMANA[convite.dia]}, {horaCurta(convite.horario)}</p></>;
 
-  if (fase === 'professor' || fase === 'aluno') {
+  if (fase === 'professor' || fase === 'aluno' || fase === 'admin') {
     return (
       <Moldura espaco={convite.espaco} faixa={faixa}>
-        <p>{fase === 'professor' ? 'Você está na conta de professor. Para testar como aluno, abra este link em uma janela anônima.' : 'Esta conta já está em uma turma.'}</p>
+        <p>{fase !== 'aluno' ? `Você está na conta de ${fase === 'admin' ? 'administrador' : 'professor'}. Para testar como aluno, abra este link em uma janela anônima.` : 'Esta conta já está em uma turma.'}</p>
         <Link className="btn cheio" style={{ marginTop: 16 }} to={`/${fase}`}>Ir para o início</Link>
       </Moldura>
     );
