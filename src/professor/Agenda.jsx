@@ -4,6 +4,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { deCampos, diaLongo, diaMes, hora, inicioDaSemana, inicioDoDia, mesmoDia, nomeDia, paraCampoData, somaDias } from '../lib/datas.js';
 import { linkMeet } from '../lib/links.js';
+import { aindaVai } from '../lib/consultas.js';
+import { CopiarLink } from '../ui/CopiarLink.jsx';
 import { BotaoChamada, Campo, LinkAgenda, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 
 // No telefone: os sete dias em uma faixa e, embaixo, só o que há no dia tocado.
@@ -173,6 +175,7 @@ export function Agenda() {
               <p className="suave">{aula.minutos} minutos{aula.assunto && ` · ${aula.assunto}`}</p>
               <div className="form" style={{ gap: 8, marginTop: 14 }}>
                 {aula.meet ? <BotaoChamada aula={aula} texto="Abrir chamada" /> : <button type="button" className="btn sol cheio" onClick={() => setModo('editar')}>Adicionar link do Meet</button>}
+                {aindaVai(aula) && <CopiarLink key={aula.id} caminho={`/entrar/${turma.codigo}/${aula.id}`} antes={() => acoes.convidarParaAula(aula.id)} rotulo="Copiar convite desta aula" copiado="Convite copiado. O aluno abre já vendo seu nome e esta aula." className="btn cheio" />}
                 <LinkAgenda aula={aula} turma={turma} className="btn cheio" />
                 <div className="duplo" style={{ gap: 8, gridTemplateColumns: '1fr 1fr' }}>
                   <button type="button" className="btn claro" onClick={() => setModo('editar')}>Editar</button>

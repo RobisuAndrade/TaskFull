@@ -13,7 +13,7 @@ export function caminhos(raw, uid) {
   if (raw[`liberados/${uid}`] === true) {
     c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`);
     for (const [t] of lista(raw[`professorTurmas/${uid}`])) {
-      for (const no of ['turmas', 'alunos', 'publicacoes', 'vistos', 'entregas', 'correcoes', 'correcoesAbertas', 'aulas', 'lembretes']) c.push(`${no}/${t}`);
+      for (const no of ['turmas', 'alunos', 'publicacoes', 'vistos', 'entregas', 'correcoes', 'correcoesAbertas', 'aulas', 'lembretes', 'convitesAula']) c.push(`${no}/${t}`);
     }
   } else if (raw[`liberados/${uid}`] !== undefined && raw[`usuarios/${uid}`]) {
     const { turmaId: t, professorId } = raw[`usuarios/${uid}`];

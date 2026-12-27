@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from './lib/contexto.jsx';
 import { emailDoLogin, FINAL_USUARIO } from './lib/admin.js';
-import { DIAS_SEMANA, horaCurta } from './lib/datas.js';
-import { Campo, Carregando, useEnvio } from './ui/Pecas.jsx';
+import { aindaVai } from './lib/consultas.js';
+import { linkMeet } from './lib/links.js';
+import { BotaoChamada, Campo, Carregando, LinkAgenda, useEnvio } from './ui/Pecas.jsx';
+import { FaixaConvite } from './ui/FaixaConvite.jsx';
 
 export const Moldura = ({ espaco = 'TaskFull', faixa, children }) => (
   <div className="porta"><div className="faixa"><span className="logo">{espaco}</span>{faixa}</div><div className="dentro">{children}</div></div>
@@ -109,11 +111,12 @@ export function SemTurma() {
 }
 
 export function ConviteReal() {
-  const { fase, usuario, conta, avisar } = useDados();
-  const { codigo: digitado } = useParams();
+  const { e, fase, falha, usuario, conta, avisar } = useDados();
+  const { codigo: digitado, aulaId } = useParams();
   const codigo = digitado.toUpperCase();
   const navegar = useNavigate();
   const [convite, setConvite] = useState(undefined);
+  const [aulaLida, setAulaLida] = useState(null);
   const [erroLer, setErroLer] = useState(false);
   const [jaTem, setJaTem] = useState(false);
   const [nome, setNome] = useState('');
@@ -123,15 +126,24 @@ export function ConviteReal() {
   useEffect(() => {
     let vale = true;
     const certo = /^[A-Z2-9]{3}-[A-Z2-9]{3}$/.test(codigo);
-    (certo ? conta.lerConvite(codigo) : Promise.resolve(null)).then((c) => vale && setConvite(c), () => vale && setErroLer(true));
+    const ler = async () => {
+      const c = certo ? await conta.lerConvite(codigo) : null;
+      const a = c && aulaId ? await conta.lerAulaConvite(c.turmaId, aulaId) : null;
+      if (!vale) return;
+      setAulaLida(a);
+      setConvite(c);
+    };
+    ler().catch(() => vale && setErroLer(true));
     return () => { vale = false; };
-  }, [codigo, conta]);
+  }, [codigo, aulaId, conta]);
 
+  const aula = aulaLida && aindaVai(aulaLida) ? aulaLida : null;
   const juntar = async (n) => {
     const x = await conta.entrarNaTurma(codigo, convite, n);
     if (x) return x;
     avisar(`Pronto, você está na turma ${convite.nome}.`);
-    navegar('/aluno');
+    // Com aula no convite, a pessoa continua aqui e já vê o botão da chamada.
+    if (!aula) navegar('/aluno');
     return null;
   };
   useEffect(() => {
@@ -146,12 +158,28 @@ export function ConviteReal() {
   if (convite === undefined) return <Carregando />;
   if (!convite) return <Moldura faixa={<h1>Este convite não vale mais</h1>}><p>Peça um link novo para quem dá a aula.</p><Link className="link" to="/">Já tenho conta</Link></Moldura>;
 
-  const faixa = <><p>Você foi convidado para</p><h1>{convite.nome}</h1><p>com {convite.comoChamam}<br />{DIAS_SEMANA[convite.dia]}, {horaCurta(convite.horario)}</p></>;
+  const faixa = <FaixaConvite convite={convite} aula={aula} />;
 
+  if (fase === 'aluno' && !e.turmas.length && !falha) return <Carregando />;
+  const turma = fase === 'aluno' && e.turmas.find((t) => t.id === convite.turmaId);
+  if (turma) {
+    const minha = e.aulas.find((a) => a.id === aulaId && aindaVai(a)); // esta tem o link do Meet
+    return (
+      <Moldura espaco={convite.espaco} faixa={faixa}>
+        <div className="form" style={{ gap: 10 }}>
+          <h2>Você está na turma</h2>
+          {minha && !linkMeet(minha.meet) && <p>O link da chamada aparece aqui quando {convite.comoChamam} colocar.</p>}
+          {minha && linkMeet(minha.meet) && <BotaoChamada aula={minha} texto="Entrar na chamada" />}
+          {minha && <LinkAgenda aula={minha} turma={turma} className="btn cheio" />}
+          <Link className="btn claro cheio" to="/aluno">Ver minhas atividades</Link>
+        </div>
+      </Moldura>
+    );
+  }
   if (fase === 'professor' || fase === 'aluno' || fase === 'admin') {
     return (
       <Moldura espaco={convite.espaco} faixa={faixa}>
-        <p>{fase !== 'aluno' ? `Você está na conta de ${fase === 'admin' ? 'administrador' : 'professor'}. Para testar como aluno, abra este link em uma janela anônima.` : 'Esta conta já está em uma turma.'}</p>
+        <p>{fase !== 'aluno' ? `Você está na conta de ${fase === 'admin' ? 'administrador' : 'professor'}. Para testar como aluno, abra este link em uma janela anônima.` : 'Esta conta já está em outra turma.'}</p>
         <Link className="btn cheio" style={{ marginTop: 16 }} to={`/${fase}`}>Ir para o início</Link>
       </Moldura>
     );

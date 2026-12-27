@@ -37,6 +37,8 @@ const ERROS = {
 };
 export const explicarErro = (x) => ERROS[x?.code] ?? 'Não deu certo agora. Tente de novo em instantes.';
 
+const recusou = (x) => /permission/i.test(`${x.code} ${x.message}`);
+const aulaDoConvite = ({ inicio, minutos, assunto = '' }) => ({ inicio, minutos, assunto });
 const novoId = () => push(ref(db)).key;
 const corrigirPub = ({ tipo, titulo, texto, tema, link, respostas, prazo, criadaEm }) => ({ tipo, titulo, texto, tema, link, respostas, prazo, criadaEm });
 
@@ -86,7 +88,7 @@ export default function ProvedorFirebase({ children }) {
         if (!ouvindo.current.has(c)) return;
         setRaw((r) => ({ ...r, [c]: null }));
         // Estes só faltam quando as regras novas ainda não foram publicadas; o resto do site segue igual.
-        if (!/^(admins\/|pedidos\/|convitesProfessor$)/.test(c)) setFalha(true);
+        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/)/.test(c)) setFalha(true);
       }));
     }
     for (const [c, parar] of ouvindo.current) if (!quero.has(c)) { parar(); ouvindo.current.delete(c); }
@@ -124,6 +126,7 @@ export default function ProvedorFirebase({ children }) {
     const pubDe = (id) => atual.current.e.publicacoes.find((p) => p.id === id);
     const entregaPor = (id) => atual.current.e.entregas.find((x) => x.id === id);
     const convite = (t, a) => ({ turmaId: t.id, professorId: atual.current.uid, nome: t.nome, dia: t.dia, horario: t.horario, comoChamam: a.comoChamam, espaco: a.espaco, cor: a.cor });
+    const temConvite = (a) => Boolean(atual.current.raw[`convitesAula/${a.turmaId}`]?.[a.id]);
     const salvarRascunhos = (fn) => setRascunhos((antes) => {
       const r = fn({ ...antes });
       try { localStorage.setItem(`taskfull-rascunhos-${atual.current.uid}`, JSON.stringify(r)); } catch { /* vale até fechar a página */ }
@@ -140,7 +143,7 @@ export default function ProvedorFirebase({ children }) {
           return true;
         } catch (x) {
           console.error(x);
-          avisar(/permission/i.test(`${x.code} ${x.message}`) ? 'O banco recusou. Publique as regras novas no Firebase e tente de novo.' : 'Não consegui criar o link. Confira a internet e tente de novo.');
+          avisar(recusou(x) ? 'O banco recusou. Publique as regras novas no Firebase e tente de novo.' : 'Não consegui criar o link. Confira a internet e tente de novo.');
           return false;
         }
       },
@@ -207,9 +210,32 @@ export default function ProvedorFirebase({ children }) {
       salvarAulas: (aulas) => gravar(Object.fromEntries(aulas.map(({ turmaId, ...a }) => [`aulas/${turmaId}/${novoId()}`, a]))),
       mudarAula: (id, { turmaId, ...a }) => {
         const antes = atual.current.e.aulas.find((x) => x.id === id);
-        return gravar({ ...(antes.turmaId !== turmaId ? { [`aulas/${antes.turmaId}/${id}`]: null } : {}), [`aulas/${turmaId}/${id}`]: a });
+        const mudou = antes.turmaId !== turmaId;
+        return gravar({
+          ...(mudou ? { [`aulas/${antes.turmaId}/${id}`]: null } : {}), [`aulas/${turmaId}/${id}`]: a,
+          // O convite já mandado acompanha a mudança. Se a aula foi para outra turma, ele volta a mostrar só a turma.
+          ...(temConvite(antes) ? { [`convitesAula/${antes.turmaId}/${id}`]: mudou ? null : aulaDoConvite(a) } : {}),
+        });
       },
-      excluirAula: (id) => gravar({ [`aulas/${atual.current.e.aulas.find((x) => x.id === id).turmaId}/${id}`]: null }),
+      excluirAula: (id) => {
+        const a = atual.current.e.aulas.find((x) => x.id === id);
+        return gravar({ [`aulas/${a.turmaId}/${id}`]: null, ...(temConvite(a) ? { [`convitesAula/${a.turmaId}/${id}`]: null } : {}) });
+      },
+      // Deixa a aula visível para quem abrir o link, mesmo sem conta. O link do Meet fica de fora.
+      convidarParaAula: async (id) => {
+        const a = atual.current.e.aulas.find((x) => x.id === id);
+        if (temConvite(a)) return true;
+        const copia = aulaDoConvite(a);
+        try {
+          await update(ref(db), { [`convitesAula/${a.turmaId}/${id}`]: copia });
+          setRaw((r) => ({ ...r, [`convitesAula/${a.turmaId}`]: { ...r[`convitesAula/${a.turmaId}`], [id]: copia } }));
+          return true;
+        } catch (x) {
+          console.error(x);
+          avisar(recusou(x) ? 'O banco recusou. Publique as regras novas no Firebase e tente de novo.' : 'Não consegui criar o convite. Confira a internet e tente de novo.');
+          return false;
+        }
+      },
     };
   }, [gravar, avisar]);
 
@@ -232,6 +258,11 @@ export default function ProvedorFirebase({ children }) {
       },
       sair: () => signOut(auth),
       lerConvite: async (codigo) => (await get(ref(db, `convites/${codigo}`))).val(),
+      // Sem a aula (desmarcada, ou regras ainda não publicadas), o convite mostra só a turma.
+      lerAulaConvite: async (turmaId, id) => {
+        if (!/^[\w-]{1,64}$/.test(id ?? '')) return null;
+        return get(ref(db, `convitesAula/${turmaId}/${id}`)).then((s) => s.val(), () => null);
+      },
       conviteProfessorVale: async (codigo) => {
         if (!/^[a-f0-9]{32}$/.test(codigo)) return false;
         const c = (await get(ref(db, `convitesProfessor/${codigo}`))).val();
@@ -251,7 +282,7 @@ export default function ProvedorFirebase({ children }) {
           return null;
         } catch (x) {
           console.error(x);
-          const texto = /permission/i.test(`${x.code} ${x.message}`) ? 'Este convite não serve para esta conta ou não vale mais. Fale com quem cuida do site.' : explicarErro(x);
+          const texto = recusou(x) ? 'Este convite não serve para esta conta ou não vale mais. Fale com quem cuida do site.' : explicarErro(x);
           avisar(texto);
           return texto;
         }
