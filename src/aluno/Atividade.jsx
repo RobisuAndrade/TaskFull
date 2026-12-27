@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { FileText, Paperclip } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
+import { useEtapa, useVoltar } from '../lib/voltar.jsx';
 import { correcaoDe, entregaDe } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { prazo, quando } from '../lib/datas.js';
@@ -16,7 +17,7 @@ export function AtividadeAluno() {
   const { e } = useDados();
   const { id } = useParams();
   const { aluno, pubs } = useAluno();
-  const [editando, setEditando] = useState(false);
+  const [editando, etapa] = useEtapa('editar', false);
   const pub = pubs.find((p) => p.id === id && p.tipo === 'atividade');
   if (!pub) return <NaoAchei para="/aluno" />;
   const entrega = entregaDe(e, id, aluno.id);
@@ -25,8 +26,8 @@ export function AtividadeAluno() {
   return (
     <div className="estreito">
       {correcao ? <Correcao pub={pub} entrega={entrega} c={correcao} />
-        : entrega && !editando ? <Entregue pub={pub} entrega={entrega} aoEditar={() => setEditando(true)} />
-          : <Fazer key={pub.id} pub={pub} aluno={aluno} entrega={entrega} aoEntregar={() => { setEditando(false); window.scrollTo(0, 0); }} />}
+        : entrega && !editando ? <Entregue pub={pub} entrega={entrega} aoEditar={() => etapa.abrir()} />
+          : <Fazer key={pub.id} pub={pub} aluno={aluno} entrega={entrega} aoEntregar={() => { etapa.fechar(); window.scrollTo(0, 0); }} />}
     </div>
   );
 }
@@ -82,6 +83,7 @@ function Responder({ pub, aluno, entrega, aoEntregar }) {
 }
 
 function Entregue({ pub, entrega, aoEditar }) {
+  const { concluir } = useVoltar();
   const { e } = useDados();
   const podeEditar = !pub.prazo || pub.prazo > Date.now();
   return (
@@ -93,7 +95,7 @@ function Entregue({ pub, entrega, aoEditar }) {
       </div>
       <ul className="lista"><li><IconePub pub={pub} /><div className="meio"><b>{pub.titulo}</b><span className="suave menor">Entregue {quando(entrega.enviadaEm)}</span></div><Selo>Entregue</Selo></li></ul>
       <div className="form" style={{ gap: 6, marginTop: 24 }}>
-        <Link className="btn forte cheio" to="/aluno">Voltar ao início</Link>
+        <button type="button" className="btn forte cheio" onClick={() => concluir('/aluno', { longe: true })}>Voltar ao início</button>
         {podeEditar && <button type="button" className="link" style={{ justifyContent: 'center' }} onClick={aoEditar}>Editar resposta{pub.prazo && ` até ${prazo(pub.prazo)}`}</button>}
       </div>
     </>

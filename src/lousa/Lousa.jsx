@@ -2,10 +2,12 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { BookOpen, ChevronLeft, Eraser, Hand, Highlighter, ImagePlus, Minus, Pencil, Plus, Redo2, Trash2, Type, Undo2, X } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
+import { useJanela, useVoltar } from '../lib/voltar.jsx';
 import { mesmoDia, diaLongo } from '../lib/datas.js';
 import { casaDaTurma } from '../lib/consultas.js';
 import { CORES_LOUSA, dentro, fundo, idValido, LARGURA, lousaDeHoje, novoIdLousa } from '../lib/lousa.js';
 import { Carregando, NaoAchei, useTelefone } from '../ui/Pecas.jsx';
+import { ProximaAula } from '../ui/ProximaAula.jsx';
 import { Busca, Guias } from './Apoio.jsx';
 import { Quadro } from './Quadro.jsx';
 import { SemRegras } from './ListaLousas.jsx';
@@ -50,7 +52,8 @@ function Aberta({ turma, id, lousas }) {
   const [titulo, setTitulo] = useState(lousa?.titulo ?? aulaHoje?.assunto ?? '');
   const passos = useRef({ feitos: [], desfeitos: [] });
   const rolagem = useRef();
-  const folha = useRef();
+  const guias = useJanela('guias');
+  const { voltar: sair } = useVoltar();
   const arquivo = useRef();
   const z = zoom ?? cabe;
 
@@ -94,7 +97,7 @@ function Aberta({ turma, id, lousas }) {
   const colocar = (texto) => {
     const lugar = lugarLivre();
     mudar({ [`textos/${novoIdLousa()}`]: { ...lugar, texto: texto.slice(0, 4000), cor, tam: 'm' } });
-    if (telefone) { folha.current?.close(); avisar('Está na lousa.'); }
+    if (telefone) { guias.fechar(); avisar('Está na lousa.'); }
     mostrar(lugar.y);
   };
   const colocarImagem = async (f) => {
@@ -160,14 +163,16 @@ function Aberta({ turma, id, lousas }) {
 
   return (
     <main className="lousa">
+      {telefone && <ProximaAula papel="professor" />}
       <header className="lousa-topo">
-        <Link className="btn claro quadrado" to={turma.individual ? casaDaTurma(turma) : `${casaDaTurma(turma)}/lousa`} aria-label="Sair da lousa"><ChevronLeft /></Link>
+        <button type="button" className="btn claro quadrado" aria-label="Sair da lousa" onClick={() => sair(turma.individual ? casaDaTurma(turma) : `${casaDaTurma(turma)}/lousa`, '/professor/lousa/')}><ChevronLeft /></button>
         <div className="lousa-nome">
           <h1>{turma.nome}</h1>
           <input aria-label="Assunto da aula" placeholder={lousa ? diaLongo(lousa.criadaEm) : 'Assunto da aula'} maxLength={80} value={titulo} onChange={(ev) => setTitulo(ev.target.value)} onBlur={salvarTitulo} onKeyDown={(ev) => { if (ev.key === 'Enter') ev.currentTarget.blur(); }} />
         </div>
         <p className="suave menor lousa-estado" role="status">{estado}</p>
-        {telefone && <button type="button" className="btn" onClick={() => folha.current.showModal()}><BookOpen size={18} aria-hidden="true" />Guias</button>}
+        {!telefone && <ProximaAula papel="professor" />}
+        {telefone && <button type="button" className="btn" onClick={() => guias.abrir()}><BookOpen size={18} aria-hidden="true" />Guias</button>}
       </header>
 
       <div className="lousa-barra" role="toolbar" aria-label="Ferramentas da lousa">
@@ -197,8 +202,8 @@ function Aberta({ turma, id, lousas }) {
       </div>
 
       {telefone && (
-        <dialog className="caixa lousa-folha" ref={folha} aria-label="Busca e guias" onClick={(ev) => ev.target === folha.current && folha.current.close()}>
-          <div className="linha-titulo"><h2>Busca e guias</h2><button type="button" className="btn claro quadrado" aria-label="Fechar" onClick={() => folha.current.close()}><X size={20} /></button></div>
+        <dialog className="caixa lousa-folha" ref={guias.caixa} aria-label="Busca e guias" onClose={guias.fechar} onClick={(ev) => ev.target === guias.caixa.current && guias.fechar()}>
+          <div className="linha-titulo"><h2>Busca e guias</h2><button type="button" className="btn claro quadrado" aria-label="Fechar" onClick={guias.fechar}><X size={20} /></button></div>
           {apoio}
         </dialog>
       )}

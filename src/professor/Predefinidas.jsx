@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ListChecks, Plus, X } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
+import { useVoltar } from '../lib/voltar.jsx';
 import { alunosDa, fichasDe, gruposDe } from '../lib/consultas.js';
 import { dividir, ehEspaco } from '../lib/correcao.js';
 import { acompanharTexto, criarLacuna, pedeResposta, porLacuna, problema, separar } from '../lib/lacunas.js';
@@ -62,6 +63,7 @@ function Editor({ base, chave }) {
   const [enviando, enviar] = useEnvio();
   const telefone = useTelefone();
   const navegar = useNavigate();
+  const { concluir } = useVoltar();
   const doInicio = () => ({ titulo: base?.titulo ?? '', texto: base?.texto ?? '', conteudo: base?.conteudo ?? '', lacunas: base?.lacunas ?? [] });
   const [f, setF] = useState(() => semSalvar.get(chave) ?? doInicio());
   const [mudou, setMudou] = useState(() => semSalvar.has(chave));
@@ -89,9 +91,9 @@ function Editor({ base, chave }) {
       const id = await acoes.salvarModelo({ id: base?.id, titulo: f.titulo.trim(), texto: f.texto.trim(), conteudo: f.conteudo, lacunas: f.lacunas });
       if (!id) return;
       esquecer();
-      if (depoisEnviar) return navegar(`${LISTA}/${id}/enviar`);
+      if (depoisEnviar) return navegar(`${LISTA}/${id}/enviar`, { replace: true });
       avisar('Atividade salva. O que você já enviou não muda.');
-      navegar(LISTA);
+      concluir(LISTA);
     });
   };
   const aberta = f.lacunas.find((l) => l.k === sel);
@@ -121,7 +123,7 @@ function Editor({ base, chave }) {
             <button type="button" className="btn" disabled={enviando} onClick={() => salvar(false)}>{telefone ? 'Só salvar' : 'Salvar para depois'}</button>
           </div>
           {base && <div><Confirmar rotulo="Excluir atividade" pergunta={`Excluir “${base.titulo}”? O que você já enviou para os alunos continua com eles.`} sim="Excluir" disabled={enviando}
-            aoConfirmar={() => enviar(async () => { if (await acoes.excluirModelo(base.id) === false) return; esquecer(); avisar('Atividade excluída.'); navegar(LISTA); })} /></div>}
+            aoConfirmar={() => enviar(async () => { if (await acoes.excluirModelo(base.id) === false) return; esquecer(); avisar('Atividade excluída.'); concluir(LISTA); })} /></div>}
         </form>
         <details className="previa-aluno acompanha" open={!telefone}>
           <summary><h2>Como o aluno vê</h2></summary>
@@ -214,7 +216,7 @@ function Painel({ lacuna: l, conteudo, idioma, aoMudar, aoTirar, aoFechar }) {
 export function EnviarPredefinida() {
   const { e, acoes, avisar } = useDados();
   const [enviando, enviar] = useEnvio();
-  const navegar = useNavigate();
+  const { concluir } = useVoltar();
   const { id } = useParams();
   const [turmas, setTurmas] = useState([]);
   const [alunos, setAlunos] = useState([]); // "turma/aluno"
@@ -249,7 +251,7 @@ export function EnviarPredefinida() {
       const ids = await acoes.enviarModelo(modelo, destinos, prazo);
       if (!ids) return;
       avisar('Enviada. Ela já aparece no início do aluno.');
-      navegar(ids.length === 1 ? `/professor/acompanhar/${ids[0]}` : LISTA);
+      concluir(ids.length === 1 ? `/professor/acompanhar/${ids[0]}` : LISTA);
     });
   };
   if (!e.turmas.length) return <><Topo titulo="Enviar atividade" voltar={LISTA} /><Vazio titulo="Ainda não há para quem enviar"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link></Vazio></>;

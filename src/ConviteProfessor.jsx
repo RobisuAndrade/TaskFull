@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
+import { useEtapa } from './lib/voltar.jsx';
 import { useDados } from './lib/contexto.jsx';
 import { FormConta, Moldura, pegarEntrando } from './EntradaReal.jsx';
 import { Campo, Carregando, useEnvio } from './ui/Pecas.jsx';
@@ -10,7 +11,7 @@ export function ConviteProfessor() {
   const { codigo } = useParams();
   const [vale, setVale] = useState(undefined);
   const [erroLer, setErroLer] = useState(false);
-  const [jaTem, setJaTem] = useState(false);
+  const [jaTem, etapa] = useEtapa('entrar', false);
   const [nome, setNome] = useState('');
   const [erro, setErro] = useState('');
   const [enviando, enviar] = useEnvio();
@@ -68,7 +69,7 @@ export function ConviteProfessor() {
   return (
     <Moldura faixa={faixa}>
       {jaTem ? <FormConta key="entrar" botao="Entrar" /> : <FormConta key="criar" novo codigo={codigo} botao="Criar conta e entrar" />}
-      <p style={{ marginTop: 14, textAlign: 'center' }}><button type="button" className="link" onClick={() => setJaTem(!jaTem)}>{jaTem ? 'Ainda não tenho conta' : 'Já tenho conta'}</button></p>
+      <p style={{ marginTop: 14, textAlign: 'center' }}><button type="button" className="link" onClick={() => (jaTem ? etapa.fechar() : etapa.abrir())}>{jaTem ? 'Ainda não tenho conta' : 'Já tenho conta'}</button></p>
     </Moldura>
   );
 }

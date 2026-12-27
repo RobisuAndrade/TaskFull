@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BellRing } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { correcaoDe, entregaDe, media, porTema, proximasAulas, publicadasDa, situacao, turmasDoAluno } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
-import { diaLongo, hora, inicioDaSemana, prazo, quando } from '../lib/datas.js';
+import { diaLongo, hora, prazo, quando } from '../lib/datas.js';
 import { Avatar, BotaoChamada, CartaoAula, ConteudoPub, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
 import { TrocarFoto } from '../ui/Foto.jsx';
 import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
-import { NavegarSemana, Semana } from '../professor/Agenda.jsx';
+import { NavegarSemana, Semana, useAgenda } from '../professor/Agenda.jsx';
 
 export function useAluno() {
   const { e } = useDados();
@@ -129,14 +129,13 @@ export function MaterialAluno() {
 export function AgendaAluno() {
   const { turmas, lugar, aulas, pubs } = useAluno();
   const telefone = useTelefone();
-  const [semana, setSemana] = useState(() => inicioDaSemana(Date.now()));
-  const [escolhida, setEscolhida] = useState(null);
+  const { semana, dia, escolhida, mudarSemana, escolher } = useAgenda();
   const aula = aulas.find((a) => a.id === escolhida);
   return (
     <>
       <Topo titulo="Agenda" sub={lugar} />
-      <NavegarSemana inicio={semana} aoMudar={(s) => { setSemana(s); setEscolhida(null); }} />
-      <Semana inicio={semana} aulas={aulas} entregas={pubs.filter((p) => p.prazo)} turmas={turmas} escolhida={escolhida} aoEscolher={setEscolhida} linkEntrega={(p) => `/aluno/atividade/${p.id}`} />
+      <NavegarSemana inicio={semana} aoMudar={mudarSemana} />
+      <Semana inicio={semana} aulas={aulas} entregas={pubs.filter((p) => p.prazo)} turmas={turmas} escolhida={escolhida} dia={dia} aoEscolher={escolher} linkEntrega={(p) => `/aluno/atividade/${p.id}`} />
       {aula ? (
         <section className="cartao estreito" style={{ marginTop: 20 }} aria-label="Aula escolhida">
           <h2>{diaLongo(aula.inicio)}, {hora(aula.inicio)}</h2>

@@ -3,6 +3,7 @@ import { BookOpen, CalendarDays, ChartNoAxesColumn, House, LayoutDashboard, Penc
 import { useDados } from '../lib/contexto.jsx';
 import { paraCorrigir } from '../lib/consultas.js';
 import { Avatar, useTelefone } from './Pecas.jsx';
+import { ProximaAula } from './ProximaAula.jsx';
 
 const MENU = {
   admin: [['', 'Painel', LayoutDashboard], ['contas', 'Contas novas', UserPlus], ['professores', 'Professores', Users]],
@@ -36,6 +37,7 @@ export function Casca({ papel }) {
       {demo && <FaixaDemo papel={papel} />}
       {!demo && !conectado && <p className="demo" role="status">Sem internet. Deixe esta página aberta: o que você fez é enviado quando a conexão voltar.</p>}
       {!demo && conectado && falha && <p className="demo" role="status">Uma parte dos dados não abriu. Recarregue a página.</p>}
+      {telefone && papel !== 'admin' && <ProximaAula papel={papel} />}
       <div className="lateral">
         <Link className="logo" to={`/${papel}`}>{e.ajustes.espaco}</Link>
         <nav aria-label="Menu">
@@ -47,6 +49,7 @@ export function Casca({ papel }) {
             </NavLink>
           ))}
         </nav>
+        {!telefone && papel !== 'admin' && <ProximaAula papel={papel} />}
         {papel === 'admin' ? <div className="quem"><Avatar nome={nome} cor="var(--sol)" /><span>{nome}</span></div> : <Link className="quem" to={papel === 'professor' ? '/professor/ajustes' : '/aluno/conta'} aria-label={papel === 'professor' ? `${nome}, abrir ajustes` : `${nome}, sua conta`}>
           <Avatar nome={e.ajustes.nome && papel === 'professor' ? e.ajustes.nome : nome} foto={papel === 'professor' ? e.ajustes.foto : aluno.foto} cor="var(--sol)" /><span>{nome}</span>
         </Link>}

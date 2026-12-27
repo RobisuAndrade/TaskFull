@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { deCampos, diaLongo, diaMes, hora, inicioDaSemana, inicioDoDia, mesmoDia, nomeDia, paraCampoData, somaDias } from '../lib/datas.js';
+import { useEtapa } from '../lib/voltar.jsx';
 import { linkMeet } from '../lib/links.js';
 import { aindaVai } from '../lib/consultas.js';
 import { CopiarLink } from '../ui/CopiarLink.jsx';
@@ -10,12 +11,11 @@ import { BotaoChamada, Campo, Confirmar, OpcoesTurma, Selo, Topo, Vazio, useEnvi
 import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
 
 // No telefone: os sete dias em uma faixa e, embaixo, só o que há no dia tocado.
-function SemanaTelefone({ inicio, aulas, entregas, turmas, escolhida, aoEscolher, linkEntrega }) {
+function SemanaTelefone({ inicio, aulas, entregas, turmas, escolhida, dia: tocado, aoEscolher, linkEntrega }) {
   const agora = Date.now();
   const dias = Array.from({ length: 7 }, (_, i) => somaDias(inicio, i));
   const aulasDe = (d) => aulas.filter((a) => mesmoDia(a.inicio, d)).sort((a, b) => a.inicio - b.inicio);
   const entregasDe = (d) => entregas.filter((p) => mesmoDia(p.prazo, d));
-  const [tocado, setTocado] = useState(null);
   const daEscolhida = aulas.find((a) => a.id === escolhida)?.inicio;
   const dia = dias.find((d) => daEscolhida && mesmoDia(d, daEscolhida)) ?? dias.find((d) => d === tocado)
     ?? dias.find((d) => mesmoDia(d, agora)) ?? dias.find((d) => aulasDe(d).length || entregasDe(d).length) ?? dias[0];
@@ -29,7 +29,7 @@ function SemanaTelefone({ inicio, aulas, entregas, turmas, escolhida, aoEscolher
           const m = entregasDe(d).length;
           return (
             <button type="button" key={d} className={mesmoDia(d, agora) ? 'hoje' : ''} aria-pressed={d === dia} aria-label={`${diaLongo(d)}${n ? `, ${n} ${n === 1 ? 'aula' : 'aulas'}` : ''}${m ? ', dia de entrega' : ''}`}
-              onClick={() => { setTocado(d); aoEscolher(aulasDe(d).length === 1 ? aulasDe(d)[0].id : null); }}>
+              onClick={() => aoEscolher(aulasDe(d).length === 1 ? aulasDe(d)[0].id : null, d)}>
               {nomeDia(d).slice(0, 3)}<b className="numeros">{new Date(d).getDate()}</b>
               <span className="pontos">{n > 0 && <i />}{m > 0 && <i className="entrega" />}</span>
             </button>
@@ -145,49 +145,59 @@ export function CartaoGoogle() {
   );
 }
 
+// Semana, dia e aula aberta. Voltar passa por cada um antes de sair da agenda.
+export function useAgenda() {
+  const [vista, { abrir, trocar, fechar }] = useEtapa('agenda', { semana: inicioDaSemana(Date.now()), dia: null, escolhida: null, modo: 'ver' });
+  return {
+    ...vista, fechar, trocar: (d) => trocar({ ...vista, ...d }), abrir: (d) => abrir({ ...vista, ...d }),
+    mudarSemana: (semana) => { if (semana !== vista.semana || vista.escolhida) abrir({ semana, dia: null, escolhida: null, modo: 'ver' }); },
+    // Trocar de uma aula para outra não empilha: voltar fecha a aula de uma vez.
+    escolher: (id, dia = null) => { if (id !== vista.escolhida || dia !== vista.dia || vista.modo !== 'ver') (id && !vista.escolhida ? abrir : trocar)({ ...vista, escolhida: id, dia, modo: 'ver' }); },
+  };
+}
+
 export function Agenda() {
   const { e, acoes, avisar } = useDados();
   const telefone = useTelefone();
-  const [semana, setSemana] = useState(() => inicioDaSemana(Date.now()));
-  const [escolhida, setEscolhida] = useState(null);
+  const { semana, dia, escolhida, modo, ...agenda } = useAgenda(); // modo: ver, nova, editar
   const [recem, setRecem] = useState(null);
-  const [modo, setModo] = useState('ver'); // ver, nova, editar
   const aula = e.aulas.find((a) => a.id === escolhida);
   const turma = aula && e.turmas.find((t) => t.id === aula.turmaId);
   const entregas = e.publicacoes.filter((p) => p.status === 'publicada' && p.prazo);
   // Em tela menor o painel fica embaixo da semana: rola até ele quando abre algo.
   const painel = useRef();
   useEffect(() => { if ((escolhida && !telefone) || modo !== 'ver') painel.current?.scrollIntoView({ block: 'nearest' }); }, [escolhida, modo, telefone]);
-  const salvou = (dados) => { setModo('ver'); setSemana(inicioDaSemana(inicioDoDia(dados.inicio))); setRecem(dados); };
+  const noDia = (dados) => ({ modo: 'ver', semana: inicioDaSemana(dados.inicio), dia: inicioDoDia(dados.inicio) });
+  const salvou = (dados) => { agenda.trocar(noDia(dados)); setRecem(dados); };
   // A aula recém-marcada já abre, para dar para salvar na agenda ou convidar.
   useEffect(() => {
     const a = recem && e.aulas.findLast((x) => x.inicio === recem.inicio && x.turmaId === recem.turmaId);
-    if (a) { setEscolhida(a.id); setRecem(null); }
+    if (a) { agenda.trocar({ ...noDia(recem), escolhida: a.id }); setRecem(null); }
   }, [recem, e.aulas]);
   if (!e.turmas.length) return <><Topo titulo="Agenda" /><Vazio titulo="Cadastre um aluno ou crie uma turma primeiro"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link></Vazio></>;
   return (
     <>
-      <Topo titulo="Agenda"><button type="button" className="btn forte" onClick={() => { setModo('nova'); setEscolhida(null); }}>Nova aula</button></Topo>
+      <Topo titulo="Agenda"><button type="button" className="btn forte" onClick={() => modo !== 'nova' && agenda.abrir({ modo: 'nova', escolhida: null })}>Nova aula</button></Topo>
       <div className="colunas lado agenda">
         <section aria-label="Semana">
-          <NavegarSemana inicio={semana} aoMudar={(s) => { setSemana(s); setEscolhida(null); }} />
-          <Semana inicio={semana} aulas={e.aulas} entregas={entregas} turmas={e.turmas} escolhida={escolhida} aoEscolher={(id) => { setEscolhida(id); setModo('ver'); }} linkEntrega={(p) => `/professor/publicar/${p.id}`} />
+          <NavegarSemana inicio={semana} aoMudar={agenda.mudarSemana} />
+          <Semana inicio={semana} aulas={e.aulas} entregas={entregas} turmas={e.turmas} escolhida={escolhida} dia={dia} aoEscolher={agenda.escolher} linkEntrega={(p) => `/professor/publicar/${p.id}`} />
         </section>
         <div className="painel-agenda" ref={painel}>
-          {modo === 'nova' && <FormAula key="nova" aoFechar={() => setModo('ver')} aoSalvar={salvou} />}
-          {modo === 'editar' && aula && <FormAula key={aula.id} aula={aula} aoFechar={() => setModo('ver')} aoSalvar={salvou} />}
+          {modo === 'nova' && <FormAula key="nova" aoFechar={agenda.fechar} aoSalvar={salvou} />}
+          {modo === 'editar' && aula && <FormAula key={aula.id} aula={aula} aoFechar={agenda.fechar} aoSalvar={salvou} />}
           {modo === 'ver' && aula && (
             <section className="cartao" aria-label="Aula escolhida">
               <h2>{turma.nome}</h2>
               <p>{diaLongo(aula.inicio)}, {hora(aula.inicio)}</p>
               <p className="suave">{aula.minutos} minutos{aula.assunto && ` · ${aula.assunto}`}</p>
               <div className="form" style={{ gap: 8, marginTop: 14 }}>
-                {aula.meet ? <BotaoChamada aula={aula} texto="Abrir chamada" /> : <button type="button" className="btn sol cheio" onClick={() => setModo('editar')}>Adicionar link do Meet</button>}
+                {aula.meet ? <BotaoChamada aula={aula} texto="Abrir chamada" /> : <button type="button" className="btn sol cheio" onClick={() => agenda.abrir({ modo: 'editar' })}>Adicionar link do Meet</button>}
                 {turma.individual && <CopiarLink key={aula.id} caminho={`/acesso/${turma.codigo}`} rotulo="Copiar link do aluno" copiado={`Link de ${turma.nome} copiado. Mande só para essa pessoa.`} className="btn cheio" />}
                 {!turma.individual && aindaVai(aula) && <CopiarLink key={aula.id} caminho={`/entrar/${turma.codigo}/${aula.id}`} antes={() => acoes.convidarParaAula(aula.id)} rotulo="Copiar convite desta aula" copiado="Convite copiado. O aluno abre já vendo seu nome e esta aula." className="btn cheio" />}
                 <SalvarAgenda aula={aula} turma={turma} professor className="btn cheio" />
-                <button type="button" className="btn claro" onClick={() => setModo('editar')}>Editar</button>
-                <Confirmar key={`desmarcar-${aula.id}`} rotulo="Desmarcar" pergunta="Desmarcar esta aula? Ela some também para os alunos." sim="Desmarcar aula" aoConfirmar={async () => { setEscolhida(null); if (await acoes.excluirAula(aula.id) !== false) avisar('Aula desmarcada.'); }} />
+                <button type="button" className="btn claro" onClick={() => agenda.abrir({ modo: 'editar' })}>Editar</button>
+                <Confirmar key={`desmarcar-${aula.id}`} rotulo="Desmarcar" pergunta="Desmarcar esta aula? Ela some também para os alunos." sim="Desmarcar aula" aoConfirmar={async () => { agenda.fechar(); if (await acoes.excluirAula(aula.id) !== false) avisar('Aula desmarcada.'); }} />
               </div>
             </section>
           )}

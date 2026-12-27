@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from './lib/contexto.jsx';
+import { useEtapa } from './lib/voltar.jsx';
 import { emailDoLogin, FINAL_USUARIO } from './lib/admin.js';
 import { aindaVai } from './lib/consultas.js';
 import { linkMeet } from './lib/links.js';
@@ -74,13 +75,13 @@ export function FormConta({ novo, botao, codigo }) {
 }
 
 export function Porta() {
-  const [novo, setNovo] = useState(false);
+  const [novo, etapa] = useEtapa('criar', false);
   return (
     <Moldura faixa={<h1>Aulas, atividades e correções no mesmo lugar</h1>}>
       <h2 style={{ marginBottom: 18 }}>{novo ? 'Criar conta de professor' : 'Entrar'}</h2>
       <FormConta key={String(novo)} novo={novo} botao={novo ? 'Criar conta' : 'Entrar'} />
       <p style={{ marginTop: 18, textAlign: 'center' }}>
-        <button type="button" className="link" onClick={() => setNovo(!novo)}>{novo ? 'Já tenho conta' : 'Sou professor e quero criar conta'}</button>
+        <button type="button" className="link" onClick={() => (novo ? etapa.fechar() : etapa.abrir())}>{novo ? 'Já tenho conta' : 'Sou professor e quero criar conta'}</button>
       </p>
       {!novo && <p className="suave menor" style={{ textAlign: 'center' }}>É aluno? Crie a conta pelo link que o professor mandou.</p>}
     </Moldura>
@@ -137,7 +138,7 @@ export function ConviteReal() {
   const [convite, setConvite] = useState(undefined);
   const [aulaLida, setAulaLida] = useState(null);
   const [erroLer, setErroLer] = useState(false);
-  const [jaTem, setJaTem] = useState(false);
+  const [jaTem, etapa] = useEtapa('entrar', false);
   const [nome, setNome] = useState('');
   const [erro, setErro] = useState('');
   const [enviando, enviar] = useEnvio();
@@ -162,7 +163,7 @@ export function ConviteReal() {
     if (x) return x;
     avisar(`Pronto, você está na turma ${convite.nome}.`);
     // Com aula no convite, a pessoa continua aqui e já vê o botão da chamada.
-    if (!aula) navegar('/aluno');
+    if (!aula) navegar('/aluno', { replace: true });
     return null;
   };
   useEffect(() => {
@@ -217,7 +218,7 @@ export function ConviteReal() {
   return (
     <Moldura espaco={convite.espaco} faixa={faixa}>
       {jaTem ? <FormConta key="entrar" botao="Entrar" /> : <FormConta key="criar" novo codigo={codigo} botao="Entrar na turma" />}
-      <p style={{ marginTop: 14, textAlign: 'center' }}><button type="button" className="link" onClick={() => setJaTem(!jaTem)}>{jaTem ? 'Ainda não tenho conta' : 'Já tenho conta'}</button></p>
+      <p style={{ marginTop: 14, textAlign: 'center' }}><button type="button" className="link" onClick={() => (jaTem ? etapa.fechar() : etapa.abrir())}>{jaTem ? 'Ainda não tenho conta' : 'Já tenho conta'}</button></p>
     </Moldura>
   );
 }

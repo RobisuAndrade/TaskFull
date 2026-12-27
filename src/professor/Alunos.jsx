@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from '../lib/contexto.jsx';
+import { useEtapa, useVoltar } from '../lib/voltar.jsx';
 import { fichasDe, gruposDe, proximasAulas } from '../lib/consultas.js';
 import { deCampos, diaLongo, hora, paraCampoData, quando, somaDias } from '../lib/datas.js';
 import { Avatar, Campo, Confirmar, NaoAchei, Selo, Topo, Vazio, useEnvio } from '../ui/Pecas.jsx';
@@ -43,7 +44,7 @@ function NovoAluno({ aoFechar }) {
       const inicio = f.marcar && deCampos(f.data, f.horario);
       const marcou = !f.marcar || await acoes.salvarAulas(Array.from({ length: f.repetir ? 8 : 1 }, (_, i) => ({ turmaId: id, inicio: somaDias(inicio, i * 7), minutos: Number(f.minutos), assunto: '', meet: '' })));
       avisar(marcou === false ? 'Aluno cadastrado, mas a aula não foi marcada. Marque de novo aqui.' : 'Aluno cadastrado. Agora copie o link e mande para ele.');
-      navegar(`/professor/alunos/${id}`);
+      navegar(`/professor/alunos/${id}`, { replace: true });
     });
   };
   return (
@@ -90,16 +91,16 @@ function Excluidos() {
 
 export function Alunos() {
   const { e } = useDados();
-  const [novo, setNovo] = useState(false);
+  const [novo, etapa] = useEtapa('novo', false);
   const fichas = fichasDe(e).map((t) => ({ id: t.id, nome: t.nome, foto: e.alunos.find((a) => a.id === t.id)?.foto, para: `/professor/alunos/${t.id}`, onde: grupoDe(e, t)?.nome ?? 'Sem turma', esperando: !t.entrou }));
   // Quem entrou sozinho pelo link da turma também aparece, e abre a turma.
   const daTurma = e.alunos.filter((a) => !fichas.some((f) => f.id === a.id)).map((a) => ({ id: a.id, nome: a.nome, foto: a.foto, para: `/professor/turmas/${a.turmaId}/alunos`, onde: `${e.turmas.find((t) => t.id === a.turmaId)?.nome} · entrou pelo link da turma` }));
   const todos = [...fichas, ...daTurma].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   return (
     <>
-      <Topo titulo="Alunos">{!novo && <button type="button" className="btn forte" onClick={() => setNovo(true)}>Novo aluno</button>}</Topo>
+      <Topo titulo="Alunos">{!novo && <button type="button" className="btn forte" onClick={() => etapa.abrir()}>Novo aluno</button>}</Topo>
       <AbasAlunos aba="alunos" />
-      {novo && <NovoAluno aoFechar={() => setNovo(false)} />}
+      {novo && <NovoAluno aoFechar={etapa.fechar} />}
       {todos.length ? (
         <ul className="lista">
           {todos.map((a) => (
@@ -114,22 +115,23 @@ export function Alunos() {
 
 function AcoesAluno({ ficha }) {
   const { acoes, avisar } = useDados();
-  const navegar = useNavigate();
+  const { concluir } = useVoltar();
   const [enviando, enviar] = useEnvio();
-  const [nome, setNome] = useState(null); // null: não está renomeando
-  if (nome !== null) {
+  const [renomeando, etapa] = useEtapa('renomear', false);
+  const [nome, setNome] = useState(ficha.nome);
+  if (renomeando) {
     return (
-      <form className="form" style={{ gap: 12 }} onSubmit={(ev) => { ev.preventDefault(); if (nome.trim()) enviar(async () => { if (await acoes.renomearAluno(ficha.id, nome.trim()) !== false) { setNome(null); avisar('Nome trocado.'); } }); }}>
+      <form className="form" style={{ gap: 12 }} onSubmit={(ev) => { ev.preventDefault(); if (nome.trim()) enviar(async () => { if (await acoes.renomearAluno(ficha.id, nome.trim()) !== false) { etapa.fechar(); avisar('Nome trocado.'); } }); }}>
         <Campo rotulo="Nome do aluno" required autoFocus maxLength={60} value={nome} onChange={(ev) => setNome(ev.target.value)} />
-        <div className="fichas"><button className="btn forte" disabled={enviando}>Salvar</button><button type="button" className="btn claro" onClick={() => setNome(null)}>Cancelar</button></div>
+        <div className="fichas"><button className="btn forte" disabled={enviando}>Salvar</button><button type="button" className="btn claro" onClick={etapa.fechar}>Cancelar</button></div>
       </form>
     );
   }
   return (
     <div className="fichas acoes-turma">
-      <button type="button" className="btn claro" onClick={() => setNome(ficha.nome)}>Trocar nome</button>
+      <button type="button" className="btn claro" onClick={() => { setNome(ficha.nome); etapa.abrir(); }}>Trocar nome</button>
       <Confirmar rotulo="Excluir aluno" pergunta={`Excluir ${ficha.nome}? A pessoa deixa de entrar e as aulas saem da agenda. Atividades e notas ficam guardadas, e dá para restaurar.`} sim="Excluir aluno" disabled={enviando}
-        aoConfirmar={() => enviar(async () => { navegar('/professor/alunos'); if (await acoes.excluirAluno(ficha.id) !== false) avisar('Aluno excluído. Para trazer de volta, use Restaurar, no fim da tela Alunos.'); })} />
+        aoConfirmar={() => enviar(async () => { concluir('/professor/alunos', { longe: true }); if (await acoes.excluirAluno(ficha.id) !== false) avisar('Aluno excluído. Para trazer de volta, use Restaurar, no fim da tela Alunos.'); })} />
     </div>
   );
 }
@@ -138,7 +140,7 @@ export function Aluno() {
   const { e, acoes, avisar } = useDados();
   const { id } = useParams();
   const [enviando, enviar] = useEnvio();
-  const [marcando, setMarcando] = useState(false);
+  const [marcando, etapa] = useEtapa('marcar', false);
   const ficha = fichasDe(e).find((t) => t.id === id);
   if (!ficha) return <NaoAchei para="/professor/alunos" />;
   const aluno = e.alunos.find((a) => a.id === id);
@@ -157,8 +159,8 @@ export function Aluno() {
       <div className="colunas lado">
         <div>
           <section className="bloco">
-            <div className="linha-titulo"><h2>Próximas aulas</h2>{!marcando && <button type="button" className="btn" onClick={() => setMarcando(true)}>Marcar aula</button>}</div>
-            {marcando && <div className="cartao" style={{ marginBottom: 14 }}><FormAula turmaFixa={id} aoFechar={() => setMarcando(false)} aoSalvar={() => setMarcando(false)} /></div>}
+            <div className="linha-titulo"><h2>Próximas aulas</h2>{!marcando && <button type="button" className="btn" onClick={() => etapa.abrir()}>Marcar aula</button>}</div>
+            {marcando && <div className="cartao" style={{ marginBottom: 14 }}><FormAula turmaFixa={id} aoFechar={etapa.fechar} aoSalvar={etapa.fechar} /></div>}
             {aulas.length ? <ul className="lista">{aulas.slice(0, 4).map((a) => <li key={a.id}><div className="meio"><b>{diaLongo(a.inicio)}</b><span className="suave menor">{hora(a.inicio)}, {a.minutos} minutos{a.assunto && ` · ${a.assunto}`}</span></div><SalvarAgenda aula={a} turma={ficha} professor /></li>)}</ul>
               : !marcando && <Vazio titulo="Nenhuma aula marcada só com este aluno" />}
             {aulas.length > 4 && <Link className="link" to="/professor/agenda">Ver todas na agenda ({aulas.length})</Link>}

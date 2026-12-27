@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { BookOpen, Check, ChevronLeft, Eye, EyeOff, FileText, Link2, Pencil, Play, Presentation, Video } from 'lucide-react';
 import { diaLongo, hora } from '../lib/datas.js';
 import { linkMeet } from '../lib/links.js';
 import { alunosDa } from '../lib/consultas.js';
 import { useDados } from '../lib/contexto.jsx';
+import { useVoltar } from '../lib/voltar.jsx';
 import { rotuloArquivo } from '../lib/arquivos.js';
 import { Anexo } from './Anexos.jsx';
 import { SalvarAgenda } from './SalvarAgenda.jsx';
@@ -61,13 +62,14 @@ export function Vazio({ titulo, children }) {
 }
 
 // Título da tela. Também muda o título da aba.
+// voltar: para onde ir quando não há tela anterior, como em um link aberto direto.
 export function Topo({ titulo, sub, voltar, children }) {
-  const navegar = useNavigate();
+  const { voltar: irParaAnterior } = useVoltar();
   useEffect(() => { document.title = `${titulo} · TaskFull`; }, [titulo]);
   return (
     <header className="topo">
       <div className="titulo-voltar">
-        {voltar && <button type="button" className="btn claro quadrado" style={{ borderColor: 'transparent' }} aria-label="Voltar" onClick={() => navegar(voltar)}><ChevronLeft /></button>}
+        {voltar && <button type="button" className="btn claro quadrado" style={{ borderColor: 'transparent' }} aria-label="Voltar" onClick={() => irParaAnterior(voltar)}><ChevronLeft /></button>}
         <div><h1>{titulo}</h1>{sub && <p className="suave menor">{sub}</p>}</div>
       </div>
       {children && <div className="acoes">{children}</div>}
@@ -155,4 +157,4 @@ export function ConteudoPub({ pub }) {
   );
 }
 
-export const NaoAchei = ({ para }) => <><Topo titulo="Não encontrei esta página" /><p>Ela pode ter sido excluída.</p><Link className="btn" style={{ marginTop: 16 }} to={para}>Voltar</Link></>;
+export const NaoAchei = ({ para }) => <><Topo titulo="Não encontrei esta página" /><p>Ela pode ter sido excluída.</p><Link className="btn" style={{ marginTop: 16 }} to={para} replace>Voltar</Link></>;

@@ -7,6 +7,9 @@
 .lousa-nome input { flex: 1; max-width: 460px; min-height: 40px; padding: 6px 10px; border: 1px solid transparent; border-radius: 8px; background: none; text-overflow: ellipsis; }
 .lousa-nome input::placeholder { color: #65728f; opacity: 1; }
 .lousa-nome input:focus { outline: 2px solid var(--marca); outline-offset: -1px; }
+.lousa-topo .proxima { flex: 0 1 auto; padding: 6px 12px; }
+.lousa-topo .proxima-texto { display: flex; gap: 6px; white-space: nowrap; }
+.lousa-topo .proxima-quem { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 .lousa-barra { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 0 16px 8px; border-bottom: 1px solid var(--linha); }
 .lousa-grupo { display: flex; align-items: center; gap: 2px; flex: none; }
 .lousa-zoom { margin-left: auto; }
@@ -69,7 +72,8 @@
 
 @media (max-width: 899px) {
   .lousa { padding: 0; }
-  .lousa-topo { gap: 8px; padding: calc(6px + env(safe-area-inset-top)) 12px 6px 4px; border-bottom: 1px solid var(--linha); }
+  .lousa > .proxima { flex: none; }
+  .lousa-topo { gap: 8px; padding: 6px 12px 6px 4px; border-bottom: 1px solid var(--linha); }
   .lousa-nome { flex-direction: column; align-items: stretch; gap: 0; }
   .lousa-nome h1 { max-width: none; font-size: 1.0625rem; }
   .lousa-nome input { flex: none; width: 100%; min-height: 28px; padding: 0; }

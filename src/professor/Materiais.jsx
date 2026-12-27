@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Copy } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
+import { useGuardado } from '../lib/voltar.jsx';
 import { porTema } from '../lib/consultas.js';
 import { AbasMateriais } from './Predefinidas.jsx';
 import { Campo, IconePub, OpcoesTurma, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
@@ -11,8 +11,8 @@ const limpo = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 export function Materiais() {
   const { e } = useDados();
   const telefone = useTelefone();
-  const [busca, setBusca] = useState('');
-  const [turma, setTurma] = useState('');
+  const [busca, setBusca] = useGuardado('busca', '');
+  const [turma, setTurma] = useGuardado('turma', '');
   const todos = e.publicacoes.filter((p) => p.tipo === 'material');
   const achados = todos.filter((p) => (!turma || p.turmaId === turma) && limpo(`${p.titulo} ${p.tema} ${p.texto} ${p.anexos.map((a) => a.nome).join(' ')}`).includes(limpo(busca.trim())));
   return (

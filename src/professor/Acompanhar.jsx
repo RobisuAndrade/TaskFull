@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useDados } from '../lib/contexto.jsx';
+import { useVoltar } from '../lib/voltar.jsx';
 import { alunosDaPub, casaDaTurma, correcaoDe, entregaDe, paraCorrigir } from '../lib/consultas.js';
 import { lerNota, mostrarNota } from '../lib/correcao.js';
 import { avaliar, itensDevolvidos, notaSugerida, pedeResposta, preenchidas } from '../lib/lacunas.js';
@@ -11,7 +12,7 @@ import { Conferida, Frases, ou, Preencher } from '../ui/Lacunas.jsx';
 // Uma atividade já enviada: quem está fazendo, quem entregou, quantas acertou. Atualiza sozinha.
 export function Acompanhar() {
   const { e, acoes, avisar } = useDados();
-  const navegar = useNavigate();
+  const { concluir } = useVoltar();
   const [enviando, enviar] = useEnvio();
   const { id } = useParams();
   const pub = e.publicacoes.find((p) => p.id === id && p.partes);
@@ -47,7 +48,7 @@ export function Acompanhar() {
         <div>
           <section className="bloco"><h2>A atividade enviada</h2><div className="cartao">{pub.texto && <p className="texto-longo" style={{ marginBottom: 14 }}>{pub.texto}</p>}<Preencher partes={pub.partes} idioma={e.ajustes.idioma} /></div></section>
           <section className="bloco"><Confirmar rotulo="Excluir este envio" pergunta={`Excluir “${pub.titulo}” para ${alunos.length === 1 ? alunos[0].nome : 'todos que receberam'}? As respostas e correções também são apagadas. O original continua em Atividades predefinidas.`} sim="Excluir de vez" disabled={enviando}
-            aoConfirmar={() => enviar(async () => { navegar(casaDaTurma(turma)); if (await acoes.excluirPublicacao(id) !== false) avisar('Envio excluído. O original continua guardado.'); })} /></section>
+            aoConfirmar={() => enviar(async () => { concluir(casaDaTurma(turma), { longe: true }); if (await acoes.excluirPublicacao(id) !== false) avisar('Envio excluído. O original continua guardado.'); })} /></section>
         </div>
       </div>
     </>
@@ -57,7 +58,7 @@ export function Acompanhar() {
 export function MesaExercicio({ pub, aluno }) {
   const { e, acoes, avisar } = useDados();
   const [enviando, enviar] = useEnvio();
-  const navegar = useNavigate();
+  const { concluir } = useVoltar();
   const telefone = useTelefone();
   const chave = `${pub.id}_${aluno.id}`;
   const entrega = entregaDe(e, pub.id, aluno.id);
@@ -102,7 +103,7 @@ export function MesaExercicio({ pub, aluno }) {
       if (await acoes.salvarCorrecaoItens(pub.id, aluno.id, dados) === false) return;
       avisar(c.devolvidaEm ? `Correção de ${aluno.nome} atualizada.` : `Correção devolvida para ${aluno.nome}.`);
       if (c.devolvidaEm) return setC(dados);
-      navegar(fila.length ? `/professor/corrigir/${fila[0].id}` : `/professor/acompanhar/${pub.id}`);
+      concluir(fila.length ? `/professor/corrigir/${fila[0].id}` : `/professor/acompanhar/${pub.id}`);
     });
   };
 

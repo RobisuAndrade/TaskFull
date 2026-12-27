@@ -1,7 +1,8 @@
 import { useEffect, useId, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
+import { useVoltar } from '../lib/voltar.jsx';
 import { alunosDa, casaDaTurma } from '../lib/consultas.js';
 import { deCampos, paraCampoData, prazo, somaDias } from '../lib/datas.js';
 import { linkSeguro } from '../lib/links.js';
@@ -26,7 +27,7 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
   const { e, acoes, avisar, demo, usuario } = useDados();
   const [enviando, enviar] = useEnvio();
   const telefone = useTelefone();
-  const navegar = useNavigate();
+  const { voltar, concluir } = useVoltar();
   const idTemas = useId();
   const chave = `${usuario?.uid ?? 'demo'}/${editando ? base.id : `nova/${base?.id ?? ''}/${turmaInicial ?? ''}/${tipoInicial}`}`;
   const doInicio = () => ({
@@ -89,7 +90,7 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
     if (ok === false) return;
     esquecer();
     avisar(status === 'rascunho' ? 'Rascunho salvo. Só você vê.' : publicada ? 'Mudanças salvas.' : 'Publicado. Os alunos já podem ver.');
-    navegar(casa(f.turmaId));
+    if (editando) voltar(casa(f.turmaId)); else concluir(casa(f.turmaId));
     });
   };
 
@@ -143,7 +144,7 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
               <b>Excluir “{base.titulo}”?</b>
               <p className="suave">{base.tipo === 'atividade' ? 'As respostas e correções dos alunos também são apagadas.' : 'Os alunos deixam de ver este material.'} Não dá para desfazer.</p>
               <div className="fichas" style={{ marginTop: 12 }}>
-                <button type="button" className="btn perigo" disabled={enviando} onClick={() => enviar(async () => { esquecer(); navegar(casa(base.turmaId)); if (await acoes.excluirPublicacao(base.id) !== false) avisar('Publicação excluída.'); })}>Excluir de vez</button>
+                <button type="button" className="btn perigo" disabled={enviando} onClick={() => enviar(async () => { esquecer(); voltar(casa(base.turmaId)); if (await acoes.excluirPublicacao(base.id) !== false) avisar('Publicação excluída.'); })}>Excluir de vez</button>
                 <button type="button" className="btn" onClick={() => setConfirmar(false)}>Manter</button>
               </div>
             </div>
