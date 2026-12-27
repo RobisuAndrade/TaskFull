@@ -9,9 +9,9 @@ import { linkMeet, linkSeguro } from '../src/lib/links.js';
 import { deCampos, inicioDaSemana, paraCampoData, proximoDiaSemana } from '../src/lib/datas.js';
 import { emailDoLogin, montarAdmin, quandoDoId, usuarioPara } from '../src/lib/admin.js';
 import { LIMITE_ARQUIVO, nomeCurto, recusaArquivo, rotuloArquivo, semUso, tamanhoArquivo, tipoArquivo } from '../src/lib/arquivos.js';
-import { acessoTrocado, aulasDoConvite, caminhos, montarEstado, papelDe } from '../src/lib/montar.js';
+import { acessoTrocado, aulasDoConvite, caminhos, montarEstado, papelDe, semNomeProprio, sugerirEspaco } from '../src/lib/montar.js';
 import { criarExemplo } from '../src/lib/exemplo.js';
-import { correcaoDe, faltamEntregar, media, paraCorrigir, porTema, proximasAulas, situacao, ultimaAtividade } from '../src/lib/consultas.js';
+import { correcaoDe, faltamEntregar, media, paraCorrigir, porTema, proximasAulas, situacao, todosAlunos, ultimaAtividade } from '../src/lib/consultas.js';
 
 const agora = new Date(2026, 11, 24, 17, 0).getTime();
 
@@ -93,6 +93,24 @@ test('a marca de exemplo cai na palavra certa', () => {
 
 test('publicação sem tema vai para Geral', () => {
   assert.equal(porTema([{ criadaEm: 1, tema: '' }])[0][0], 'Geral');
+});
+
+test('cada aluno aparece uma vez, mesmo cadastrado e em turma', () => {
+  const e = criarExemplo(agora);
+  Object.assign(e.turmas.find((t) => t.id === 'marina'), { grupo: 'a2' });
+  e.alunos.push({ ...e.alunos.find((a) => a.id === 'marina'), turmaId: 'a2' });
+  const t = todosAlunos(e);
+  assert.equal(t.length, 11);
+  assert.deepEqual(t.filter((a) => a.id === 'marina').map((a) => a.turma), ['Espanhol A2']);
+});
+
+test('financeiro só chega ao professor', () => {
+  const raw = { 'liberados/p': true, 'professorTurmas/p': {}, 'financeiro/p': { a: { situacao: 'emDia', em: 1 } } };
+  assert.equal(montarEstado(raw, 'p').financeiro.a.situacao, 'emDia');
+  assert.ok(caminhos(raw, 'p').includes('financeiro/p'));
+  const aluno = { 'liberados/a': null, 'usuarios/a': { turmaId: 't1', professorId: 'p' }, 'turmas/t1': { nome: 'A2' }, 'financeiro/p': raw['financeiro/p'] };
+  assert.equal(caminhos(aluno, 'a').some((c) => c.startsWith('financeiro')), false);
+  assert.deepEqual(montarEstado(aluno, 'a').financeiro, {});
 });
 
 test('entrar com usuário ou com e-mail', () => {
@@ -312,4 +330,11 @@ test('material guardado não some por não ter turma, e só vem para a professor
   assert.deepEqual([e.guardados.length, e.guardados[0].status, e.guardados[0].anexos.length, e.publicacoes.length], [1, 'guardado', 1, 0]);
   assert.deepEqual(e.lousaMostra, { a_0: false });
   assert.ok(caminhos(raw, 'p').includes('materiais/p'));
+});
+
+test('nome da página: sugere pelo primeiro nome e cabe no limite', () => {
+  assert.equal(sugerirEspaco(' Lucía Pérez '), 'Espaço de Lucía');
+  assert.equal(sugerirEspaco('Maximilianofernando'), '');
+  assert.ok(semNomeProprio(montarEstado({ 'liberados/p': true, 'perfis/p': null }, 'p').ajustes));
+  assert.ok(!semNomeProprio({ espaco: 'Espaço de Lucía' }));
 });

@@ -62,6 +62,7 @@ export default function ProvedorFirebase({ children }) {
   const [enviando, setEnviando] = useState([]);
   const [ligando, setLigando] = useState(false); // conta nova de aluno sendo ligada ao cadastro
   const [rascunhos, setRascunhos] = useState({});
+  const [perfilNovo, setPerfilNovo] = useState(false); // professor que ainda não passou pela página de perfil
   const ouvindo = useRef(new Map());
   const uid = usuario?.uid;
 
@@ -71,6 +72,7 @@ export default function ProvedorFirebase({ children }) {
     setRaw({});
     setAbriu(null);
     setFalha(false);
+    setPerfilNovo(false);
     setRascunhos(u ? lerRascunhos(u.uid) : {});
     setUsuario(u);
   }), []);
@@ -95,7 +97,7 @@ export default function ProvedorFirebase({ children }) {
         if (!ouvindo.current.has(c)) return;
         setRaw((r) => ({ ...r, [c]: null }));
         // Estes só faltam quando as regras novas ainda não foram publicadas; o resto do site segue igual.
-        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/|materiais\/|lousaMostra\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
+        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|financeiro\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/|materiais\/|lousaMostra\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
       }));
     }
     for (const [c, parar] of ouvindo.current) if (!quero.has(c)) { parar(); ouvindo.current.delete(c); }
@@ -122,6 +124,7 @@ export default function ProvedorFirebase({ children }) {
     const nome = (usuario.displayName || AJUSTES_PADRAO.nome).slice(0, 40);
     const { email: _, ...padrao } = AJUSTES_PADRAO;
     update(ref(db), { [`perfis/${uid}`]: { ...padrao, nome, comoChamam: nome } }).catch(() => {});
+    setPerfilNovo(true);
   }, [abriu, uid, papel, raw, usuario]);
 
   // Grava tudo de uma vez. Devolve false (e avisa) se o banco recusar.
@@ -317,6 +320,7 @@ export default function ProvedorFirebase({ children }) {
           ? { [`correcoes/${fim}`]: { ...c, devolvidaEm, vista: Boolean(vista) }, [`correcoesAbertas/${fim}`]: null }
           : { [`correcoesAbertas/${fim}`]: c });
       },
+      marcarPagamento: (alunoId, situacao) => gravar({ [`financeiro/${atual.current.uid}/${alunoId}`]: { situacao, em: serverTimestamp() } }, REGRAS_ANTIGAS),
       salvarModelo: async ({ id = novoId(), titulo, texto, conteudo, lacunas }) =>
         await gravar({ [`modelos/${atual.current.uid}/${id}`]: { titulo, texto, conteudo, lacunas, mudadoEm: Date.now() } }, REGRAS_ANTIGAS) && id,
       excluirModelo: (id) => gravar({ [`modelos/${atual.current.uid}/${id}`]: null }),
@@ -430,6 +434,7 @@ export default function ProvedorFirebase({ children }) {
         return erro;
       },
       sair: () => signOut(auth),
+      perfilVisto: () => setPerfilNovo(false),
       lerConvite: async (codigo) => (await get(ref(db, `convites/${codigo}`))).val(),
       // Sem a aula (desmarcada, ou regras ainda não publicadas), o convite mostra só a turma.
       lerAulaConvite: async (turmaId, id) => {
@@ -475,6 +480,6 @@ export default function ProvedorFirebase({ children }) {
   const pediu = Boolean(uid && raw[`pedidos/${uid}`]);
   const encerrada = Boolean(uid) && turmaEncerrada(raw, uid);
   const trocado = Boolean(uid) && acessoTrocado(raw, uid);
-  const valor = useMemo(() => ({ demo: false, fase, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha }), [fase, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha]);
+  const valor = useMemo(() => ({ demo: false, fase, perfilNovo, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha }), [fase, perfilNovo, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
