@@ -810,6 +810,21 @@
           "meet": {
             ".validate": "newData.isString() && newData.val().length <= 200 && (newData.val() === '' || newData.val().beginsWith('https://meet.google.com/'))"
           },
+          "semAula": {
+            ".validate": "newData.hasChildren(['tipo', 'marca'])",
+            "tipo": {
+              ".validate": "newData.val() === 'folga' || newData.val() === 'ocupado' || newData.val() === 'imprevisto'"
+            },
+            "recado": {
+              ".validate": "newData.isString() && newData.val().length <= 300"
+            },
+            "marca": {
+              ".validate": "newData.isString() && newData.val().length <= 64"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          },
           "$outro": {
             ".validate": false
           }
@@ -999,6 +1014,53 @@
         "$c": {
           ".write": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
           ".validate": "newData.isBoolean() && $c.length <= 90"
+        }
+      }
+    },
+    "diasFora": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$f": {
+          ".write": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
+          ".validate": "newData.hasChildren(['tipo', 'de', 'ate'])",
+          "tipo": {
+            ".validate": "newData.val() === 'folga' || newData.val() === 'ocupado' || newData.val() === 'imprevisto'"
+          },
+          "de": {
+            ".validate": "newData.isString() && newData.val().length <= 10 && newData.val().matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/)"
+          },
+          "ate": {
+            ".validate": "newData.isString() && newData.val().length <= 10 && newData.val().matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/) && newData.val() >= newData.parent().child('de').val()"
+          },
+          "recado": {
+            ".validate": "newData.isString() && newData.val().length <= 300"
+          },
+          "avisados": {
+            "$quem": {
+              ".validate": "newData.isNumber() && $quem.length <= 128"
+            }
+          },
+          "$outro": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "contatos": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$aluno": {
+          ".write": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
+          ".validate": "newData.hasChildren() && $aluno.length <= 128",
+          "telefone": {
+            ".validate": "newData.isString() && newData.val().length <= 15 && newData.val().matches(/^[0-9]*$/)"
+          },
+          "email": {
+            ".validate": "newData.isString() && newData.val().length <= 120"
+          },
+          "$outro": {
+            ".validate": false
+          }
         }
       }
     }

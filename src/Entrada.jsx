@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from './lib/contexto.jsx';
-import { aindaVai, fichasDe, gruposDe } from './lib/consultas.js';
+import { vaiTer, fichasDe, gruposDe } from './lib/consultas.js';
 import { Campo } from './ui/Pecas.jsx';
 import { FaixaConvite } from './ui/FaixaConvite.jsx';
 
@@ -58,7 +58,7 @@ export function Convite() {
   const [email, setEmail] = useState('');
   const [erros, setErros] = useState({});
   const turma = gruposDe(e).find((t) => t.codigo.toLowerCase() === codigo.toLowerCase());
-  const aula = e.aulas.find((a) => a.id === aulaId && a.turmaId === turma?.id && aindaVai(a));
+  const aula = e.aulas.find((a) => a.id === aulaId && a.turmaId === turma?.id && vaiTer(a));
 
   if (!turma) {
     return (

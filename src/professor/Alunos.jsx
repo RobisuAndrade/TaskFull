@@ -8,6 +8,8 @@ import { CopiarLink } from '../ui/CopiarLink.jsx';
 import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
 import { ListaLousas } from '../lousa/ListaLousas.jsx';
 import { FormAula } from './Agenda.jsx';
+import { CartaoContato, ERRO_TELEFONE } from './Contato.jsx';
+import { lerTelefone } from '../lib/folgas.js';
 import { Conteudo } from './Turmas.jsx';
 
 export function AbasAlunos({ aba }) {
@@ -27,13 +29,14 @@ function NovoAluno({ aoFechar }) {
   const navegar = useNavigate();
   const [enviando, enviar] = useEnvio();
   const [erros, setErros] = useState({});
-  const [f, setF] = useState({ nome: '', grupo: '', marcar: true, data: paraCampoData(somaDias(Date.now(), 1)), horario: '19:00', minutos: '60', repetir: false });
+  const [f, setF] = useState({ nome: '', grupo: '', telefone: '', marcar: true, data: paraCampoData(somaDias(Date.now(), 1)), horario: '19:00', minutos: '60', repetir: false });
   const poe = (d) => { setF((x) => ({ ...x, ...d })); setErros({}); };
   const muda = (k) => (ev) => poe({ [k]: ev.target.value });
   const salvar = (ev) => {
     ev.preventDefault();
     const x = {};
     if (!f.nome.trim()) x.nome = 'Escreva o nome do aluno.';
+    if (f.telefone.trim() && !lerTelefone(f.telefone)) x.telefone = ERRO_TELEFONE;
     if (f.marcar && !f.data) x.data = 'Escolha o dia.';
     if (f.marcar && !f.horario) x.horario = 'Escolha o horário.';
     setErros(x);
@@ -41,6 +44,7 @@ function NovoAluno({ aoFechar }) {
     enviar(async () => {
       const id = await acoes.cadastrarAluno({ nome: f.nome.trim(), grupo: f.grupo || null });
       if (!id) return;
+      if (f.telefone.trim()) await acoes.salvarContato(id, { telefone: lerTelefone(f.telefone), email: '' });
       const inicio = f.marcar && deCampos(f.data, f.horario);
       const marcou = !f.marcar || await acoes.salvarAulas(Array.from({ length: f.repetir ? 8 : 1 }, (_, i) => ({ turmaId: id, inicio: somaDias(inicio, i * 7), minutos: Number(f.minutos), assunto: '', meet: '' })));
       avisar(marcou === false ? 'Aluno cadastrado, mas a aula não foi marcada. Marque de novo aqui.' : 'Aluno cadastrado. Agora copie o link e mande para ele.');
@@ -52,6 +56,7 @@ function NovoAluno({ aoFechar }) {
       <div className="duplo">
         <Campo rotulo="Nome do aluno" autoFocus maxLength={60} value={f.nome} erro={erros.nome} dica="O aluno confere nome e sobrenome quando abrir o link." onChange={muda('nome')} />
         <Campo rotulo="Turma (opcional)" filho="select" dica="Dá para escolher depois." value={f.grupo} onChange={muda('grupo')}><option value="">Sem turma por enquanto</option>{gruposDe(e).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</Campo>
+        <Campo rotulo="WhatsApp (opcional)" type="tel" maxLength={24} dica="Com o DDD, para avisar quando não tiver aula. Só você vê." value={f.telefone} erro={erros.telefone} onChange={muda('telefone')} />
       </div>
       <label className="marcar"><input type="checkbox" checked={f.marcar} onChange={(ev) => poe({ marcar: ev.target.checked })} />Já marcar a aula só com este aluno</label>
       {f.marcar && (
@@ -182,6 +187,7 @@ export function Aluno() {
               </>
             ) : <p style={{ marginTop: 6 }}>Ainda não entrou. Mande o link para {ficha.nome.split(' ')[0]} criar a senha.</p>}
           </section>
+          <CartaoContato key={`contato-${id}`} aluno={aluno} />
           <Campo rotulo="Turma" filho="select" disabled={enviando} dica="Na turma, o aluno também vê as aulas e atividades dela." value={grupo?.id ?? ''} onChange={mudarGrupo}><option value="">Sem turma</option>{gruposDe(e).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</Campo>
         </div>
       </div>

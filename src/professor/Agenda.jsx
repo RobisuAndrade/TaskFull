@@ -4,20 +4,27 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { deCampos, diaLongo, diaMes, hora, inicioDaSemana, inicioDoDia, mesmoDia, nomeDia, paraCampoData, somaDias } from '../lib/datas.js';
 import { linkMeet } from '../lib/links.js';
-import { aindaVai } from '../lib/consultas.js';
+import { vaiTer } from '../lib/consultas.js';
 import { CopiarLink } from '../ui/CopiarLink.jsx';
 import { BotaoChamada, Campo, Confirmar, OpcoesTurma, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
+import { folgasDoDia, TIPOS_FOLGA } from '../lib/folgas.js';
+import { FormFolga, PainelFolga } from './Folgas.jsx';
 import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
 
+const classeAula = (a, agora) => `evento ${a.semAula ? 'cancelada' : a.inicio + a.minutos * 60_000 < agora ? 'passou' : ''}`;
+const EventoFolga = ({ folga, aberta, aoAbrir }) => <button type="button" className="evento fora" aria-pressed={aberta === folga.id} onClick={() => aoAbrir(folga.id)}><b>{TIPOS_FOLGA[folga.tipo].nome}</b></button>;
+
+// folgas só vem na agenda do professor; o aluno vê apenas as aulas canceladas dele.
 // No telefone: os sete dias em uma faixa e, embaixo, só o que há no dia tocado.
-function SemanaTelefone({ inicio, aulas, entregas, turmas, escolhida, aoEscolher, linkEntrega }) {
+function SemanaTelefone({ inicio, aulas, entregas, turmas, escolhida, aoEscolher, linkEntrega, folgas = [], folgaAberta, aoAbrirFolga, aoTocarDia }) {
   const agora = Date.now();
   const dias = Array.from({ length: 7 }, (_, i) => somaDias(inicio, i));
   const aulasDe = (d) => aulas.filter((a) => mesmoDia(a.inicio, d)).sort((a, b) => a.inicio - b.inicio);
   const entregasDe = (d) => entregas.filter((p) => mesmoDia(p.prazo, d));
   const [tocado, setTocado] = useState(null);
+  const daFolga = folgas.find((f) => f.id === folgaAberta);
   const daEscolhida = aulas.find((a) => a.id === escolhida)?.inicio;
-  const dia = dias.find((d) => daEscolhida && mesmoDia(d, daEscolhida)) ?? dias.find((d) => d === tocado)
+  const dia = dias.find((d) => daEscolhida && mesmoDia(d, daEscolhida)) ?? dias.find((d) => d === tocado) ?? dias.find((d) => daFolga && folgasDoDia([daFolga], d).length)
     ?? dias.find((d) => mesmoDia(d, agora)) ?? dias.find((d) => aulasDe(d).length || entregasDe(d).length) ?? dias[0];
   const doDia = aulasDe(dia);
   const prazos = entregasDe(dia);
@@ -27,24 +34,26 @@ function SemanaTelefone({ inicio, aulas, entregas, turmas, escolhida, aoEscolher
         {dias.map((d) => {
           const n = aulasDe(d).length;
           const m = entregasDe(d).length;
+          const fora = folgasDoDia(folgas, d);
           return (
-            <button type="button" key={d} className={mesmoDia(d, agora) ? 'hoje' : ''} aria-pressed={d === dia} aria-label={`${diaLongo(d)}${n ? `, ${n} ${n === 1 ? 'aula' : 'aulas'}` : ''}${m ? ', dia de entrega' : ''}`}
-              onClick={() => { setTocado(d); aoEscolher(aulasDe(d).length === 1 ? aulasDe(d)[0].id : null); }}>
+            <button type="button" key={d} className={mesmoDia(d, agora) ? 'hoje' : ''} aria-pressed={d === dia} aria-label={`${diaLongo(d)}${n ? `, ${n} ${n === 1 ? 'aula' : 'aulas'}` : ''}${m ? ', dia de entrega' : ''}${fora.map((f) => `, ${TIPOS_FOLGA[f.tipo].nome.toLowerCase()}`).join('')}`}
+              onClick={() => { setTocado(d); aoTocarDia?.(d); aoEscolher(aulasDe(d).length === 1 ? aulasDe(d)[0].id : null); }}>
               {nomeDia(d).slice(0, 3)}<b className="numeros">{new Date(d).getDate()}</b>
-              <span className="pontos">{n > 0 && <i />}{m > 0 && <i className="entrega" />}</span>
+              <span className="pontos">{n > 0 && <i />}{m > 0 && <i className="entrega" />}{fora.length > 0 && <i className="fora" />}</span>
             </button>
           );
         })}
       </div>
       <h3 style={{ margin: '20px 0 10px' }}>{diaLongo(dia)}</h3>
       <div className="form" style={{ gap: 8 }}>
+        {folgasDoDia(folgas, dia).map((f) => <EventoFolga key={f.id} folga={f} aberta={folgaAberta} aoAbrir={aoAbrirFolga} />)}
         {doDia.map((a) => (
-          <button type="button" key={a.id} className={`evento ${a.inicio + a.minutos * 60_000 < agora ? 'passou' : ''}`} aria-pressed={escolhida === a.id} onClick={() => aoEscolher(a.id)}>
-            <b className="numeros">{hora(a.inicio)}</b><span>{turmas.find((t) => t.id === a.turmaId)?.nome}{a.assunto && <small>{a.assunto}</small>}</span>
+          <button type="button" key={a.id} className={classeAula(a, agora)} aria-pressed={escolhida === a.id} onClick={() => aoEscolher(a.id)}>
+            <b className="numeros">{hora(a.inicio)}</b><span>{turmas.find((t) => t.id === a.turmaId)?.nome}{a.assunto && <small>{a.assunto}</small>}{a.semAula && <small>Não vai ter aula</small>}</span>
           </button>
         ))}
         {prazos.map((p) => <Link key={p.id} className="evento entrega" to={linkEntrega(p)}><b>Entrega</b><span>{p.titulo}</span></Link>)}
-        {!doDia.length && !prazos.length && <p className="suave">Nada marcado neste dia.</p>}
+        {!doDia.length && !prazos.length && !folgasDoDia(folgas, dia).length && <p className="suave">Nada marcado neste dia.</p>}
       </div>
     </>
   );
@@ -55,7 +64,7 @@ export function Semana(props) {
   return telefone ? <SemanaTelefone key={props.inicio} {...props} /> : <SemanaComputador {...props} />;
 }
 
-function SemanaComputador({ inicio, aulas, entregas, turmas, escolhida, aoEscolher, linkEntrega }) {
+function SemanaComputador({ inicio, aulas, entregas, turmas, escolhida, aoEscolher, linkEntrega, folgas = [], folgaAberta, aoAbrirFolga }) {
   const agora = Date.now();
   return (
     <div className="semana">
@@ -63,9 +72,10 @@ function SemanaComputador({ inicio, aulas, entregas, turmas, escolhida, aoEscolh
         <div key={dia} className={`dia ${mesmoDia(dia, agora) ? 'hoje' : ''}`}>
           <p className="data">{nomeDia(dia).slice(0, 3)}<b className="numeros">{new Date(dia).getDate()}</b>{mesmoDia(dia, agora) && <span className="so-leitor">hoje</span>}</p>
           <div className="itens">
+            {folgasDoDia(folgas, dia).map((f) => <EventoFolga key={f.id} folga={f} aberta={folgaAberta} aoAbrir={aoAbrirFolga} />)}
             {aulas.filter((a) => mesmoDia(a.inicio, dia)).sort((a, b) => a.inicio - b.inicio).map((a) => (
-              <button type="button" key={a.id} className={`evento ${a.inicio + a.minutos * 60_000 < agora ? 'passou' : ''}`} aria-pressed={escolhida === a.id} onClick={() => aoEscolher(a.id)}>
-                <b className="numeros">{hora(a.inicio)}</b>{turmas.find((t) => t.id === a.turmaId)?.nome}
+              <button type="button" key={a.id} className={classeAula(a, agora)} aria-pressed={escolhida === a.id} onClick={() => aoEscolher(a.id)}>
+                <b className="numeros">{hora(a.inicio)}</b>{turmas.find((t) => t.id === a.turmaId)?.nome}{a.semAula && <small>Não vai ter aula</small>}
               </button>
             ))}
             {entregas.filter((p) => mesmoDia(p.prazo, dia)).map((p) => <Link key={p.id} className="evento entrega" to={linkEntrega(p)}><b>Entrega</b>{p.titulo}</Link>)}
@@ -112,7 +122,9 @@ export function FormAula({ aula, turmaFixa, aoFechar, aoSalvar }) {
     setErros(x);
     if (Object.keys(x).length) return;
     const inicio = deCampos(f.data, f.horario);
-    const dados = { turmaId: f.turmaId, inicio, minutos: Number(f.minutos), assunto: f.assunto.trim(), meet: meet ?? (aula?.meet === 'exemplo' ? 'exemplo' : '') };
+    const dados = { turmaId: f.turmaId, inicio, minutos: Number(f.minutos), assunto: f.assunto.trim(), meet: meet ?? (aula?.meet === 'exemplo' ? 'exemplo' : ''),
+      // Trocar o dia ou o horário de uma aula cancelada é remarcar: ela volta a valer.
+      ...(aula?.semAula ? { semAula: aula.inicio === inicio && aula.turmaId === f.turmaId ? aula.semAula : null } : {}) };
     enviar(async () => {
       const ok = await (aula ? acoes.mudarAula(aula.id, dados) : acoes.salvarAulas(Array.from({ length: f.repetir ? 8 : 1 }, (_, i) => ({ ...dados, inicio: somaDias(inicio, i * 7) }))));
       if (ok === false) return;
@@ -120,6 +132,8 @@ export function FormAula({ aula, turmaFixa, aoFechar, aoSalvar }) {
       aoSalvar(dados);
     });
   };
+  const dias = f.data ? Array.from({ length: f.repetir ? 8 : 1 }, (_, i) => somaDias(deCampos(f.data, '12:00'), i * 7)) : [];
+  const fora = dias.filter((d) => folgasDoDia(e.folgas, d).length);
   return (
     <form className="form" noValidate onSubmit={salvar}>
       <h2>{aula ? 'Editar aula' : 'Nova aula'}</h2>
@@ -130,6 +144,7 @@ export function FormAula({ aula, turmaFixa, aoFechar, aoSalvar }) {
       <Campo rotulo="Assunto (opcional)" maxLength={80} value={f.assunto} onChange={muda('assunto')} />
       <Campo rotulo="Link do Meet (opcional)" inputMode="url" value={f.meet} erro={erros.meet} dica="Cole o link da chamada. Depois de conectar a conta Google, ele será criado sozinho." onChange={muda('meet')} />
       {!aula && <label className="marcar"><input type="checkbox" checked={f.repetir} onChange={(ev) => poe({ repetir: ev.target.checked })} />Repetir toda semana, por 8 semanas</label>}
+      {fora.length > 0 && <p className="recado">Você marcou que não vai dar aula em {fora.map(diaMes).join(', ')}. Se salvar, a aula fica valendo mesmo assim.</p>}
       <div className="fichas"><button className="btn forte" disabled={enviando}>{aula ? 'Salvar' : 'Marcar aula'}</button><button type="button" className="btn" onClick={aoFechar}>Cancelar</button></div>
     </form>
   );
@@ -151,13 +166,18 @@ export function Agenda() {
   const [semana, setSemana] = useState(() => inicioDaSemana(Date.now()));
   const [escolhida, setEscolhida] = useState(null);
   const [recem, setRecem] = useState(null);
-  const [modo, setModo] = useState('ver'); // ver, nova, editar
+  const [modo, setModo] = useState('ver'); // ver, nova, editar, folga (formulário), avisar (folga já marcada)
+  const [folgaId, setFolgaId] = useState(null);
+  const [diaTocado, setDiaTocado] = useState(null);
   const aula = e.aulas.find((a) => a.id === escolhida);
   const turma = aula && e.turmas.find((t) => t.id === aula.turmaId);
+  const folga = e.folgas.find((f) => f.id === folgaId);
+  const abrirFolga = (id) => { setEscolhida(null); setFolgaId(id); setModo('avisar'); };
+  const fecharFolga = () => { setFolgaId(null); setModo('ver'); };
   const entregas = e.publicacoes.filter((p) => p.status === 'publicada' && p.prazo);
   // Em tela menor o painel fica embaixo da semana: rola até ele quando abre algo.
   const painel = useRef();
-  useEffect(() => { if ((escolhida && !telefone) || modo !== 'ver') painel.current?.scrollIntoView({ block: 'nearest' }); }, [escolhida, modo, telefone]);
+  useEffect(() => { if ((escolhida && !telefone) || modo !== 'ver') painel.current?.scrollIntoView({ block: 'nearest' }); }, [escolhida, modo, telefone, folgaId]);
   const salvou = (dados) => { setModo('ver'); setSemana(inicioDaSemana(inicioDoDia(dados.inicio))); setRecem(dados); };
   // A aula recém-marcada já abre, para dar para salvar na agenda ou convidar.
   useEffect(() => {
@@ -167,16 +187,34 @@ export function Agenda() {
   if (!e.turmas.length) return <><Topo titulo="Agenda" /><Vazio titulo="Cadastre um aluno ou crie uma turma primeiro"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link></Vazio></>;
   return (
     <>
-      <Topo titulo="Agenda"><button type="button" className="btn forte" onClick={() => { setModo('nova'); setEscolhida(null); }}>Nova aula</button></Topo>
+      <Topo titulo="Agenda">
+        <button type="button" className="btn" onClick={() => { setFolgaId(null); setEscolhida(null); setModo('folga'); }}>Dia sem aula</button>
+        <button type="button" className="btn forte" onClick={() => { setModo('nova'); setEscolhida(null); setFolgaId(null); }}>Nova aula</button>
+      </Topo>
       <div className="colunas lado agenda">
         <section aria-label="Semana">
-          <NavegarSemana inicio={semana} aoMudar={(s) => { setSemana(s); setEscolhida(null); }} />
-          <Semana inicio={semana} aulas={e.aulas} entregas={entregas} turmas={e.turmas} escolhida={escolhida} aoEscolher={(id) => { setEscolhida(id); setModo('ver'); }} linkEntrega={(p) => `/professor/publicar/${p.id}`} />
+          <NavegarSemana inicio={semana} aoMudar={(s) => { setSemana(s); setEscolhida(null); setDiaTocado(null); if (modo === 'avisar') fecharFolga(); }} />
+          <Semana inicio={semana} aulas={e.aulas} entregas={entregas} turmas={e.turmas} escolhida={escolhida} folgas={e.folgas} folgaAberta={modo === 'avisar' ? folgaId : null} aoAbrirFolga={abrirFolga} aoTocarDia={setDiaTocado} aoEscolher={(id) => { setEscolhida(id); setFolgaId(null); setModo('ver'); }} linkEntrega={(p) => `/professor/publicar/${p.id}`} />
         </section>
         <div className="painel-agenda" ref={painel}>
           {modo === 'nova' && <FormAula key="nova" aoFechar={() => setModo('ver')} aoSalvar={salvou} />}
           {modo === 'editar' && aula && <FormAula key={aula.id} aula={aula} aoFechar={() => setModo('ver')} aoSalvar={salvou} />}
-          {modo === 'ver' && aula && (
+          {modo === 'folga' && <FormFolga key={folgaId ?? aula?.id ?? 'nova'} folga={folga} aula={folga ? null : aula} dia={diaTocado} aoFechar={() => (folga ? setModo('avisar') : fecharFolga())}
+            aoSalvar={({ id, de }) => { setSemana(inicioDaSemana(deCampos(de, '12:00'))); abrirFolga(id); }} />}
+          {modo === 'avisar' && folga && <PainelFolga key={folga.id} folga={folga} aoEditar={() => setModo('folga')} aoFechar={fecharFolga} />}
+          {modo === 'ver' && aula?.semAula && (
+            <section className="cartao" aria-label="Aula escolhida">
+              <h2>{turma.nome}</h2>
+              <p>{diaLongo(aula.inicio)}, {hora(aula.inicio)}</p>
+              <p style={{ marginTop: 8 }}><Selo cor="vermelho">Não vai ter aula</Selo></p>
+              <div className="form" style={{ gap: 8, marginTop: 14 }}>
+                {e.folgas.some((f) => f.id === aula.semAula.marca) && <button type="button" className="btn forte cheio" onClick={() => abrirFolga(aula.semAula.marca)}>Avisar os alunos</button>}
+                <button type="button" className="btn cheio" onClick={() => setModo('editar')}>Remarcar</button>
+                <button type="button" className="btn claro" onClick={async () => { if (await acoes.voltarAula(aula.id) !== false) avisar('A aula voltou a valer. Avise quem já recebeu a mensagem.'); }}>Vai ter aula, sim</button>
+              </div>
+            </section>
+          )}
+          {modo === 'ver' && aula && !aula.semAula && (
             <section className="cartao" aria-label="Aula escolhida">
               <h2>{turma.nome}</h2>
               <p>{diaLongo(aula.inicio)}, {hora(aula.inicio)}</p>
@@ -184,9 +222,10 @@ export function Agenda() {
               <div className="form" style={{ gap: 8, marginTop: 14 }}>
                 {aula.meet ? <BotaoChamada aula={aula} texto="Abrir chamada" /> : <button type="button" className="btn sol cheio" onClick={() => setModo('editar')}>Adicionar link do Meet</button>}
                 {turma.individual && <CopiarLink key={aula.id} caminho={`/acesso/${turma.codigo}`} rotulo="Copiar link do aluno" copiado={`Link de ${turma.nome} copiado. Mande só para essa pessoa.`} className="btn cheio" />}
-                {!turma.individual && aindaVai(aula) && <CopiarLink key={aula.id} caminho={`/entrar/${turma.codigo}/${aula.id}`} antes={() => acoes.convidarParaAula(aula.id)} rotulo="Copiar convite desta aula" copiado="Convite copiado. O aluno abre já vendo seu nome e esta aula." className="btn cheio" />}
+                {!turma.individual && vaiTer(aula) && <CopiarLink key={aula.id} caminho={`/entrar/${turma.codigo}/${aula.id}`} antes={() => acoes.convidarParaAula(aula.id)} rotulo="Copiar convite desta aula" copiado="Convite copiado. O aluno abre já vendo seu nome e esta aula." className="btn cheio" />}
                 <SalvarAgenda aula={aula} turma={turma} professor className="btn cheio" />
                 <button type="button" className="btn claro" onClick={() => setModo('editar')}>Editar</button>
+                {vaiTer(aula) && <button type="button" className="btn claro" onClick={() => { setFolgaId(null); setModo('folga'); }}>Não vou dar esta aula</button>}
                 <Confirmar key={`desmarcar-${aula.id}`} rotulo="Desmarcar" pergunta="Desmarcar esta aula? Ela some também para os alunos." sim="Desmarcar aula" aoConfirmar={async () => { setEscolhida(null); if (await acoes.excluirAula(aula.id) !== false) avisar('Aula desmarcada.'); }} />
               </div>
             </section>

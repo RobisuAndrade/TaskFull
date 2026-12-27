@@ -420,6 +420,28 @@ test('atividade predefinida: respostas ao vivo, entrega sem prazo e correção p
   await nega(ana.por('andamento/t1/ana/ex', vivo('el')));
 });
 
+test('folga e contato: só o professor vê; o aluno vê apenas a aula cancelada dele', async () => {
+  const folga = { tipo: 'folga', de: '2027-01-05', ate: '2027-01-06', recado: 'Volto logo' };
+  const semAula = { tipo: 'folga', recado: 'Volto logo', marca: 'f1' };
+  await prof.por('aulas/t1/cancela', { inicio: futuro, minutos: 60, assunto: '', meet: '' });
+  await prof.mudar({ 'diasFora/prof/f1': folga, 'aulas/t1/cancela/semAula': semAula });
+  await prof.por('diasFora/prof/f1/avisados/ana', 1);
+  assert.equal((await ana.ler('aulas/t1')).cancela.semAula.recado, 'Volto logo');
+  await prof.por('contatos/prof/ana', { telefone: '5511912345678', email: 'ana@x.com' });
+  for (const x of [ana, outro, fora, chefe]) for (const c of ['diasFora/prof', 'contatos/prof', 'contatos/prof/ana']) await nega(x.ler(c));
+  for (const x of [ana, outro]) {
+    await nega(x.por('contatos/prof/ana', { telefone: '1', email: '' }));
+    await nega(x.por('diasFora/prof/f2', folga));
+    await nega(x.por('aulas/t1/cancela/semAula', null));
+  }
+  await nega(ana.por('contatos/ana/bia', { telefone: '1', email: '' }));
+  await nega(prof.por('diasFora/prof/f2', { ...folga, tipo: 'outro' }));
+  await nega(prof.por('diasFora/prof/f2', { ...folga, ate: '2027-01-04' }));
+  await nega(prof.por('aulas/t1/cancela/semAula', { ...semAula, recado: 'x'.repeat(301) }));
+  await nega(prof.por('contatos/prof/ana', { telefone: 'javascript:', email: '' }));
+  await prof.mudar({ 'diasFora/prof/f1': null, 'aulas/t1/cancela/semAula': null, 'contatos/prof/ana': null });
+});
+
 test('material sem aluno e escolhas da lousa: só a própria professora', async () => {
   const m = { tipo: 'material', titulo: 'Verbos', texto: 'x', tema: '', link: '', criadaEm: 1 };
   await prof.por('materiais/prof/m1', m);

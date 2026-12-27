@@ -298,6 +298,10 @@ tbody th { font-weight: 600; }
 .evento b { display: block; }
 .evento.passou { background: var(--marca-suave); color: var(--tinta); }
 .evento.entrega { background: var(--sol-suave); color: #4a3700; }
+.evento.cancelada { background: var(--vermelho-suave); color: var(--vermelho); }
+.evento.cancelada b { text-decoration: line-through; }
+.evento.fora { background: var(--tinta); }
+.evento small { display: block; font-size: .8125rem; }
 .evento[aria-pressed='true'] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--tinta); }
 @media (min-width: 900px) {
   .semana { grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 270px; }
@@ -430,6 +434,7 @@ summary { cursor: pointer; }
   .pontos { display: flex; gap: 4px; height: 7px; }
   .pontos i { width: 7px; height: 7px; border-radius: 50%; background: var(--marca); }
   .pontos .entrega { background: #d99a00; }
+  .pontos .fora { background: var(--tinta); }
   .faixa-dias [aria-pressed='true'] .pontos i { background: #fff; }
   .faixa-dias [aria-pressed='true'] .pontos .entrega { background: var(--sol); }
   .form > .evento { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 10px 14px; border-radius: 12px; font-size: 1rem; }
