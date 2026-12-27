@@ -178,7 +178,7 @@ export function Agenda() {
                 {aindaVai(aula) && <CopiarLink key={aula.id} caminho={`/entrar/${turma.codigo}/${aula.id}`} antes={() => acoes.convidarParaAula(aula.id)} rotulo="Copiar convite desta aula" copiado="Convite copiado. O aluno abre já vendo seu nome e esta aula." className="btn cheio" />}
                 <LinkAgenda aula={aula} turma={turma} className="btn cheio" />
                 <button type="button" className="btn claro" onClick={() => setModo('editar')}>Editar</button>
-                <Confirmar key={aula.id} rotulo="Desmarcar" pergunta="Desmarcar esta aula? Ela some também para os alunos." sim="Desmarcar aula" aoConfirmar={async () => { setEscolhida(null); if (await acoes.excluirAula(aula.id) !== false) avisar('Aula desmarcada.'); }} />
+                <Confirmar key={`desmarcar-${aula.id}`} rotulo="Desmarcar" pergunta="Desmarcar esta aula? Ela some também para os alunos." sim="Desmarcar aula" aoConfirmar={async () => { setEscolhida(null); if (await acoes.excluirAula(aula.id) !== false) avisar('Aula desmarcada.'); }} />
               </div>
             </section>
           )}
