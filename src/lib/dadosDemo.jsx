@@ -1,7 +1,7 @@
 // Modo demonstração: dados de exemplo guardados só neste navegador (localStorage).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { criarExemplo, VERSAO } from './exemplo.js';
-import { separar } from './lacunas.js';
+import { copiaDoAluno } from './lacunas.js';
 import { alunosDaPub, semExcluidas } from './consultas.js';
 import { tipoArquivo } from './arquivos.js';
 import { baixar, emBase64 } from './imagem.js';
@@ -157,8 +157,9 @@ export function ProvedorDemo({ children }) {
         return id;
       },
       excluirModelo: (id) => mudar((e) => { e.modelos = e.modelos.filter((m) => m.id !== id); }),
-      enviarModelo: ({ id: modeloId, titulo, texto, conteudo, lacunas }, destinos, prazo) => {
-        const { partes, gabarito } = separar(conteudo, lacunas);
+      enviarModelo: (modelo, destinos, prazo) => {
+        const { id: modeloId, titulo, texto } = modelo;
+        const { partes, gabarito } = copiaDoAluno(modelo);
         const novas = destinos.map(({ turmaId, alunoId }) => ({ id: novoId(), turmaId, ...(alunoId ? { para: alunoId } : {}), tipo: 'atividade', titulo, texto, prazo, modeloId, partes, tema: '', link: '', anexos: [], respostas: [], vistoPor: [], status: 'publicada', criadaEm: Date.now() }));
         mudar((e) => { for (const p of novas) { e.publicacoes.push(p); e.gabaritos[p.id] = gabarito; } });
         return novas.map((p) => p.id);

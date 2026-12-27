@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { Check, X } from 'lucide-react';
-import { linhas, pedeResposta } from '../lib/lacunas.js';
+import { embaixo, linhas, pedeResposta } from '../lib/lacunas.js';
 
 // Desenha a atividade linha por linha. "lacuna" desenha cada espaço; "depois" põe algo embaixo da linha.
 export function Frases({ partes, idioma, lacuna, depois }) {
@@ -8,7 +8,9 @@ export function Frases({ partes, idioma, lacuna, depois }) {
     <ol className="frases" lang={idioma}>
       {linhas(partes).map((linha, i) => (
         <li key={i}>
-          <p>{linha.map((p, j) => (pedeResposta(p) ? <Fragment key={p.k}>{lacuna(p)}</Fragment> : p.tipo === 'destaque' ? <mark key={j}>{p.t}</mark> : <Fragment key={j}>{p.t}</Fragment>))}</p>
+          {linha[0].tipo === 'titulo' && <p className="enunciado">{linha[0].t}</p>}
+          <p>{linha.filter((p) => p.tipo !== 'titulo' && !embaixo(p)).map((p, j) => (pedeResposta(p) ? <Fragment key={p.k}>{lacuna(p)}</Fragment> : p.tipo === 'destaque' ? <mark key={j}>{p.t}</mark> : <Fragment key={j}>{p.t}</Fragment>))}</p>
+          {linha.filter(embaixo).map((p) => <div className="embaixo" key={p.k}>{lacuna(p)}</div>)}
           {depois?.(linha.filter(pedeResposta))}
         </li>
       ))}
@@ -27,7 +29,8 @@ export function Preencher({ partes, idioma, respostas = {}, aoMudar }) {
   const previa = !aoMudar;
   return (
     <Frases partes={partes} idioma={idioma}
-      lacuna={(p) => (p.tipo === 'escolher' ? <span className={`espaco ${respostas[p.k] ? 'tem' : ''}`}>{respostas[p.k] || <>{'\u00a0'}<span className="so-leitor">espaço {n.get(p.k)}</span></>}</span>
+      lacuna={(p) => (p.fora ? null : p.tipo === 'livre' ? <textarea rows={2} readOnly={previa} tabIndex={previa ? -1 : undefined} autoCapitalize="sentences" spellCheck={false} maxLength={2000} aria-label={`Resposta ${n.get(p.k)}`} placeholder="Escreva aqui" value={respostas[p.k] ?? ''} onChange={(ev) => aoMudar?.(p.k, ev.target.value)} />
+        : p.tipo === 'escolher' ? <span className={`espaco ${respostas[p.k] ? 'tem' : ''}`}>{respostas[p.k] || <>{'\u00a0'}<span className="so-leitor">espaço {n.get(p.k)}</span></>}</span>
         : previa ? <span className="espaco">{'\u00a0'}</span>
           : <input className="espaco" type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={300} aria-label={`Espaço ${n.get(p.k)}`} style={{ width: `${Math.max(8, (respostas[p.k] ?? '').length + 3)}ch` }} value={respostas[p.k] ?? ''} onChange={(ev) => aoMudar(p.k, ev.target.value)} />)}
       depois={(ps) => ps.filter((p) => p.tipo === 'escolher').map((p) => (
@@ -40,8 +43,9 @@ export function Preencher({ partes, idioma, respostas = {}, aoMudar }) {
 }
 
 // A resposta dentro da frase, já conferida.
-export function Conferida({ certo, resposta }) {
+export function Conferida({ certo, resposta, pendente }) {
   if (!resposta.trim()) return <span className="espaco falta">em branco</span>;
+  if (pendente) return <span className="espaco tem rever">{resposta}</span>;
   const Icone = certo ? Check : X;
   return <span className={`espaco tem ${certo ? 'certa' : 'errada'}`}><Icone size={16} aria-hidden="true" /><span className="so-leitor">{certo ? 'certo: ' : 'errado: '}</span>{resposta}</span>;
 }

@@ -1,8 +1,8 @@
 // Dados de exemplo. As datas são calculadas a partir de hoje, então a demonstração não envelhece.
-import { acompanharTexto, separar } from './lacunas.js';
+import { acompanharTexto, compilar, novaQuestao, separar } from './lacunas.js';
 import { DIA, proximoDiaSemana, somaDias, deCampos, paraCampoData } from './datas.js';
 
-export const VERSAO = 10;
+export const VERSAO = 20;
 
 export function criarExemplo(agora = Date.now()) {
   const aulaA2 = proximoDiaSemana(agora, 2, '19:00', 2);
@@ -57,6 +57,15 @@ export function criarExemplo(agora = Date.now()) {
     lacunas: acompanharTexto('', conteudo, []).map((l, i) => ({ ...l, tipo: gab[i][0], resposta: gab[i][1], opcoes: gab[i][2], porque: gab[i][3] })),
   };
   const copia = separar(conteudo, modelo.lacunas);
+  const questoes = [
+    { ...novaQuestao('completar', 'Hoy ___ mucho calor.') },
+    { ...novaQuestao('escolher', 'Ella ___ en Madrid.'), resposta: 'vive', opcoes: ['vivo', 'vives'] },
+    { ...novaQuestao('traduzir', 'Me gusta aprender idiomas.'), resposta: 'Gosto de aprender idiomas / Eu gosto de aprender idiomas' },
+    { ...novaQuestao('sentido', 'Me da igual.'), resposta: 'Tanto faz para mim', opcoes: ['Sou igual a ele', 'Ele me deu o mesmo'] },
+  ];
+  questoes[0].lacunas[0].resposta = 'hace';
+  const { conteudo: textoMisto, lacunas: lacunasMistas } = compilar(questoes);
+  const misto = { id: 'misto', titulo: 'Um pouco de tudo', texto: '', conteudo: textoMisto, lacunas: lacunasMistas, questoes, mudadoEm: agora - DIA };
   publicacoes.push(pub('artigos-a2', 'a2', '', 'atividade', modelo.titulo, 3, { texto: modelo.texto, partes: copia.partes, modeloId: modelo.id }));
 
   const entregas = [];
@@ -110,7 +119,7 @@ export function criarExemplo(agora = Date.now()) {
       { id: 'livia', nome: 'Lívia', codigo: 'livia', individual: true, grupo: null, entrou: false, experimental: true },
     ],
     alunos, publicacoes, entregas, correcoes, aulas,
-    folgas: [], contatos: { ana: { telefone: '5511912345678', email: 'ana@exemplo.com' }, marina: { telefone: '5521998765432', email: '' }, livia: { telefone: '5531987654321', email: '' } }, rascunhos: {}, lembretes: [], modelos: [modelo], gabaritos: { 'artigos-a2': copia.gabarito }, andamento: { 'artigos-a2_carla': { respostas: { l1: 'un', l2: 'el' }, em: agora } },
+    folgas: [], contatos: { ana: { telefone: '5511912345678', email: 'ana@exemplo.com' }, marina: { telefone: '5521998765432', email: '' }, livia: { telefone: '5531987654321', email: '' } }, rascunhos: {}, lembretes: [], modelos: [misto, modelo], gabaritos: { 'artigos-a2': copia.gabarito }, andamento: { 'artigos-a2_carla': { respostas: { l1: 'un', l2: 'el' }, em: agora } },
     guardados: [{ id: 'estudo', turmaId: null, status: 'guardado', vistoPor: [], tipo: 'material', titulo: 'Ideias para aquecer a aula', tema: 'Minhas anotações', texto: '¿Qué hiciste ayer?\n¿Qué vas a hacer el fin de semana?\n¿Cuál es tu comida favorita?', link: '', prazo: null, respostas: [], anexos: [], criadaEm: agora - DIA }],
     lousaMostra: {},
     financeiro: Object.fromEntries([['ana', 'emDia'], ['bruno', 'emDia'], ['carla', 'pendente', 'Combinou de pagar no dia 10.'], ['gabi', 'emDia'], ['hugo', 'pendente']].map(([id, situacao, obs = '']) => [id, { situacao, em: agora - 4 * DIA, obs }])),

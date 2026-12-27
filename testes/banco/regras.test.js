@@ -475,3 +475,13 @@ test('material sem aluno e escolhas da lousa: só a própria professora', async 
   }
   await nega(ana.por('materiais/ana/m1', m));
 });
+
+test('atividade por questões: grava o original e a cópia com tradução e múltipla escolha', async () => {
+  const l = { k: 'l1', ini: 4, fim: 4, tipo: 'livre', resposta: 'Olá', porque: '', opcoes: [] };
+  const m = { titulo: 'Mista', texto: '', conteudo: 'Hola', lacunas: [l, { ...l, k: 'l2', tipo: 'escolher', fora: true, opcoes: ['a'] }], questoes: [{ tipo: 'traduzir', frase: 'Hola', modo: 'escolher', resposta: 'Olá', porque: '', opcoes: [], lacunas: [] }], mudadoEm: 1 };
+  await prof.por('modelos/prof/mista', m);
+  await nega(prof.por('modelos/prof/mista', { ...m, questoes: [{ tipo: 'outro', frase: 'x' }] }));
+  await prof.por('publicacoes/t1/mista', { tipo: 'atividade', titulo: 'Mista', criadaEm: 1, partes: [{ tipo: 'titulo', t: 'Traduza a frase' }, { t: 'Hola' }, { k: 'l1', tipo: 'livre' }, { k: 'l2', tipo: 'escolher', fora: true, opcoes: ['a', 'b'] }] });
+  await ana.por('entregas/t1/ana/mista', { respostas: { l1: 'x'.repeat(2000) }, enviadaEm: serverTimestamp() });
+  await nega(ana.por('entregas/t1/ana/mista', { respostas: { l1: 'x'.repeat(2001) }, enviadaEm: serverTimestamp() }));
+});
