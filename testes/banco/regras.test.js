@@ -210,7 +210,12 @@ test('link de professor: só o administrador cria, lista e cancela', async () =>
   await nega(chefe.por(`convitesProfessor/${'e'.repeat(32)}`, c({ expiraEm: Date.now() + 90 * 86_400_000 })));
   await nega(chefe.por(`convitesProfessor/${'e'.repeat(32)}`, c({ outro: 1 })));
   await chefe.por(`convitesProfessor/${'e'.repeat(32)}`, c());
-  assert.equal((await fora.ler(`convitesProfessor/${'e'.repeat(32)}`)).para, 'Marta');
+  // Quem tem o link confere se ele vale, mas não vê para quem o administrador anotou.
+  const link = `convitesProfessor/${'e'.repeat(32)}`;
+  assert.equal(await fora.ler(`${link}/expiraEm`), futuro);
+  assert.equal(await fora.ler(`${link}/usadoPor`), null);
+  for (const x of [fora, nova, prof]) { await nega(x.ler(link)); await nega(x.ler(`${link}/para`)); }
+  assert.equal((await chefe.ler(link)).para, 'Marta');
   await chefe.por(`convitesProfessor/${'e'.repeat(32)}`, null);
   await nega(como('zeca').mudar(usar('zeca', 'e'))); // cancelado
 });
