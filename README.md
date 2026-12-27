@@ -81,4 +81,10 @@ Em "Turmas", cada turma tem os botões Renomear e Excluir. Excluir esconde a tur
 
 Quem abre o link sem conta vê só isso. O link do Meet aparece depois de entrar na turma.
 
+### Salvar a aula na agenda
+
+"Salvar na minha agenda" aparece em cada aula, para o professor e para o aluno: Google Agenda, iPhone, Samsung ou outra. Não precisa conectar conta. Quando há aulas iguais nas semanas seguintes, dá para salvar todas de uma vez. É uma cópia: se a aula mudar, a pessoa precisa salvar de novo.
+
+O arquivo para iPhone e Samsung sai de `api/agenda.js` (na Vercel) ou do próprio Vite (no computador).
+
 Nunca colocar senha, conta de serviço ou arquivo `.env.local` neste repositório.

@@ -4,7 +4,8 @@ import { useDados } from './lib/contexto.jsx';
 import { emailDoLogin, FINAL_USUARIO } from './lib/admin.js';
 import { aindaVai } from './lib/consultas.js';
 import { linkMeet } from './lib/links.js';
-import { BotaoChamada, Campo, Carregando, LinkAgenda, useEnvio } from './ui/Pecas.jsx';
+import { BotaoChamada, Campo, Carregando, useEnvio } from './ui/Pecas.jsx';
+import { SalvarAgenda } from './ui/SalvarAgenda.jsx';
 import { FaixaConvite } from './ui/FaixaConvite.jsx';
 
 export const Moldura = ({ espaco = 'TaskFull', faixa, children }) => (
@@ -179,7 +180,7 @@ export function ConviteReal() {
           <h2>Você está na turma</h2>
           {minha && !linkMeet(minha.meet) && <p>O link da chamada aparece aqui quando {convite.comoChamam} colocar.</p>}
           {minha && linkMeet(minha.meet) && <BotaoChamada aula={minha} texto="Entrar na chamada" />}
-          {minha && <LinkAgenda aula={minha} turma={turma} className="btn cheio" />}
+          {minha && <SalvarAgenda aula={minha} turma={turma} className="btn cheio" />}
           <Link className="btn claro cheio" to="/aluno">Ver minhas atividades</Link>
         </div>
       </Moldura>

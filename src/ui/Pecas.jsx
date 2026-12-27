@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, CalendarPlus, Check, ChevronLeft, Eye, EyeOff, FileText, Link2, Pencil, Play, Video } from 'lucide-react';
+import { BookOpen, Check, ChevronLeft, Eye, EyeOff, FileText, Link2, Pencil, Play, Video } from 'lucide-react';
 import { diaLongo, hora } from '../lib/datas.js';
-import { linkGoogleAgenda, linkMeet } from '../lib/links.js';
+import { linkMeet } from '../lib/links.js';
 import { useDados } from '../lib/contexto.jsx';
+import { SalvarAgenda } from './SalvarAgenda.jsx';
 
 const CORES = ['#ffe08a', '#c4ecd6', '#ffd0c7', '#e2d6fb', '#c9ebf2', '#ffd9a8'];
 export function Avatar({ nome, cor }) {
@@ -115,19 +116,14 @@ export function BotaoChamada({ aula, texto, className = 'btn sol cheio' }) {
   );
 }
 
-export function LinkAgenda({ aula, turma, className = 'link' }) {
-  const href = linkGoogleAgenda({ titulo: `Aula: ${turma.nome}`, inicio: aula.inicio, minutos: aula.minutos, detalhes: aula.assunto, meet: linkMeet(aula.meet) });
-  return <a className={className} href={href} target="_blank" rel="noopener noreferrer"><CalendarPlus size={18} aria-hidden="true" />Pôr na Google Agenda</a>;
-}
-
-export function CartaoAula({ aula, turma, texto }) {
+export function CartaoAula({ aula, turma, texto, professor }) {
   return (
     <div className="aula sobre-marca">
       <p>{diaLongo(aula.inicio)}</p>
       <p className="hora numeros">{hora(aula.inicio)}</p>
       <p>{turma.nome}{aula.assunto && `: ${aula.assunto}`}</p>
       <BotaoChamada aula={aula} texto={texto} />
-      <LinkAgenda aula={aula} turma={turma} />
+      <SalvarAgenda aula={aula} turma={turma} professor={professor} />
     </div>
   );
 }

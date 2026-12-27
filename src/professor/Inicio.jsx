@@ -62,7 +62,7 @@ export function Inicio() {
   const proxima = (
     <section className="bloco">
       <h2>Próxima aula</h2>
-      {aula ? <CartaoAula aula={aula} turma={e.turmas.find((t) => t.id === aula.turmaId)} texto="Abrir chamada" />
+      {aula ? <CartaoAula aula={aula} turma={e.turmas.find((t) => t.id === aula.turmaId)} texto="Abrir chamada" professor />
         : <Vazio titulo="Nenhuma aula marcada"><Link className="btn" to="/professor/agenda">Marcar aula</Link></Vazio>}
     </section>
   );

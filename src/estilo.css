@@ -276,6 +276,18 @@ tbody th { font-weight: 600; }
   .painel-agenda { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; scroll-margin-bottom: 16px; }
 }
 
+/* Salvar na agenda: caixa no meio da tela; no telefone, sobe de baixo */
+.caixa { width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 22px; border: 0; border-radius: 16px; background: var(--fundo); color: var(--tinta); box-shadow: 0 16px 48px rgb(20 33 61 / .3); overflow-y: auto; }
+.caixa::backdrop { background: rgb(20 33 61 / .5); }
+.caixa .form { gap: 10px; }
+.caixa .opcao { justify-content: flex-start; min-height: 52px; text-align: left; }
+.caixa .marcar { margin: 8px 0 4px; }
+@media (max-width: 899px) {
+  .caixa { width: 100%; max-width: none; margin: auto 0 0; padding-bottom: var(--folga); border-radius: 18px 18px 0 0; transition: transform .25s var(--sair); }
+  @starting-style { .caixa[open] { transform: translateY(40px); } }
+}
+@media (prefers-reduced-motion: reduce) { .caixa { transition: none; } }
+
 /* Entrada e convite */
 .porta { min-height: 100dvh; display: grid; grid-template-rows: auto auto 1fr; }
 .porta .faixa { background: var(--sol); padding: 40px 20px 28px; }
