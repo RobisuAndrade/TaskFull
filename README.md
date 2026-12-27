@@ -7,7 +7,7 @@ O site abre de dois jeitos:
 - **Sem as variáveis do Firebase:** demonstração, com dados de exemplo guardados só no navegador.
 - **Com as variáveis:** login e banco de verdade.
 
-Ainda não estão ligados: áudio, arquivos e a conta Google (Agenda e Meet).
+Ainda não estão ligados: áudio, arquivo na resposta do aluno e a conta Google (Agenda e Meet).
 
 ## Rodar em qualquer computador
 
@@ -111,5 +111,14 @@ Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o ca
 "Salvar na minha agenda" aparece em cada aula, para o professor e para o aluno: Google Agenda, iPhone, Samsung ou outra. Não precisa conectar conta. Quando há aulas iguais nas semanas seguintes, dá para salvar todas de uma vez. É uma cópia: se a aula mudar, a pessoa precisa salvar de novo.
 
 O arquivo para iPhone e Samsung sai de `api/agenda.js` (na Vercel) ou do próprio Vite (no computador).
+
+### Fotos e documentos
+
+Ficam no próprio Realtime Database, que funciona no plano grátis. O Cloud Storage do Firebase exige o plano Blaze.
+
+- **Foto** (`fotos`): o navegador corta e encolhe para 256 × 256 antes de enviar. Só o professor e a própria pessoa veem a foto do aluno.
+- **Documento** (`arquivos`): Word, PDF, PowerPoint, Excel, imagem ou MP3, até 5 MB cada e 5 por publicação. Só é baixado quando alguém toca nele. "Usar de novo" aproveita o mesmo arquivo, e ele é apagado quando nenhuma publicação usa mais.
+
+O plano grátis tem 1 GB guardado e 10 GB baixados por mês, somando tudo. Um documento ocupa no banco um terço a mais do que no computador. Para arquivos maiores, cole um link do Google Drive.
 
 Nunca colocar senha, conta de serviço ou arquivo `.env.local` neste repositório.

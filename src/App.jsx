@@ -78,7 +78,7 @@ export function App() {
           <Route path="materiais/:id" element={<MaterialAluno />} />
           <Route path="agenda" element={<AgendaAluno />} />
           <Route path="notas" element={<NotasAluno />} />
-          {!demo && <Route path="conta" element={<ContaAluno />} />}
+          <Route path="conta" element={<ContaAluno />} />
           <Route path="atividade/:id" element={<AtividadeAluno />} />
           <Route path="*" element={<NaoAchei para="/aluno" />} />
         </Route>

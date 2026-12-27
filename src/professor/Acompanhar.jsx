@@ -29,7 +29,7 @@ export function Acompanhar() {
     const selo = devolvida ? <Selo cor="verde">{devolvida.nota === null ? 'Corrigida' : `Nota ${mostrarNota(devolvida.nota)}`}</Selo> : entrega ? <Selo cor="sol">Entregou</Selo> : feitas ? <Selo>Fazendo</Selo> : <Selo>Não começou</Selo>;
     return (
       <li key={a.id}>
-        <Avatar nome={a.nome} />
+        <Avatar nome={a.nome} foto={a.foto} />
         <div className="meio"><Link to={`/professor/corrigir/${chave}`}>{a.nome}</Link><p className="suave menor numeros">{feitas ? `${feitas} de ${total} preenchidas, ${certas} ${certas === 1 ? 'certa' : 'certas'}` : 'Nada preenchido ainda'}</p></div>
         {selo}
       </li>

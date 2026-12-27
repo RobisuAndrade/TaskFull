@@ -18,7 +18,7 @@ export function ItemFila({ entrega, destaque }) {
     return (
       <li className="linha-toque">
         <Link to={`/professor/corrigir/${entrega.id}`} aria-label={`Corrigir ${aluno.nome}`}>
-          <Avatar nome={aluno.nome} />
+          <Avatar nome={aluno.nome} foto={aluno.foto} />
           <span className="meio"><b>{aluno.nome}</b><span className="suave menor">{pub.titulo}<br />{selo} · {quando(entrega.enviadaEm)}</span></span>
           <ChevronRight size={20} aria-hidden="true" />
         </Link>
@@ -27,7 +27,7 @@ export function ItemFila({ entrega, destaque }) {
   }
   return (
     <li>
-      <Avatar nome={aluno.nome} />
+      <Avatar nome={aluno.nome} foto={aluno.foto} />
       <div className="meio"><b>{aluno.nome}</b><span className="suave menor">{pub.titulo} · entregou {quando(entrega.enviadaEm)}</span></div>
       <Selo>{selo}</Selo>
       <Link className={`btn ${destaque ? 'forte' : ''}`} to={`/professor/corrigir/${entrega.id}`} aria-label={`Corrigir ${aluno.nome}`}>Corrigir</Link>
@@ -91,7 +91,7 @@ export function Inicio() {
                 <h2>Ainda não entregaram</h2>
                 <p className="suave menor" style={{ margin: '-6px 0 10px' }}>{pub.titulo}</p>
                 <ul className="lista">
-                  {faltam.map((a) => <li key={a.id}><Avatar nome={a.nome} /><b className="meio">{a.nome}</b></li>)}
+                  {faltam.map((a) => <li key={a.id}><Avatar nome={a.nome} foto={a.foto} /><b className="meio">{a.nome}</b></li>)}
                   <li><button type="button" className="btn cheio" disabled={lembrou} onClick={async () => { if (await acoes.lembrar(pub.id) !== false) avisar('Lembrete enviado. Ele aparece no início de cada aluno.'); }}>{lembrou ? 'Lembrete enviado' : 'Enviar lembrete'}</button></li>
                 </ul>
               </section>

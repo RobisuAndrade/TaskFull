@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { CORES } from '../App.jsx';
+import { TrocarFoto } from '../ui/Foto.jsx';
 import { Campo, Topo, useEnvio } from '../ui/Pecas.jsx';
 import { CartaoGoogle } from './Agenda.jsx';
 
@@ -25,6 +26,7 @@ export function Ajustes() {
       <Topo titulo="Ajustes">{demo ? <Link className="btn" to="/">Sair</Link> : <button type="button" className="btn" onClick={conta.sair}>Sair</button>}</Topo>
       <div className="colunas lado">
         <form className="form estreito" onSubmit={salvar}>
+          <TrocarFoto nome={e.ajustes.nome} foto={e.ajustes.foto} quemVe="Seus alunos veem esta foto." />
           <Campo rotulo="Seu nome" required maxLength={40} value={f.nome} onChange={muda('nome')} />
           <Campo rotulo="Como os alunos veem você" required maxLength={40} dica="Ex.: Profe Lucía, Prof. Marcos, Teacher Ana" value={f.comoChamam} onChange={muda('comoChamam')} />
           <Campo rotulo="Nome do seu espaço" required maxLength={24} dica="Aparece no menu e no convite dos alunos." value={f.espaco} onChange={muda('espaco')} />

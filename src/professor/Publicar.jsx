@@ -1,10 +1,11 @@
 import { useEffect, useId, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { FileText, Paperclip, X } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { alunosDa, casaDaTurma } from '../lib/consultas.js';
 import { deCampos, paraCampoData, prazo, somaDias } from '../lib/datas.js';
 import { linkSeguro } from '../lib/links.js';
+import { EscolherAnexos } from '../ui/Anexos.jsx';
 import { Campo, Ficha, NaoAchei, OpcoesTurma, Selo, Topo, Vazio, focarErro, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 
 // O que foi escrito e ainda não foi salvo. Vale enquanto a página estiver aberta, para voltar sem perder nada.
@@ -18,19 +19,18 @@ export function Publicar() {
   if (id && !base) return <NaoAchei para="/professor" />;
   if (base?.partes) return <Navigate to={`/professor/acompanhar/${base.id}`} replace />;
   if (!e.turmas.length) return <><Topo titulo="Nova publicação" /><Vazio titulo="Cadastre um aluno ou crie uma turma primeiro"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link></Vazio></>;
-  return <Formulario key={id ?? busca.toString()} base={base} editando={Boolean(id)} turmaInicial={busca.get('turma')} />;
+  return <Formulario key={id ?? busca.toString()} base={base} editando={Boolean(id)} turmaInicial={busca.get('turma')} tipoInicial={busca.get('tipo') === 'material' ? 'material' : 'atividade'} />;
 }
 
-function Formulario({ base, editando, turmaInicial }) {
+function Formulario({ base, editando, turmaInicial, tipoInicial }) {
   const { e, acoes, avisar, demo, usuario } = useDados();
   const [enviando, enviar] = useEnvio();
   const telefone = useTelefone();
   const navegar = useNavigate();
-  const idArquivo = useId();
   const idTemas = useId();
-  const chave = `${usuario?.uid ?? 'demo'}/${editando ? base.id : `nova/${base?.id ?? ''}/${turmaInicial ?? ''}`}`;
+  const chave = `${usuario?.uid ?? 'demo'}/${editando ? base.id : `nova/${base?.id ?? ''}/${turmaInicial ?? ''}/${tipoInicial}`}`;
   const doInicio = () => ({
-    tipo: base?.tipo ?? 'atividade', titulo: base?.titulo ?? '', texto: base?.texto ?? '', tema: base?.tema ?? '',
+    tipo: base?.tipo ?? tipoInicial, titulo: base?.titulo ?? '', texto: base?.texto ?? '', tema: base?.tema ?? '',
     anexos: base?.anexos ?? [], link: base?.link ?? '', respostas: demo && base?.respostas?.length ? base.respostas : ['texto'],
     turmaId: (editando && base.turmaId) || e.turmas.find((t) => t.id === turmaInicial)?.id || e.turmas[0].id,
     data: paraCampoData(base?.prazo && (editando || base.prazo > Date.now()) ? base.prazo : somaDias(Date.now(), 7)),
@@ -73,9 +73,17 @@ function Formulario({ base, editando, turmaInicial }) {
     if (Object.keys(x).length) focarErro();
     if (Object.keys(x).length) return avisar('Falta acertar um campo. Veja o aviso em vermelho.');
     enviar(async () => {
+    // Primeiro sobem os arquivos. Se um falhar, os que já subiram não precisam subir de novo.
+    let { anexos } = f;
+    for (const a of anexos.filter((y) => !y.id)) {
+      const idArquivo = await acoes.enviarArquivo(a.arquivo);
+      if (!idArquivo) return;
+      anexos = anexos.map((y) => (y === a ? { id: idArquivo, nome: a.nome, tamanho: a.tamanho } : y));
+      setF((y) => ({ ...y, anexos }));
+    }
     const ok = await acoes.salvarPublicacao({
       ...(editando ? { id: base.id } : {}), ...(base?.formato ? { formato: base.formato } : {}),
-      tipo: f.tipo, titulo: f.titulo.trim(), texto: f.texto.trim(), tema: f.tema.trim(), anexos: f.anexos, link: link ?? '',
+      tipo: f.tipo, titulo: f.titulo.trim(), texto: f.texto.trim(), tema: f.tema.trim(), anexos, link: link ?? '',
       respostas: atividade ? f.respostas : [], turmaId: f.turmaId, prazo: atividade ? fimDoPrazo : null, status,
     });
     if (ok === false) return;
@@ -109,15 +117,7 @@ function Formulario({ base, editando, turmaInicial }) {
             </div>
           </div>
           <Campo rotulo="Link (opcional)" inputMode="url" placeholder="YouTube, Google Drive ou outro site" value={f.link} erro={erros.link} onChange={muda('link')} />
-          {demo && <div className="campo">
-            <span className="rotulo">Anexos</span>
-            {f.anexos.map((a) => <div className="anexo" key={a}><FileText size={18} aria-hidden="true" />{a}<button type="button" className="btn quadrado" aria-label={`Tirar ${a}`} onClick={() => poe({ anexos: f.anexos.filter((x) => x !== a) })}><X size={18} /></button></div>)}
-            <label className="ficha" htmlFor={idArquivo} style={{ justifySelf: 'start' }}>
-              <input id={idArquivo} type="file" multiple onChange={(ev) => { poe({ anexos: [...new Set([...f.anexos, ...Array.from(ev.target.files, (x) => x.name)])] }); ev.target.value = ''; }} />
-              <Paperclip size={17} style={{ display: 'block' }} aria-hidden="true" />{f.anexos.length ? 'Adicionar outro' : 'Escolher arquivo'}
-            </label>
-            <p className="suave menor">Na demonstração só o nome do arquivo é guardado.</p>
-          </div>}
+          <EscolherAnexos anexos={f.anexos} aoMudar={(anexos) => poe({ anexos })} />
           {atividade && (
             <>
               {demo && <fieldset>
@@ -133,7 +133,7 @@ function Formulario({ base, editando, turmaInicial }) {
             </>
           )}
           <div className="fichas barra-acao">
-            <button className="btn forte" disabled={enviando}>{publicada ? 'Salvar mudanças' : total ? `Publicar para ${total} ${total === 1 ? 'aluno' : 'alunos'}` : 'Publicar'}</button>
+            <button className="btn forte" disabled={enviando}>{enviando && f.anexos.some((a) => !a.id) ? 'Enviando arquivo' : publicada ? 'Salvar mudanças' : total ? `Publicar para ${total} ${total === 1 ? 'aluno' : 'alunos'}` : 'Publicar'}</button>
             {!publicada && <button type="button" className="btn" disabled={enviando} onClick={() => salvar('rascunho')}>{telefone ? 'Rascunho' : 'Salvar rascunho'}</button>}
             {!telefone && excluir}
           </div>
@@ -156,7 +156,7 @@ function Formulario({ base, editando, turmaInicial }) {
             <h3 style={{ marginTop: atividade ? 10 : 0 }}>{f.titulo || 'Título'}</h3>
             {atividade && fimDoPrazo && <p className="suave menor">Entrega até {prazo(fimDoPrazo)}</p>}
             <p className="texto-longo" style={{ margin: '10px 0' }}>{f.texto || <span className="suave">O texto aparece aqui.</span>}</p>
-            {f.anexos.map((a) => <div className="anexo menor" style={{ marginTop: 8 }} key={a}><FileText size={16} aria-hidden="true" />{a}</div>)}
+            {f.anexos.map((a) => <div className="anexo menor" style={{ marginTop: 8 }} key={a.chave ?? a.id}><FileText size={16} aria-hidden="true" />{a.nome}</div>)}
             {atividade && <div className="btn forte cheio" aria-hidden="true" style={{ marginTop: 14, pointerEvents: 'none' }}>Responder</div>}
           </div>
         </details>

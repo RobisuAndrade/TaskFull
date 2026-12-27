@@ -14,16 +14,16 @@ export function Materiais() {
   const [busca, setBusca] = useState('');
   const [turma, setTurma] = useState('');
   const todos = e.publicacoes.filter((p) => p.tipo === 'material');
-  const achados = todos.filter((p) => (!turma || p.turmaId === turma) && limpo(`${p.titulo} ${p.tema} ${p.texto}`).includes(limpo(busca.trim())));
+  const achados = todos.filter((p) => (!turma || p.turmaId === turma) && limpo(`${p.titulo} ${p.tema} ${p.texto} ${p.anexos.map((a) => a.nome).join(' ')}`).includes(limpo(busca.trim())));
   return (
     <>
-      <Topo titulo="Materiais"><Link className="btn forte" to="/professor/publicar">Publicar</Link></Topo>
+      <Topo titulo="Materiais"><Link className="btn forte" to="/professor/publicar?tipo=material">Novo material</Link></Topo>
       <AbasMateriais aba="materiais" />
       <div className="duplo filtros" style={{ marginBottom: 26 }}>
         <Campo rotulo="Procurar" type="search" value={busca} onChange={(ev) => setBusca(ev.target.value)} />
         <Campo rotulo="Para quem" filho="select" value={turma} onChange={(ev) => setTurma(ev.target.value)}><option value="">Todos</option><OpcoesTurma turmas={e.turmas} /></Campo>
       </div>
-      {!achados.length && <Vazio titulo={todos.length ? 'Nada com esse nome' : 'Nenhum material ainda'}>{todos.length ? 'Tente outra palavra ou escolha Todos em “Para quem”.' : 'Textos, links e arquivos que você publicar ficam guardados aqui.'}</Vazio>}
+      {!achados.length && <Vazio titulo={todos.length ? 'Nada com esse nome' : 'Nenhum material ainda'}>{todos.length ? 'Tente outra palavra ou escolha Todos em “Para quem”.' : 'Documentos, textos e links que você publicar ficam guardados aqui.'}</Vazio>}
       {porTema(achados).map(([tema, itens]) => (
         <section className="bloco" key={tema}>
           <h2>{tema}</h2>

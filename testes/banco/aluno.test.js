@@ -103,6 +103,16 @@ test('entra na turma quando o professor põe, e sai quando ele tira', async () =
   await nega(marina.ler('publicacoes/t1'));
 });
 
+const foto = 'data:image/jpeg;base64,AAAA';
+test('foto fica no cadastro, não na conta; documentos do professor abrem para ela', async () => {
+  await marina.por(`fotos/${F}`, foto);
+  assert.equal(await prof.ler(`fotos/${F}`), foto);
+  for (const x of [intruso, ana, outro]) { await nega(x.ler(`fotos/${F}`)); await nega(x.por(`fotos/${F}`, foto)); }
+  await prof.por('arquivos/prof/f1', 'AAAA');
+  assert.equal(await marina.ler('arquivos/prof/f1'), 'AAAA');
+  for (const x of [intruso, outro]) await nega(x.ler('arquivos/prof/f1'));
+});
+
 test('senha nova: a conta e o link antigos param, e a conta nova recebe tudo', async () => {
   const troca = { [`acessos/${F}`]: null, [`turmas/${F}/codigo`]: NOVO, [`alunos/${F}/${F}`]: { nome: 'Marina Silva' }, [`convitesAluno/${COD}`]: null, [`convitesAluno/${NOVO}`]: link() };
   for (const x of [outro, marina, intruso]) await nega(x.mudar(troca));
@@ -110,8 +120,12 @@ test('senha nova: a conta e o link antigos param, e a conta nova recebe tudo', a
   await prof.mudar(troca);
   for (const c of [`turmas/${F}`, `entregas/${F}/${F}`, `aulas/${F}`]) await nega(marina.ler(c));
   await nega(marina.mudar(entrar('marina'))); // com o link antigo
+  await nega(marina.ler('arquivos/prof/f1'));
+  await nega(marina.por(`fotos/${F}`, foto));
   const nova = como('marina2');
   await nova.mudar(entrar('marina2', NOVO));
+  assert.equal(await nova.ler(`fotos/${F}`), foto);
+  await nova.por(`fotos/${F}`, null);
   assert.equal((await nova.ler(`entregas/${F}/${F}/i1`)).texto, 'hola');
   await nega(marina.ler(`entregas/${F}/${F}`));
 });

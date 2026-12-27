@@ -31,18 +31,20 @@ export function caminhos(raw, uid) {
   const c = [`admins/${uid}`, `liberados/${uid}`, `usuarios/${uid}`];
   if (raw[`admins/${uid}`] === true) return [c[0], ...PARTES_ADMIN];
   if (raw[`liberados/${uid}`] === true) {
-    c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`, `modelos/${uid}`);
+    c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`, `modelos/${uid}`, `fotos/${uid}`);
     for (const [t] of lista(raw[`professorTurmas/${uid}`])) {
       c.push(`turmas/${t}`);
       if (raw[`turmas/${t}`]?.excluidaEm) continue;
       if (raw[`turmas/${t}`]?.individual) c.push(`acessos/${t}`);
       for (const no of ['alunos', 'publicacoes', 'vistos', 'entregas', 'correcoes', 'correcoesAbertas', 'aulas', 'lembretes', 'convitesAula', 'publicacoesAluno', 'gabaritos', 'andamento']) c.push(`${no}/${t}`);
+      for (const [a] of lista(raw[`alunos/${t}`])) if (!c.includes(`fotos/${a}`)) c.push(`fotos/${a}`);
     }
   } else if (raw[`liberados/${uid}`] !== undefined && raw[`usuarios/${uid}`]) {
     const id = alunoIdDe(raw, uid);
     if (id !== uid) c.push(`acessos/${id}`);
     if (!temAcesso(raw, uid)) return c;
-    c.push(`perfis/${raw[`usuarios/${uid}`].professorId}`);
+    const { professorId } = raw[`usuarios/${uid}`];
+    c.push(`perfis/${professorId}`, `fotos/${id}`, `fotos/${professorId}`);
     for (const t of turmasDoAluno(raw, uid)) {
       c.push(`turmas/${t}`, `publicacoes/${t}`, `aulas/${t}`);
       for (const no of ['alunos', 'vistos', 'entregas', 'correcoes', 'lembretes', 'publicacoesAluno', 'andamento']) c.push(`${no}/${t}/${id}`);
@@ -60,7 +62,7 @@ const arrumarCorrecao = (c) => ({
   itens: c.itens ?? {}, comentario: c.comentario ?? '', nota: c.nota ?? null, devolvidaEm: c.devolvidaEm ?? null, vista: c.vista ?? false,
 });
 export const arrumarPub = (id, turmaId, p, status, vistoPor = []) => ({
-  id, turmaId, status, vistoPor, texto: '', tema: '', link: '', prazo: null, anexos: [], ...p, respostas: Object.values(p.respostas ?? {}),
+  id, turmaId, status, vistoPor, texto: '', tema: '', link: '', prazo: null, ...p, anexos: Object.values(p.anexos ?? {}), respostas: Object.values(p.respostas ?? {}),
   ...(p.partes ? { partes: Object.values(p.partes).map((x) => (x.opcoes ? { ...x, opcoes: Object.values(x.opcoes) } : x)) } : {}),
 });
 
@@ -75,7 +77,8 @@ export function montarEstado(raw, uid, email = '') {
   // O professor ouve a turma inteira; o aluno, só a parte dele.
   const porAluno = (no, t) => (prof ? lista(raw[`${no}/${t}`]) : raw[`${no}/${t}/${eu}`] ? [[eu, raw[`${no}/${t}/${eu}`]]] : []);
   const e = structuredClone(VAZIO);
-  e.ajustes = { ...AJUSTES_PADRAO, ...raw[`perfis/${prof ? uid : raw[`usuarios/${uid}`].professorId}`], email: prof ? email : '' };
+  const donoId = prof ? uid : raw[`usuarios/${uid}`].professorId;
+  e.ajustes = { ...AJUSTES_PADRAO, ...raw[`perfis/${donoId}`], foto: raw[`fotos/${donoId}`] ?? null, email: prof ? email : '' };
   e.alunoAtual = prof ? null : eu;
 
   for (const t of turmasIds) {
@@ -85,7 +88,7 @@ export function montarEstado(raw, uid, email = '') {
     const vistos = porAluno('vistos', t);
     for (const [id, a] of porAluno('alunos', t)) {
       const f = a.ficha ? ficha(id) : a;
-      e.alunos.push({ id, turmaId: t, nome: f?.nome ?? 'Aluno', email: f?.email ?? '', usuario: f?.usuario ?? '' });
+      e.alunos.push({ id, turmaId: t, nome: f?.nome ?? 'Aluno', email: f?.email ?? '', usuario: f?.usuario ?? '', foto: raw[`fotos/${id}`] ?? null });
     }
     for (const [id, p] of lista(raw[`publicacoes/${t}`])) e.publicacoes.push(arrumarPub(id, t, p, 'publicada', vistos.filter(([, v]) => v[id]).map(([a]) => a)));
     for (const [alunoId, ps] of porAluno('publicacoesAluno', t)) for (const [id, p] of lista(ps)) e.publicacoes.push({ ...arrumarPub(id, t, p, 'publicada'), para: alunoId });

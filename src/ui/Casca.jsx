@@ -47,8 +47,8 @@ export function Casca({ papel }) {
             </NavLink>
           ))}
         </nav>
-        {papel === 'admin' ? <div className="quem"><Avatar nome={nome} cor="var(--sol)" /><span>{nome}</span></div> : <Link className="quem" to={papel === 'professor' ? '/professor/ajustes' : demo ? '/' : '/aluno/conta'} aria-label={papel === 'professor' ? `${nome}, abrir ajustes` : `${nome}, sua conta`}>
-          <Avatar nome={e.ajustes.nome && papel === 'professor' ? e.ajustes.nome : nome} cor="var(--sol)" /><span>{nome}</span>
+        {papel === 'admin' ? <div className="quem"><Avatar nome={nome} cor="var(--sol)" /><span>{nome}</span></div> : <Link className="quem" to={papel === 'professor' ? '/professor/ajustes' : '/aluno/conta'} aria-label={papel === 'professor' ? `${nome}, abrir ajustes` : `${nome}, sua conta`}>
+          <Avatar nome={e.ajustes.nome && papel === 'professor' ? e.ajustes.nome : nome} foto={papel === 'professor' ? e.ajustes.foto : aluno.foto} cor="var(--sol)" /><span>{nome}</span>
         </Link>}
       </div>
       <main key={papel}><Outlet /></main>

@@ -91,9 +91,9 @@ function Excluidos() {
 export function Alunos() {
   const { e } = useDados();
   const [novo, setNovo] = useState(false);
-  const fichas = fichasDe(e).map((t) => ({ id: t.id, nome: t.nome, para: `/professor/alunos/${t.id}`, onde: grupoDe(e, t)?.nome ?? 'Sem turma', esperando: !t.entrou }));
+  const fichas = fichasDe(e).map((t) => ({ id: t.id, nome: t.nome, foto: e.alunos.find((a) => a.id === t.id)?.foto, para: `/professor/alunos/${t.id}`, onde: grupoDe(e, t)?.nome ?? 'Sem turma', esperando: !t.entrou }));
   // Quem entrou sozinho pelo link da turma também aparece, e abre a turma.
-  const daTurma = e.alunos.filter((a) => !fichas.some((f) => f.id === a.id)).map((a) => ({ id: a.id, nome: a.nome, para: `/professor/turmas/${a.turmaId}/alunos`, onde: `${e.turmas.find((t) => t.id === a.turmaId)?.nome} · entrou pelo link da turma` }));
+  const daTurma = e.alunos.filter((a) => !fichas.some((f) => f.id === a.id)).map((a) => ({ id: a.id, nome: a.nome, foto: a.foto, para: `/professor/turmas/${a.turmaId}/alunos`, onde: `${e.turmas.find((t) => t.id === a.turmaId)?.nome} · entrou pelo link da turma` }));
   const todos = [...fichas, ...daTurma].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   return (
     <>
@@ -103,7 +103,7 @@ export function Alunos() {
       {todos.length ? (
         <ul className="lista">
           {todos.map((a) => (
-            <li key={a.id}><Avatar nome={a.nome} /><div className="meio"><Link to={a.para}>{a.nome}</Link><p className="suave menor">{a.onde}</p></div>{a.esperando && <Selo cor="sol">Ainda não entrou</Selo>}</li>
+            <li key={a.id}><Avatar nome={a.nome} foto={a.foto} /><div className="meio"><Link to={a.para}>{a.nome}</Link><p className="suave menor">{a.onde}</p></div>{a.esperando && <Selo cor="sol">Ainda não entrou</Selo>}</li>
           ))}
         </ul>
       ) : !novo && <Vazio titulo="Nenhum aluno ainda">Cadastre o primeiro e mande o link para ele criar a senha.</Vazio>}
@@ -173,6 +173,7 @@ export function Aluno() {
           </section>
         </div>
         <div className="form" style={{ alignContent: 'start' }}>
+          {aluno?.foto && <img className="avatar foto-aluno" src={aluno.foto} alt={`Foto de ${ficha.nome}`} />}
           <section className="cartao">
             <h2>Acesso</h2>
             {ficha.entrou ? (

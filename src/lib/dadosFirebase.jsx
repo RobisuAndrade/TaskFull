@@ -12,7 +12,9 @@ import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
 import { alunosDaPub } from './consultas.js';
 import { separar } from './lacunas.js';
 import { FINAL_USUARIO, montarAdmin, usuarioPara } from './admin.js';
-import { acessoTrocado, AJUSTES_PADRAO, aulasDoConvite, caminhos, montarEstado, papelDe, turmaEncerrada, VAZIO } from './montar.js';
+import { semUso, tipoArquivo } from './arquivos.js';
+import { baixar, emBase64 } from './imagem.js';
+import { acessoTrocado, AJUSTES_PADRAO, alunoIdDe, aulasDoConvite, caminhos, montarEstado, papelDe, turmaEncerrada, VAZIO } from './montar.js';
 
 const app = initializeApp(config);
 const auth = initializeAuth(app, { persistence: browserLocalPersistence });
@@ -44,7 +46,7 @@ const aulaDoConvite = ({ inicio, minutos, assunto = '' }) => ({ inicio, minutos,
 const novoId = () => push(ref(db)).key;
 const codigoLongo = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('');
 const usuarioDe = (u) => (u.email.endsWith(FINAL_USUARIO) ? u.email.slice(0, -FINAL_USUARIO.length) : '');
-const corrigirPub = ({ tipo, titulo, texto, tema, link, respostas, prazo, criadaEm }) => ({ tipo, titulo, texto, tema, link, respostas, prazo, criadaEm });
+const corrigirPub = ({ tipo, titulo, texto, tema, link, respostas, prazo, criadaEm, anexos = [] }) => ({ tipo, titulo, texto, tema, link, respostas, prazo, criadaEm, anexos: anexos.map(({ id, nome, tamanho }) => ({ id, nome, tamanho })) });
 
 function lerRascunhos(uid) {
   try { return JSON.parse(localStorage.getItem(`taskfull-rascunhos-${uid}`)) ?? {}; } catch { return {}; }
@@ -93,13 +95,14 @@ export default function ProvedorFirebase({ children }) {
         if (!ouvindo.current.has(c)) return;
         setRaw((r) => ({ ...r, [c]: null }));
         // Estes só faltam quando as regras novas ainda não foram publicadas; o resto do site segue igual.
-        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|publicacoesAluno\/|gabaritos\/|andamento\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
+        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
       }));
     }
     for (const [c, parar] of ouvindo.current) if (!quero.has(c)) { parar(); ouvindo.current.delete(c); }
   }, [uid, chaveQuerer]);
 
-  const completo = uid && querer.every((c) => raw[c] !== undefined);
+  // As fotos entram depois, sem segurar a abertura da página.
+  const completo = uid && querer.every((c) => raw[c] !== undefined || c.startsWith('fotos/'));
   useEffect(() => { if (completo) setAbriu(uid); }, [completo, uid]);
 
   const papel = uid ? papelDe(raw, uid) : null;
@@ -128,6 +131,16 @@ export default function ProvedorFirebase({ children }) {
   }, [avisar]);
 
   const acoes = useMemo(() => {
+    // Apaga do banco os arquivos que saíram de uma publicação e não estão em nenhuma outra, nem nas turmas excluídas.
+    const limparArquivos = async (ids, pubId) => {
+      if (!ids.length) return;
+      const { e: ee, uid: eu } = atual.current;
+      try {
+        const guardadas = await Promise.all(ee.turmasExcluidas.map(async (t) => Object.values((await get(ref(db, `publicacoes/${t.id}`))).val() ?? {})));
+        const livres = semUso(ids, [...ee.publicacoes.filter((p) => p.id !== pubId), ...guardadas.flat()]);
+        if (livres.length) await update(ref(db), Object.fromEntries(livres.map((id) => [`arquivos/${eu}/${id}`, null])));
+      } catch (x) { console.error(x); /* sobra um arquivo sem uso no banco; a tela não muda */ }
+    };
     const pubDe = (id) => atual.current.e.publicacoes.find((p) => p.id === id);
     const entregaPor = (id) => atual.current.e.entregas.find((x) => x.id === id);
     const convite = (t, a) => ({ turmaId: t.id, professorId: atual.current.uid, nome: t.nome, dia: t.dia, horario: t.horario, comoChamam: a.comoChamam, espaco: a.espaco, cor: a.cor });
@@ -169,6 +182,21 @@ export default function ProvedorFirebase({ children }) {
           else m[`convites/${t.codigo}`] = convite(t, { comoChamam, espaco, cor });
         }
         return gravar(m);
+      },
+      salvarFoto: (foto) => gravar({ [`fotos/${alunoIdDe(atual.current.raw, atual.current.uid)}`]: foto }, REGRAS_ANTIGAS),
+      enviarArquivo: async (arquivo) => {
+        const id = novoId();
+        let dados;
+        try { dados = await emBase64(arquivo); } catch { avisar(`Não consegui ler “${arquivo.name}”. Escolha o arquivo de novo.`); return false; }
+        return await gravar({ [`arquivos/${atual.current.uid}/${id}`]: dados }, REGRAS_ANTIGAS) && id;
+      },
+      baixarAnexo: async ({ id, nome }) => {
+        const { raw: r, uid: eu } = atual.current;
+        try {
+          const dados = (await get(ref(db, `arquivos/${r[`usuarios/${eu}`]?.professorId && r[`liberados/${eu}`] !== true ? r[`usuarios/${eu}`].professorId : eu}/${id}`))).val();
+          if (!dados) return avisar('Este arquivo não existe mais.');
+          baixar(dados, nome, tipoArquivo(nome));
+        } catch (x) { console.error(x); avisar('Não consegui baixar. Confira a internet e tente de novo.'); }
       },
       criarTurma: async ({ nome, dia, horario }) => {
         const { uid: eu, e: ee } = atual.current;
@@ -240,15 +268,18 @@ export default function ProvedorFirebase({ children }) {
         const publicar = dados.status === 'publicada';
         const pub = corrigirPub({ ...dados, criadaEm: antiga && (antiga.status === dados.status) ? antiga.criadaEm : Date.now() });
         const rasc = `rascunhosPub/${atual.current.uid}/${id}`;
-        const ok = await gravar(publicar ? { [`publicacoes/${dados.turmaId}/${id}`]: pub, [rasc]: null } : { [rasc]: { ...pub, turmaId: dados.turmaId } });
+        const ok = await gravar(publicar ? { [`publicacoes/${dados.turmaId}/${id}`]: pub, [rasc]: null } : { [rasc]: { ...pub, turmaId: dados.turmaId } }, pub.anexos.length ? REGRAS_ANTIGAS : undefined);
+        const ficaram = new Set(pub.anexos.map((a) => a.id));
+        if (ok && antiga) limparArquivos(antiga.anexos.map((a) => a.id).filter((a) => !ficaram.has(a)), id);
         return ok && id;
       },
-      excluirPublicacao: (id) => {
+      excluirPublicacao: async (id) => {
         const p = pubDe(id);
-        if (p.status === 'rascunho') return gravar({ [`rascunhosPub/${atual.current.uid}/${id}`]: null });
+        const apagar = async (m) => { const ok = await gravar(m); if (ok) limparArquivos(p.anexos.map((a) => a.id), id); return ok; };
+        if (p.status === 'rascunho') return apagar({ [`rascunhosPub/${atual.current.uid}/${id}`]: null });
         const m = { [p.para ? `publicacoesAluno/${p.turmaId}/${p.para}/${id}` : `publicacoes/${p.turmaId}/${id}`]: null, ...(p.partes ? { [`gabaritos/${p.turmaId}/${id}`]: null } : {}) };
         for (const a of alunosDaPub(atual.current.e, p)) for (const no of ['entregas', 'correcoes', 'correcoesAbertas', 'vistos', 'lembretes', ...(p.partes ? ['andamento'] : [])]) m[`${no}/${p.turmaId}/${a.id}/${id}`] = null;
-        return gravar(m);
+        return apagar(m);
       },
       marcarVisto: (pubId, alunoId) => gravar({ [`vistos/${pubDe(pubId).turmaId}/${alunoId}/${pubId}`]: true }),
       lembrar: (pubId) => {

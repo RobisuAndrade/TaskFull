@@ -5,10 +5,13 @@ import { diaLongo, hora } from '../lib/datas.js';
 import { linkMeet } from '../lib/links.js';
 import { alunosDa } from '../lib/consultas.js';
 import { useDados } from '../lib/contexto.jsx';
+import { rotuloArquivo } from '../lib/arquivos.js';
+import { Anexo } from './Anexos.jsx';
 import { SalvarAgenda } from './SalvarAgenda.jsx';
 
 const CORES = ['#ffe08a', '#c4ecd6', '#ffd0c7', '#e2d6fb', '#c9ebf2', '#ffd9a8'];
-export function Avatar({ nome, cor }) {
+export function Avatar({ nome, cor, foto }) {
+  if (foto) return <img className="avatar" src={foto} alt="" />;
   const n = [...nome].reduce((s, c) => (s * 7 + c.codePointAt(0)) % 9973, 0);
   return <span className="avatar" aria-hidden="true" style={{ '--c': cor ?? CORES[n % CORES.length] }}>{[...nome.trim()][0]?.toUpperCase() ?? '?'}</span>;
 }
@@ -107,9 +110,9 @@ export function Ficha({ children, tipo = 'checkbox', ...resto }) {
 }
 
 const noDrive = (link) => /^https:\/\/(drive|docs)\.google\.com\//.test(link ?? '');
-export const formatoDe = (p) => (p.formato === 'video' || /youtu|vimeo/.test(p.link ?? '') ? 'Vídeo' : p.anexos?.length ? 'Arquivo' : noDrive(p.link) ? 'Google Drive' : p.link ? 'Link' : 'Texto');
+export const formatoDe = (p) => (p.formato === 'video' || /youtu|vimeo/.test(p.link ?? '') ? 'Vídeo' : p.anexos?.length ? rotuloArquivo(p.anexos[0].nome) : noDrive(p.link) ? 'Google Drive' : p.link ? 'Link' : 'Texto');
 export function IconePub({ pub }) {
-  const Icone = pub.tipo === 'atividade' ? Pencil : { Vídeo: Play, Arquivo: FileText, Link: Link2, 'Google Drive': Link2, Texto: BookOpen }[formatoDe(pub)];
+  const Icone = pub.tipo === 'atividade' ? Pencil : pub.anexos?.length ? FileText : { Vídeo: Play, Link: Link2, 'Google Drive': Link2, Texto: BookOpen }[formatoDe(pub)];
   return <span className="icone" aria-hidden="true"><Icone size={18} /></span>;
 }
 
@@ -147,7 +150,7 @@ export function ConteudoPub({ pub }) {
     <>
       {pub.texto && <p className="texto-longo">{pub.texto}</p>}
       {pub.link && <p style={{ marginTop: 12 }}><a className="link" href={pub.link} target="_blank" rel="noopener noreferrer"><Link2 size={18} aria-hidden="true" />{noDrive(pub.link) ? 'Abrir no Google Drive' : 'Abrir link'}</a></p>}
-      {pub.anexos.map((a) => <div key={a} className="anexo" style={{ marginTop: 12 }}><FileText size={18} aria-hidden="true" />{a}</div>)}
+      {pub.anexos.length > 0 && <div className="anexos">{pub.anexos.map((a) => <Anexo key={a.id} anexo={a} />)}</div>}
     </>
   );
 }

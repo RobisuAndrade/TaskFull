@@ -144,7 +144,7 @@ function Alunos({ turma }) {
       {alunos.map((a) => {
         const dele = atividades.filter((p) => ehPara(p, a.id));
         const feitas = dele.filter((p) => entregaDe(e, p.id, a.id)).length;
-        return <li key={a.id}><Avatar nome={a.nome} /><div className="meio">{e.turmas.some((t) => t.id === a.id) ? <Link to={`/professor/alunos/${a.id}`}>{a.nome}</Link> : <b>{a.nome}</b>}<p className="suave menor">{a.email || a.usuario || 'Ainda não entrou'}</p></div><Selo cor={feitas === dele.length ? 'verde' : 'sol'}>{feitas} de {dele.length} atividades</Selo></li>;
+        return <li key={a.id}><Avatar nome={a.nome} foto={a.foto} /><div className="meio">{e.turmas.some((t) => t.id === a.id) ? <Link to={`/professor/alunos/${a.id}`}>{a.nome}</Link> : <b>{a.nome}</b>}<p className="suave menor">{a.email || a.usuario || 'Ainda não entrou'}</p></div><Selo cor={feitas === dele.length ? 'verde' : 'sol'}>{feitas} de {dele.length} atividades</Selo></li>;
       })}
     </ul>
   );
