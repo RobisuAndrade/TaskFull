@@ -1,9 +1,10 @@
+import { comEspacos } from '../src/lib/lacunas.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { desmarcar, dividir, lerNota, marcar, montar } from '../src/lib/correcao.js';
 import { arquivoAgenda, eventoDaAula, lerEvento, linkArquivo, linkGoogleAgenda, responderAgenda, seguidas } from '../src/lib/agenda.js';
 import { anotacoes, curva, encosta, escreverPontos, fundo, lerPontos, linkGoogle, lousaDeHoje } from '../src/lib/lousa.js';
-import { guiasProntas } from '../src/lib/guias.js';
+import { aparece, chaveAtividade, guiasProntas } from '../src/lib/guias.js';
 import { linkMeet, linkSeguro } from '../src/lib/links.js';
 import { deCampos, inicioDaSemana, paraCampoData, proximoDiaSemana } from '../src/lib/datas.js';
 import { emailDoLogin, montarAdmin, quandoDoId, usuarioPara } from '../src/lib/admin.js';
@@ -304,6 +305,31 @@ test('fotos: cada lado ouve só as que pode ver', () => {
   assert.equal(e.alunos[0].foto, 'FA');
   const aluno = { 'liberados/a': null, 'usuarios/a': { turmaId: 't1', professorId: 'p' } };
   assert.deepEqual(caminhos(aluno, 'a').filter((c) => c.startsWith('fotos/')), ['fotos/a', 'fotos/p']);
+});
+
+test('frases da lousa: cada uma tem chave própria e fixa, e aparece até ser desligada', () => {
+  const chaves = guiasProntas('es-ES').flatMap((g) => g.partes.map((p) => p.chave));
+  assert.equal(new Set(chaves).size, chaves.length);
+  assert.ok(chaves.every((c) => /^[a-z-]+_\d+$/.test(c)));
+  // A chave não muda quando uma parte é só de espanhol.
+  assert.equal(guiasProntas('fr-FR')[0].partes.at(-1).chave, guiasProntas('es-ES')[0].partes.at(-1).chave);
+  assert.equal(aparece({}, 'presente_0'), true);
+  assert.equal(aparece({ presente_0: false }, 'presente_0'), false);
+  assert.equal(aparece({}, chaveAtividade('x')), false);
+});
+
+test('atividade na lousa não mostra a resposta', () => {
+  const conteudo = 'Tengo un perro y la casa.';
+  const l = (k, ini, fim, tipo, resposta, opcoes = []) => ({ k, ini, fim, tipo, resposta, opcoes });
+  assert.equal(comEspacos(conteudo, [l('l2', 17, 19, 'escolher', 'la', ['el']), l('l1', 6, 8, 'escrever', 'un'), l('l3', 9, 14, 'destaque', '')]), 'Tengo ____ perro y ____ (el / la) casa.');
+});
+
+test('material guardado não some por não ter turma, e só vem para a professora', () => {
+  const raw = { 'liberados/p': true, 'materiais/p': { m: { tipo: 'material', titulo: 'Um', criadaEm: 1, anexos: { 0: { id: 'x', nome: 'a.pdf', tamanho: 1 } } } }, 'lousaMostra/p': { a_0: false } };
+  const e = montarEstado(raw, 'p');
+  assert.deepEqual([e.guardados.length, e.guardados[0].status, e.guardados[0].anexos.length, e.publicacoes.length], [1, 'guardado', 1, 0]);
+  assert.deepEqual(e.lousaMostra, { a_0: false });
+  assert.ok(caminhos(raw, 'p').includes('materiais/p'));
 });
 
 test('nome da página: sugere pelo primeiro nome e cabe no limite', () => {

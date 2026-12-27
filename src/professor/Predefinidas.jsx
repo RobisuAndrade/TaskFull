@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ListChecks, Plus, X } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { alunosDa, fichasDe, gruposDe } from '../lib/consultas.js';
@@ -7,6 +7,8 @@ import { dividir, ehEspaco } from '../lib/correcao.js';
 import { acompanharTexto, criarLacuna, pedeResposta, porLacuna, problema, separar } from '../lib/lacunas.js';
 import { deCampos, paraCampoData, somaDias } from '../lib/datas.js';
 import { Campo, Confirmar, Ficha, NaoAchei, Topo, Vazio, focarErro, useEnvio, useTelefone } from '../ui/Pecas.jsx';
+import { FrasesDaLousa, NaLousa } from '../lousa/FrasesDaLousa.jsx';
+import { chaveAtividade } from '../lib/guias.js';
 import { Preencher } from '../ui/Lacunas.jsx';
 
 const LISTA = '/professor/materiais/predefinidas';
@@ -36,12 +38,14 @@ export function Predefinidas() {
               <li key={m.id}>
                 <span className="icone" aria-hidden="true"><ListChecks size={18} /></span>
                 <div className="meio"><Link to={`${LISTA}/${m.id}`}>{m.titulo}</Link><p className="suave menor">{n === 1 ? '1 resposta' : `${n} respostas`}{vezes > 0 && ` · enviada ${vezes === 1 ? '1 vez' : `${vezes} vezes`}`}</p></div>
+                <NaLousa chaves={[chaveAtividade(m.id)]} nome={m.titulo} />
                 <Link className="btn" to={`${LISTA}/${m.id}/enviar`} aria-label={`Enviar ${m.titulo}`}>Enviar</Link>
               </li>
             );
           })}
         </ul>
       )}
+      <FrasesDaLousa />
     </>
   );
 }
@@ -52,17 +56,18 @@ const semSalvar = new Map();
 export function EditarPredefinida() {
   const { e, usuario } = useDados();
   const { id } = useParams();
+  const frase = useLocation().state?.frase; // veio de "Usar em atividade", nas frases da lousa
   const base = e.modelos.find((m) => m.id === id);
   if (id !== 'nova' && !base) return <NaoAchei para={LISTA} />;
-  return <Editor key={id} base={base} chave={`${usuario?.uid ?? 'demo'}/${id}`} />;
+  return <Editor key={`${id}/${frase?.titulo ?? ''}`} base={base} frase={frase} chave={`${usuario?.uid ?? 'demo'}/${id}/${frase?.titulo ?? ''}`} />;
 }
 
-function Editor({ base, chave }) {
+function Editor({ base, frase, chave }) {
   const { e, acoes, avisar } = useDados();
   const [enviando, enviar] = useEnvio();
   const telefone = useTelefone();
   const navegar = useNavigate();
-  const doInicio = () => ({ titulo: base?.titulo ?? '', texto: base?.texto ?? '', conteudo: base?.conteudo ?? '', lacunas: base?.lacunas ?? [] });
+  const doInicio = () => ({ titulo: base?.titulo ?? frase?.titulo ?? '', texto: base?.texto ?? '', conteudo: base?.conteudo ?? frase?.texto ?? '', lacunas: base?.lacunas ?? acompanharTexto('', frase?.texto ?? '', []) });
   const [f, setF] = useState(() => semSalvar.get(chave) ?? doInicio());
   const [mudou, setMudou] = useState(() => semSalvar.has(chave));
   const [recuperado, setRecuperado] = useState(mudou);
