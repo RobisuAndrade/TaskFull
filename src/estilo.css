@@ -15,6 +15,14 @@
   --vermelho-suave: #ffe9e6;
   --verde: #0b5d3b;
   --verde-suave: #d3f2e1;
+  /* Cor fixa de cada dia da semana, de domingo (0) a sábado (6): a forte aceita texto branco; a suave, texto escuro. */
+  --dia-0: #566079; --dia-0-suave: #e6e9f0;
+  --dia-1: #1f5fd6; --dia-1-suave: #dbe7ff;
+  --dia-2: #0f7a45; --dia-2-suave: #d3f2de;
+  --dia-3: #b35300; --dia-3-suave: #ffe2c4;
+  --dia-4: #7338c9; --dia-4-suave: #ebdffc;
+  --dia-5: #c0246c; --dia-5-suave: #ffdbeb;
+  --dia-6: #0a7680; --dia-6-suave: #c9eff1;
   --raio: 10px;
   --barra: 62px;
   /* Distância do fim da tela: deixa livre a barrinha do iPhone mesmo quando o aparelho não informa o tamanho dela. */
@@ -113,14 +121,14 @@ main:focus { outline: none; }
 /* Texto comprido: o comentário, a nota e a prévia acompanham a rolagem. */
 @media (min-width: 1080px) and (min-height: 740px) { .acompanha { position: sticky; top: 24px; align-self: start; } }
 
-/* Cor fixa de cada dia da semana: --dia (forte, aceita texto branco) e --dia-suave (fundo, com texto escuro). */
-[data-dia='0'] { --dia: #566079; --dia-suave: #e6e9f0; }
-[data-dia='1'] { --dia: #1f5fd6; --dia-suave: #dbe7ff; }
-[data-dia='2'] { --dia: #0f7a45; --dia-suave: #d3f2de; }
-[data-dia='3'] { --dia: #b35300; --dia-suave: #ffe2c4; }
-[data-dia='4'] { --dia: #7338c9; --dia-suave: #ebdffc; }
-[data-dia='5'] { --dia: #c0246c; --dia-suave: #ffdbeb; }
-[data-dia='6'] { --dia: #0a7680; --dia-suave: #c9eff1; }
+/* Com data-dia no elemento, --dia e --dia-suave são as cores daquele dia. */
+[data-dia='0'] { --dia: var(--dia-0); --dia-suave: var(--dia-0-suave); }
+[data-dia='1'] { --dia: var(--dia-1); --dia-suave: var(--dia-1-suave); }
+[data-dia='2'] { --dia: var(--dia-2); --dia-suave: var(--dia-2-suave); }
+[data-dia='3'] { --dia: var(--dia-3); --dia-suave: var(--dia-3-suave); }
+[data-dia='4'] { --dia: var(--dia-4); --dia-suave: var(--dia-4-suave); }
+[data-dia='5'] { --dia: var(--dia-5); --dia-suave: var(--dia-5-suave); }
+[data-dia='6'] { --dia: var(--dia-6); --dia-suave: var(--dia-6-suave); }
 .selo-dia { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 6px; background: var(--dia-suave); color: var(--tinta); font-size: .8125rem; font-weight: 600; white-space: nowrap; }
 .dias { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; }
 .selo-dia::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--dia); }
