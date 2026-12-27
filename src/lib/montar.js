@@ -3,6 +3,12 @@ import { aindaVai, semExcluidas } from './consultas.js';
 import { PARTES_ADMIN } from './admin.js';
 
 export const AJUSTES_PADRAO = { nome: 'Professor', comoChamam: 'Professor', email: '', espaco: 'TaskFull', idioma: 'es-ES', cor: 'azul' };
+// O professor ainda não deu nome à página: os alunos veem o nome do site.
+export const semNomeProprio = (ajustes) => ajustes.espaco === AJUSTES_PADRAO.espaco;
+export const sugerirEspaco = (nome) => {
+  const s = `Espaço de ${nome.trim().split(/\s+/)[0]}`;
+  return s.length <= 24 ? s : '';
+};
 export const VAZIO = { ajustes: AJUSTES_PADRAO, alunoAtual: null, turmas: [], turmasExcluidas: [], alunos: [], publicacoes: [], entregas: [], correcoes: {}, aulas: [], rascunhos: {}, lembretes: [], modelos: [], gabaritos: {}, andamento: {} };
 
 const lista = (o) => Object.entries(o ?? {});

@@ -62,6 +62,7 @@ export default function ProvedorFirebase({ children }) {
   const [enviando, setEnviando] = useState([]);
   const [ligando, setLigando] = useState(false); // conta nova de aluno sendo ligada ao cadastro
   const [rascunhos, setRascunhos] = useState({});
+  const [perfilNovo, setPerfilNovo] = useState(false); // professor que ainda não passou pela página de perfil
   const ouvindo = useRef(new Map());
   const uid = usuario?.uid;
 
@@ -71,6 +72,7 @@ export default function ProvedorFirebase({ children }) {
     setRaw({});
     setAbriu(null);
     setFalha(false);
+    setPerfilNovo(false);
     setRascunhos(u ? lerRascunhos(u.uid) : {});
     setUsuario(u);
   }), []);
@@ -122,6 +124,7 @@ export default function ProvedorFirebase({ children }) {
     const nome = (usuario.displayName || AJUSTES_PADRAO.nome).slice(0, 40);
     const { email: _, ...padrao } = AJUSTES_PADRAO;
     update(ref(db), { [`perfis/${uid}`]: { ...padrao, nome, comoChamam: nome } }).catch(() => {});
+    setPerfilNovo(true);
   }, [abriu, uid, papel, raw, usuario]);
 
   // Grava tudo de uma vez. Devolve false (e avisa) se o banco recusar.
@@ -421,6 +424,7 @@ export default function ProvedorFirebase({ children }) {
         return erro;
       },
       sair: () => signOut(auth),
+      perfilVisto: () => setPerfilNovo(false),
       lerConvite: async (codigo) => (await get(ref(db, `convites/${codigo}`))).val(),
       // Sem a aula (desmarcada, ou regras ainda não publicadas), o convite mostra só a turma.
       lerAulaConvite: async (turmaId, id) => {
@@ -466,6 +470,6 @@ export default function ProvedorFirebase({ children }) {
   const pediu = Boolean(uid && raw[`pedidos/${uid}`]);
   const encerrada = Boolean(uid) && turmaEncerrada(raw, uid);
   const trocado = Boolean(uid) && acessoTrocado(raw, uid);
-  const valor = useMemo(() => ({ demo: false, fase, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha }), [fase, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha]);
+  const valor = useMemo(() => ({ demo: false, fase, perfilNovo, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha }), [fase, perfilNovo, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
