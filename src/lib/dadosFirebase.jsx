@@ -11,7 +11,7 @@ import { config, usarEmulador } from './config.js';
 import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
 import { alunosDa } from './consultas.js';
 import { montarAdmin } from './admin.js';
-import { AJUSTES_PADRAO, caminhos, montarEstado, papelDe, VAZIO } from './montar.js';
+import { AJUSTES_PADRAO, caminhos, montarEstado, papelDe, turmaEncerrada, VAZIO } from './montar.js';
 
 const app = initializeApp(config);
 const auth = initializeAuth(app, { persistence: browserLocalPersistence });
@@ -38,6 +38,7 @@ const ERROS = {
 export const explicarErro = (x) => ERROS[x?.code] ?? 'Não deu certo agora. Tente de novo em instantes.';
 
 const recusou = (x) => /permission/i.test(`${x.code} ${x.message}`);
+const REGRAS_ANTIGAS = 'O banco recusou. Publique as regras novas no Firebase e tente de novo.';
 const aulaDoConvite = ({ inicio, minutos, assunto = '' }) => ({ inicio, minutos, assunto });
 const novoId = () => push(ref(db)).key;
 const corrigirPub = ({ tipo, titulo, texto, tema, link, respostas, prazo, criadaEm }) => ({ tipo, titulo, texto, tema, link, respostas, prazo, criadaEm });
@@ -117,9 +118,9 @@ export default function ProvedorFirebase({ children }) {
   }, [abriu, uid, papel, raw, usuario]);
 
   // Grava tudo de uma vez. Devolve false (e avisa) se o banco recusar.
-  const gravar = useCallback(async (mudancas) => {
+  const gravar = useCallback(async (mudancas, seRecusar) => {
     try { await update(ref(db), mudancas); return true; }
-    catch (x) { console.error(x); avisar('Não consegui salvar. Confira a internet e tente de novo.'); return false; }
+    catch (x) { console.error(x); avisar(seRecusar && recusou(x) ? seRecusar : 'Não consegui salvar. Confira a internet e tente de novo.'); return false; }
   }, [avisar]);
 
   const acoes = useMemo(() => {
@@ -143,7 +144,7 @@ export default function ProvedorFirebase({ children }) {
           return true;
         } catch (x) {
           console.error(x);
-          avisar(recusou(x) ? 'O banco recusou. Publique as regras novas no Firebase e tente de novo.' : 'Não consegui criar o link. Confira a internet e tente de novo.');
+          avisar(recusou(x) ? REGRAS_ANTIGAS : 'Não consegui criar o link. Confira a internet e tente de novo.');
           return false;
         }
       },
@@ -162,6 +163,23 @@ export default function ProvedorFirebase({ children }) {
           [`convites/${t.codigo}`]: convite(t, ee.ajustes),
         });
         return ok && t.id;
+      },
+      renomearTurma: (id, nome) => {
+        const { e: ee } = atual.current;
+        const t = ee.turmas.find((x) => x.id === id);
+        return gravar({ [`turmas/${id}/nome`]: nome, [`convites/${t.codigo}`]: convite({ ...t, nome }, ee.ajustes) });
+      },
+      // Só esconde: o que é da turma continua no banco. Os convites saem, para ninguém entrar.
+      excluirTurma: (id) => {
+        const { e: ee, raw: r } = atual.current;
+        const m = { [`turmas/${id}/excluidaEm`]: serverTimestamp(), [`convites/${ee.turmas.find((x) => x.id === id).codigo}`]: null };
+        for (const a of Object.keys(r[`convitesAula/${id}`] ?? {})) m[`convitesAula/${id}/${a}`] = null;
+        return gravar(m, REGRAS_ANTIGAS);
+      },
+      restaurarTurma: (id) => {
+        const { e: ee } = atual.current;
+        const t = ee.turmasExcluidas.find((x) => x.id === id);
+        return gravar({ [`turmas/${id}/excluidaEm`]: null, [`convites/${t.codigo}`]: convite(t, ee.ajustes) });
       },
       salvarPublicacao: async (dados) => {
         const id = dados.id ?? novoId();
@@ -232,7 +250,7 @@ export default function ProvedorFirebase({ children }) {
           return true;
         } catch (x) {
           console.error(x);
-          avisar(recusou(x) ? 'O banco recusou. Publique as regras novas no Firebase e tente de novo.' : 'Não consegui criar o convite. Confira a internet e tente de novo.');
+          avisar(recusou(x) ? REGRAS_ANTIGAS : 'Não consegui criar o convite. Confira a internet e tente de novo.');
           return false;
         }
       },
@@ -300,6 +318,7 @@ export default function ProvedorFirebase({ children }) {
 
   const fase = usuario === undefined || (uid && abriu !== uid) ? 'carregando' : !uid ? 'fora' : papel;
   const pediu = Boolean(uid && raw[`pedidos/${uid}`]);
-  const valor = useMemo(() => ({ demo: false, fase, usuario, e, admin, pediu, acoes, conta, aviso, avisar, conectado, falha }), [fase, usuario, e, admin, pediu, acoes, conta, aviso, avisar, conectado, falha]);
+  const encerrada = Boolean(uid) && turmaEncerrada(raw, uid);
+  const valor = useMemo(() => ({ demo: false, fase, usuario, e, admin, pediu, encerrada, acoes, conta, aviso, avisar, conectado, falha }), [fase, usuario, e, admin, pediu, encerrada, acoes, conta, aviso, avisar, conectado, falha]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

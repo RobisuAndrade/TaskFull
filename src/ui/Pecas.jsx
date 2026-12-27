@@ -35,11 +35,11 @@ export function useEnvio() {
 }
 
 // Pede um segundo toque antes de fazer algo que não volta atrás.
-export function Confirmar({ rotulo, pergunta, sim, disabled, aoConfirmar, className = 'btn perigo' }) {
+export function Confirmar({ rotulo, pergunta, sim, disabled, aoConfirmar, className = 'btn perigo', 'aria-label': descricao }) {
   const [aberto, setAberto] = useState(false);
   const caixa = useRef();
   useEffect(() => { if (aberto) caixa.current?.scrollIntoView({ block: 'nearest' }); }, [aberto]);
-  if (!aberto) return <button type="button" className={className} disabled={disabled} onClick={() => setAberto(true)}>{rotulo}</button>;
+  if (!aberto) return <button type="button" className={className} aria-label={descricao} disabled={disabled} onClick={() => setAberto(true)}>{rotulo}</button>;
   return (
     <div className="confirmar" ref={caixa} role="group" aria-label={pergunta}>
       <p>{pergunta}</p>

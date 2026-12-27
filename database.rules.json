@@ -164,6 +164,9 @@
         "codigo": {
           ".validate": "newData.isString() && newData.val().matches(/^[A-Z2-9][A-Z2-9][A-Z2-9]-[A-Z2-9][A-Z2-9][A-Z2-9]$/)"
         },
+        "excluidaEm": {
+          ".validate": "newData.val() === now || newData.val() === data.val()"
+        },
         "$outro": {
           ".validate": false
         }

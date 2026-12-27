@@ -23,7 +23,7 @@ export const PARTES_ADMIN = ['liberados', 'pedidos', 'perfis', 'turmas', 'alunos
 export function montarAdmin(raw, agora = Date.now()) {
   const { liberados, pedidos, perfis, turmas, alunos, publicacoes, aulas, convitesProfessor } = Object.fromEntries(PARTES_ADMIN.map((p) => [p, raw[p] ?? {}]));
   const novidades = [];
-  const daTurma = lista(turmas).map(([id, t]) => {
+  const daTurma = lista(turmas).filter(([, t]) => !t.excluidaEm).map(([id, t]) => {
     const pubs = lista(publicacoes[id]);
     const marcadas = lista(aulas[id]);
     const suas = [

@@ -70,6 +70,10 @@ No painel, em "Contas novas":
 
 Bloquear um professor não apaga nada.
 
+### Renomear ou excluir uma turma
+
+Em "Turmas", cada turma tem os botões Renomear e Excluir. Excluir esconde a turma do professor e dos alunos e desliga os convites, mas não apaga atividades, respostas nem notas. "Restaurar", no fim da mesma tela, traz tudo de volta com o mesmo link. Enquanto isso, o aluno pode entrar em outra turma.
+
 ### Convidar um aluno
 
 - **Link da turma** (na turma): mostra o nome do professor, a turma, o dia e o horário.

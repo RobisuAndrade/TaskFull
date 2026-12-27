@@ -135,6 +135,10 @@ a.cartao { display: block; color: inherit; text-decoration: none; transition: bo
 a.cartao:active { transform: scale(.985); }
 @media (hover: hover) { a.cartao:hover { border-color: var(--marca); } }
 .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 14px; }
+.cartao-acoes { display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--linha); border-radius: 12px; }
+.cartao-acoes > a.cartao { border: 0; }
+.cartao-acoes > :not(a) { padding: 0 16px 16px; }
+.acoes-turma .confirmar { flex: 1 1 100%; }
 .barra { height: 7px; margin: 14px 0 8px; border-radius: 4px; background: var(--marca-suave); overflow: hidden; }
 .barra i { display: block; height: 100%; border-radius: 4px; background: var(--marca); }
 .aula { padding: 18px; border-radius: 14px; background: var(--marca); color: #fff; }

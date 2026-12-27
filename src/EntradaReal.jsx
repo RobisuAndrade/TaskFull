@@ -87,10 +87,18 @@ export function Porta() {
 
 // Conta criada, mas sem turma (aluno) e sem liberação (professor).
 export function SemTurma() {
-  const { usuario, conta, pediu } = useDados();
+  const { usuario, conta, pediu, encerrada } = useDados();
   const [erro, setErro] = useState('');
   const [enviando, enviar] = useEnvio();
   const pedir = () => enviar(async () => setErro((await conta.pedirLiberacao(usuario.displayName || usuario.email.split('@')[0])) ?? ''));
+  if (encerrada) {
+    return (
+      <Moldura faixa={<h1>Sua turma foi encerrada</h1>}>
+        <p>Para entrar em outra turma, abra o link que o professor mandar. Se foi engano, fale com ele: a turma pode voltar com as suas respostas e notas.</p>
+        <button type="button" className="btn" style={{ marginTop: 20 }} onClick={conta.sair}>Sair</button>
+      </Moldura>
+    );
+  }
   return (
     <Moldura faixa={<h1>Sua conta está pronta</h1>}>
       <div className="form">

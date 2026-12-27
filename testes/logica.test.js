@@ -4,7 +4,7 @@ import { desmarcar, dividir, lerNota, marcar, montar } from '../src/lib/correcao
 import { linkGoogleAgenda, linkMeet, linkSeguro } from '../src/lib/links.js';
 import { deCampos, inicioDaSemana, paraCampoData, proximoDiaSemana } from '../src/lib/datas.js';
 import { emailDoLogin, montarAdmin, quandoDoId } from '../src/lib/admin.js';
-import { caminhos, papelDe } from '../src/lib/montar.js';
+import { caminhos, montarEstado, papelDe } from '../src/lib/montar.js';
 import { criarExemplo } from '../src/lib/exemplo.js';
 import { correcaoDe, faltamEntregar, media, paraCorrigir, porTema, proximasAulas, situacao, ultimaAtividade } from '../src/lib/consultas.js';
 
@@ -102,6 +102,25 @@ test('administrador ouve só o que o painel usa', () => {
   assert.equal(caminhos(raw, 'a').some((c) => /entregas|correcoes/.test(c)), false);
   assert.ok(caminhos({ 'admins/n': null, 'liberados/n': null, 'usuarios/n': null }, 'n').includes('pedidos/n'));
   assert.equal(caminhos({}, 'n').includes('pedidos/n'), false);
+});
+
+test('turma excluída some para professor, aluno e painel, e volta inteira', () => {
+  const t = (x) => ({ professorId: 'p', nome: 'A2', dia: 2, horario: '19:00', codigo: 'AAA-222', ...x });
+  const pub = { tipo: 'atividade', titulo: 'Um', criadaEm: 1 };
+  const prof = (x) => ({
+    'liberados/p': true, 'professorTurmas/p': { t1: true }, 'turmas/t1': t(x), 'alunos/t1': { a: { nome: 'Ana', email: 'a@x.com' } }, 'publicacoes/t1': { u: pub },
+    'aulas/t1': { z: { inicio: 1, minutos: 60 } }, 'entregas/t1': { a: { u: { texto: 'oi', enviadaEm: 1 } } }, 'rascunhosPub/p': { r: { ...pub, turmaId: 't1' } },
+  });
+  const contar = (e) => ['turmas', 'turmasExcluidas', 'alunos', 'publicacoes', 'aulas', 'entregas'].map((k) => e[k].length);
+  assert.deepEqual(contar(montarEstado(prof(), 'p')), [1, 0, 1, 2, 1, 1]);
+  assert.deepEqual(contar(montarEstado(prof({ excluidaEm: 5 }), 'p')), [0, 1, 0, 0, 0, 0]);
+  assert.ok(caminhos(prof({ excluidaEm: 5 }), 'p').includes('turmas/t1'));
+  assert.equal(caminhos(prof({ excluidaEm: 5 }), 'p').includes('entregas/t1'), false);
+  const aluno = (x) => ({ 'admins/a': null, 'liberados/a': null, 'usuarios/a': { turmaId: 't1', professorId: 'p' }, 'turmas/t1': t(x) });
+  assert.equal(papelDe(aluno(), 'a'), 'aluno');
+  assert.equal(papelDe(aluno({ excluidaEm: 5 }), 'a'), 'semTurma');
+  assert.ok(caminhos(aluno({ excluidaEm: 5 }), 'a').includes('turmas/t1')); // continua ouvindo, para voltar sozinho
+  assert.equal(montarAdmin({ liberados: { p: true }, turmas: { t1: t({ excluidaEm: 5 }) } }).total.turmas, 0);
 });
 
 test('painel junta turmas e números por professor', () => {

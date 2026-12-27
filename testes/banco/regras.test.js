@@ -165,6 +165,26 @@ test('excluir atividade apaga as respostas junto', async () => {
   assert.equal(await prof.ler('entregas/t1/bia'), null);
 });
 
+test('excluir turma: só o dono, fecha o convite, guarda tudo e dá para restaurar', async () => {
+  const c9 = { ...convite, turmaId: 't9' };
+  await prof.mudar({ 'turmas/t9': { ...turma, codigo: 'DDD-555' }, 'professorTurmas/prof/t9': true, 'convites/DDD-555': c9 });
+  const lia = como('lia');
+  const entrar = (uid, t = 't9', codigo = 'DDD-555') => ({ [`alunos/${t}/${uid}`]: { nome: uid, email: `${uid}@x.com`, codigo }, [`usuarios/${uid}`]: { turmaId: t, professorId: 'prof' } });
+  await lia.mudar(entrar('lia'));
+  await prof.mudar({ 'turmas/t9/nome': 'Novo', 'convites/DDD-555': { ...c9, nome: 'Novo' } });
+  assert.equal((await fora.ler('convites/DDD-555')).nome, 'Novo');
+  const excluir = { 'turmas/t9/excluidaEm': serverTimestamp(), 'convites/DDD-555': null };
+  for (const x of [outro, lia, chefe, fora]) { await nega(x.mudar(excluir)); await nega(x.por('turmas/t9/nome', 'X')); }
+  await nega(prof.por('turmas/t9/excluidaEm', 5));
+  await prof.mudar(excluir);
+  await nega(como('leo').mudar(entrar('leo')));
+  assert.ok(await prof.ler('alunos/t9/lia'));
+  assert.ok((await lia.ler('turmas/t9')).excluidaEm);
+  await lia.mudar(entrar('lia', 't1', 'AAA-222')); // pode ir para outra turma
+  await prof.mudar({ 'turmas/t9/excluidaEm': null, 'convites/DDD-555': c9 });
+  await como('leo2').mudar(entrar('leo2'));
+});
+
 test('ninguém vira administrador pelo site, nem o próprio administrador cria outro', async () => {
   for (const x of [nova, prof, ana, chefe]) await nega(x.por('admins/nova', true));
   await nega(chefe.por('admins/chefe', null));
