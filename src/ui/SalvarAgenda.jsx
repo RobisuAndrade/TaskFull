@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { CalendarPlus } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { useJanela } from '../lib/voltar.jsx';
-import { aindaVai } from '../lib/consultas.js';
+import { vaiTer } from '../lib/consultas.js';
 import { diaLongo, hora } from '../lib/datas.js';
 import { arquivoAgenda, eventoDaAula, linkArquivo, linkGoogleAgenda, seguidas } from '../lib/agenda.js';
 
@@ -18,7 +18,7 @@ export function SalvarAgenda({ aula, turma, professor = false, className = 'link
   const titulo = useId();
   const { caixa, abrir, fechar, fecharSemVoltar } = useJanela(`agenda${titulo}`);
   const [todas, setTodas] = useState(false);
-  if (!aindaVai(aula)) return null;
+  if (!vaiTer(aula)) return null;
   const total = seguidas(e.aulas, aula);
   const ev = eventoDaAula({
     aula, turma, professor, comoChamam: e.ajustes.comoChamam, vezes: todas ? total : 1,

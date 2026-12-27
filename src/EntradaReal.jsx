@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from './lib/contexto.jsx';
 import { useEtapa } from './lib/voltar.jsx';
 import { emailDoLogin, FINAL_USUARIO } from './lib/admin.js';
-import { aindaVai } from './lib/consultas.js';
+import { vaiTer } from './lib/consultas.js';
 import { linkMeet } from './lib/links.js';
 import { BotaoChamada, Campo, Carregando, useEnvio } from './ui/Pecas.jsx';
 import { SalvarAgenda } from './ui/SalvarAgenda.jsx';
@@ -157,7 +157,7 @@ export function ConviteReal() {
     return () => { vale = false; };
   }, [codigo, aulaId, conta]);
 
-  const aula = aulaLida && aindaVai(aulaLida) ? aulaLida : null;
+  const aula = aulaLida && vaiTer(aulaLida) ? aulaLida : null;
   const juntar = async (n) => {
     const x = await conta.entrarNaTurma(codigo, convite, n);
     if (x) return x;
@@ -183,7 +183,7 @@ export function ConviteReal() {
   if (fase === 'aluno' && !e.turmas.length && !falha) return <Carregando />;
   const turma = fase === 'aluno' && e.turmas.find((t) => t.id === convite.turmaId);
   if (turma) {
-    const minha = e.aulas.find((a) => a.id === aulaId && aindaVai(a)); // esta tem o link do Meet
+    const minha = e.aulas.find((a) => a.id === aulaId && vaiTer(a)); // esta tem o link do Meet
     return (
       <Moldura espaco={convite.espaco} faixa={faixa}>
         <div className="form" style={{ gap: 10 }}>

@@ -7,7 +7,7 @@ const MAXIMO = 60; // aulas seguidas em um evento só
 // Quantas aulas iguais vêm em seguida, uma por semana, contando com esta.
 // Compara o tempo exato: se o horário de verão mudar no meio, a sequência para ali em vez de salvar a hora errada.
 export function seguidas(aulas, aula) {
-  const igual = (a, inicio) => a.inicio === inicio && a.turmaId === aula.turmaId && a.minutos === aula.minutos && a.meet === aula.meet;
+  const igual = (a, inicio) => a.inicio === inicio && !a.semAula && a.turmaId === aula.turmaId && a.minutos === aula.minutos && a.meet === aula.meet;
   let n = 1;
   while (n < MAXIMO && aulas.some((a) => igual(a, aula.inicio + n * 7 * DIA))) n += 1;
   return n;

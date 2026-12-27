@@ -1,5 +1,5 @@
 // Transforma o que vem do banco no formato que as telas usam. Sem Firebase, para dar para testar.
-import { aindaVai, semExcluidas } from './consultas.js';
+import { semExcluidas, vaiTer } from './consultas.js';
 import { PARTES_ADMIN } from './admin.js';
 
 export const AJUSTES_PADRAO = { nome: 'Professor', comoChamam: 'Professor', email: '', espaco: 'TaskFull', idioma: 'es-ES', cor: 'azul' };
@@ -9,7 +9,7 @@ export const sugerirEspaco = (nome) => {
   const s = `Espaço de ${nome.trim().split(/\s+/)[0]}`;
   return s.length <= 24 ? s : '';
 };
-export const VAZIO = { ajustes: AJUSTES_PADRAO, alunoAtual: null, turmas: [], turmasExcluidas: [], alunos: [], publicacoes: [], entregas: [], correcoes: {}, aulas: [], rascunhos: {}, lembretes: [], modelos: [], gabaritos: {}, andamento: {}, financeiro: {}, guardados: [], lousaMostra: {} };
+export const VAZIO = { ajustes: AJUSTES_PADRAO, alunoAtual: null, turmas: [], turmasExcluidas: [], alunos: [], publicacoes: [], entregas: [], correcoes: {}, aulas: [], rascunhos: {}, lembretes: [], modelos: [], gabaritos: {}, andamento: {}, financeiro: {}, guardados: [], lousaMostra: {}, folgas: [], contatos: {} };
 
 const lista = (o) => Object.entries(o ?? {});
 
@@ -28,7 +28,7 @@ const turmasDoAluno = (raw, uid) => {
 
 // Os próximos horários vão copiados no link do aluno, para ele ver antes de ter conta.
 export const aulasDoConvite = (aulas, agora = Date.now()) => {
-  const proximas = aulas.filter((a) => aindaVai(a, agora)).sort((a, b) => a.inicio - b.inicio).slice(0, 10);
+  const proximas = aulas.filter((a) => vaiTer(a, agora)).sort((a, b) => a.inicio - b.inicio).slice(0, 10);
   return proximas.length ? Object.fromEntries(proximas.map((a) => [a.id, { inicio: a.inicio, minutos: a.minutos }])) : null;
 };
 
@@ -37,7 +37,7 @@ export function caminhos(raw, uid) {
   const c = [`admins/${uid}`, `liberados/${uid}`, `usuarios/${uid}`];
   if (raw[`admins/${uid}`] === true) return [c[0], ...PARTES_ADMIN];
   if (raw[`liberados/${uid}`] === true) {
-    c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`, `modelos/${uid}`, `financeiro/${uid}`, `fotos/${uid}`, `materiais/${uid}`, `lousaMostra/${uid}`);
+    c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`, `modelos/${uid}`, `financeiro/${uid}`, `fotos/${uid}`, `materiais/${uid}`, `lousaMostra/${uid}`, `diasFora/${uid}`, `contatos/${uid}`);
     for (const [t] of lista(raw[`professorTurmas/${uid}`])) {
       c.push(`turmas/${t}`);
       if (raw[`turmas/${t}`]?.excluidaEm) continue;
@@ -123,6 +123,10 @@ export function montarEstado(raw, uid, email = '') {
   for (const [id, { turmaId, ...p }] of lista(raw[`rascunhosPub/${uid}`])) if (prof) e.publicacoes.push(arrumarPub(id, turmaId, p, 'rascunho'));
   if (prof) e.financeiro = raw[`financeiro/${uid}`] ?? {};
   if (prof) e.modelos = lista(raw[`modelos/${uid}`]).map(([id, m]) => ({ id, texto: '', ...m, lacunas: Object.values(m.lacunas ?? {}).map((l) => ({ resposta: '', porque: '', ...l, opcoes: Object.values(l.opcoes ?? {}) })) }));
+  if (prof) {
+    e.folgas = lista(raw[`diasFora/${uid}`]).map(([id, f]) => ({ id, recado: '', avisados: {}, ...f })).sort((a, b) => a.de.localeCompare(b.de));
+    e.contatos = raw[`contatos/${uid}`] ?? {};
+  }
   // Materiais que a professora guarda para ela, sem turma nem aluno.
   if (prof) e.guardados = lista(raw[`materiais/${uid}`]).map(([id, p]) => arrumarPub(id, null, p, 'guardado'));
   if (prof) e.lousaMostra = raw[`lousaMostra/${uid}`] ?? {};

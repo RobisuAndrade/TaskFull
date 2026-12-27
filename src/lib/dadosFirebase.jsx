@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { initializeApp } from 'firebase/app';
 import {
   browserLocalPersistence, connectAuthEmulator, createUserWithEmailAndPassword, initializeAuth, onAuthStateChanged,
-  sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile,
+  sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile,
 } from 'firebase/auth';
 import { connectDatabaseEmulator, get, getDatabase, onValue, push, ref, serverTimestamp, update } from 'firebase/database';
 import { DIA } from './datas.js';
@@ -97,7 +97,7 @@ export default function ProvedorFirebase({ children }) {
         if (!ouvindo.current.has(c)) return;
         setRaw((r) => ({ ...r, [c]: null }));
         // Estes só faltam quando as regras novas ainda não foram publicadas; o resto do site segue igual.
-        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|financeiro\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/|materiais\/|lousaMostra\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
+        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|financeiro\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/|materiais\/|lousaMostra\/|diasFora\/|contatos\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
       }));
     }
     for (const [c, parar] of ouvindo.current) if (!quero.has(c)) { parar(); ouvindo.current.delete(c); }
@@ -154,6 +154,21 @@ export default function ProvedorFirebase({ children }) {
     // Se a aula é de um aluno só, o link dele mostra os horários novos.
     const horariosNoLink = (turmaId, aulas) => { const t = turmaDe(turmaId); return t?.individual ? { [`convitesAluno/${t.codigo}/aulas`]: aulasDoConvite(aulas) } : {}; };
     const temConvite = (a) => Boolean(atual.current.raw[`convitesAula/${a.turmaId}`]?.[a.id]);
+    // novo(aula) devolve o cancelamento, null para a aula voltar, ou undefined para não mexer nela.
+    const trocarSemAula = (novo) => {
+      const m = {};
+      const turmas = new Set();
+      const aulas = atual.current.e.aulas.map((a) => {
+        const semAula = novo(a);
+        if (semAula === undefined) return a;
+        m[`aulas/${a.turmaId}/${a.id}/semAula`] = semAula;
+        if (semAula && temConvite(a)) m[`convitesAula/${a.turmaId}/${a.id}`] = null;
+        turmas.add(a.turmaId);
+        return { ...a, semAula };
+      });
+      for (const t of turmas) Object.assign(m, horariosNoLink(t, aulas.filter((a) => a.turmaId === t)));
+      return m;
+    };
     const salvarRascunhos = (fn) => setRascunhos((antes) => {
       const r = fn({ ...antes });
       try { localStorage.setItem(`taskfull-rascunhos-${atual.current.uid}`, JSON.stringify(r)); } catch { /* vale até fechar a página */ }
@@ -368,6 +383,16 @@ export default function ProvedorFirebase({ children }) {
         const a = atual.current.e.aulas.find((x) => x.id === id);
         return gravar({ [`aulas/${a.turmaId}/${id}`]: null, ...(temConvite(a) ? { [`convitesAula/${a.turmaId}/${id}`]: null } : {}), ...horariosNoLink(a.turmaId, aulasDe(a.turmaId).filter((x) => x.id !== id)) });
       },
+      // Marca os dias e cancela as aulas escolhidas. A aula cancelada continua no banco, para o aluno ver o aviso.
+      salvarFolga: async ({ id = novoId(), tipo, de, ate, recado, avisados }, ids) => {
+        const semAula = { tipo, recado, marca: id };
+        const m = trocarSemAula((a) => (ids.includes(a.id) ? semAula : a.semAula?.marca === id ? null : undefined));
+        return await gravar({ [`diasFora/${atual.current.uid}/${id}`]: { tipo, de, ate, recado, avisados }, ...m }, REGRAS_ANTIGAS) && id;
+      },
+      excluirFolga: (id) => gravar({ [`diasFora/${atual.current.uid}/${id}`]: null, ...trocarSemAula((a) => (a.semAula?.marca === id ? null : undefined)) }),
+      voltarAula: (id) => gravar(trocarSemAula((a) => (a.id === id ? null : undefined))),
+      marcarAvisado: (folgaId, quem) => gravar({ [`diasFora/${atual.current.uid}/${folgaId}/avisados/${quem}`]: Date.now() }),
+      salvarContato: (alunoId, { telefone, email }) => gravar({ [`contatos/${atual.current.uid}/${alunoId}`]: telefone || email ? { telefone, email } : null }, REGRAS_ANTIGAS),
       // Deixa a aula visível para quem abrir o link, mesmo sem conta. O link do Meet fica de fora.
       convidarParaAula: async (id) => {
         const a = atual.current.e.aulas.find((x) => x.id === id);
@@ -400,17 +425,27 @@ export default function ProvedorFirebase({ children }) {
       });
     };
     // Sem e-mail, o login é um usuário feito do nome. Se já houver outro igual, tenta o próximo número.
+    // `logins` só diz se um usuário já existe, um por vez. Ninguém consegue pedir a lista. O banco não aceita ponto no nome.
+    const noLogins = (usuario) => `logins/${usuario.replace('.', ',')}`;
+    const vezLivre = async (nome, sobrenome) => {
+      let vez = 0;
+      while (vez < 20 && await get(ref(db, noLogins(usuarioPara(nome, sobrenome, vez)))).then((s) => s.exists(), () => false)) vez += 1;
+      return vez;
+    };
+    const reservar = (u) => { if (usuarioDe(u).includes('.')) update(ref(db), { [noLogins(usuarioDe(u))]: true }).catch((x) => console.error(x)); };
     const criarLogin = async ({ nome, sobrenome, email, senha }) => {
       if (email) return createUserWithEmailAndPassword(auth, email, senha);
+      const livre = await vezLivre(nome, sobrenome);
       for (let vez = 0; ; vez++) {
-        const n = vez < 4 ? vez : 100 + crypto.getRandomValues(new Uint16Array(1))[0];
+        const n = vez < 4 ? livre + vez : 100 + crypto.getRandomValues(new Uint16Array(1))[0];
         try { return await createUserWithEmailAndPassword(auth, `${usuarioPara(nome, sobrenome, n)}${FINAL_USUARIO}`, senha); }
         catch (x) { if (x.code !== 'auth/email-already-in-use' || vez > 8) throw x; }
       }
     };
     const tentar = async (fn) => { try { await fn(); return null; } catch (x) { console.error(x); return explicarErro(x); } };
     return {
-      entrar: (email, senha) => tentar(() => signInWithEmailAndPassword(auth, email, senha)),
+      entrar: (email, senha) => tentar(async () => reservar((await signInWithEmailAndPassword(auth, email, senha)).user)),
+      usuarioLivre: async (nome, sobrenome) => usuarioPara(nome, sobrenome, await vezLivre(nome, sobrenome)),
       criar: (nome, email, senha, professor) => tentar(async () => {
         const { user } = await createUserWithEmailAndPassword(auth, email, senha);
         await updateProfile(user, { displayName: nome });
@@ -423,11 +458,21 @@ export default function ProvedorFirebase({ children }) {
         const { user } = await criarLogin(f);
         setLigando(true);
         try {
+          reservar(user);
           await updateProfile(user, { displayName: nome });
           await ligar(codigo, c, nome);
+          // O e-mail pronto e gratuito do Firebase. Sem ele a conta funciona igual, então uma falha aqui não atrapalha.
+          if (f.email) sendEmailVerification(user).then(() => avisar(`Mandamos um e-mail para ${f.email} sobre a sua conta nova. Olhe também no spam.`), (x) => console.error(x));
         } finally { setLigando(false); }
       }),
-      ligarAluno: (codigo, c, nome) => tentar(() => ligar(codigo, c, nome)),
+      ligarAluno: (codigo, c, nome) => tentar(async () => {
+        await ligar(codigo, c, nome);
+        // Se esta conta já tinha perdido o acesso, o banco parou de avisar sobre ele: volta a ouvir.
+        const onde = `acessos/${c.alunoId}`;
+        ouvindo.current.get(onde)?.();
+        ouvindo.current.delete(onde);
+        setRaw((r) => ({ ...r, [onde]: auth.currentUser.uid }));
+      }),
       pedirLiberacao: (nome) => tentar(() => pedir(auth.currentUser, nome)),
       recuperar: async (email) => {
         const erro = await tentar(() => sendPasswordResetEmail(auth, email));

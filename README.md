@@ -38,6 +38,16 @@ Abra http://localhost:5173. Para ver professor e aluno ao mesmo tempo, abra duas
 - `src/lib/exemplo.js`: dados de exemplo
 - `src/estilo.css`: cores e visual
 
+## Voltar e próxima aula
+
+Voltar (navegador, telefone ou seta do site) leva à última etapa. Em telas novas:
+
+- `useVoltar()`: `voltar(para)` vai à tela anterior; `concluir(para)` sai de uma tela que acabou, sem deixá-la no caminho de volta.
+- `useEtapa(nome)` e `useJanela(nome)`: para formulários e janelas que o voltar deve fechar.
+- `useGuardado(nome, inicial)`: para buscas e filtros que devem continuar lá na volta.
+
+Ficam em `src/lib/voltar.jsx`. A próxima aula aparece em todas as telas por `src/ui/ProximaAula.jsx`.
+
 ## QA e PROD
 
 | | QA (teste) | PROD |
@@ -83,9 +93,11 @@ Em "Turmas", cada turma tem os botões Renomear e Excluir. Excluir esconde a tur
 
 Em "Turmas e alunos", "Novo aluno" cria o aluno e um link só dele. A turma é opcional e pode mudar depois. Antes mesmo de ele entrar, já dá para marcar aula e publicar atividade só para ele.
 
-Pelo link, o aluno vê os horários marcados e preenche nome, sobrenome e senha. O e-mail é opcional: sem ele, o site cria um usuário a partir do nome (como `marina.silva`). Em outro aparelho, ele abre o mesmo link e digita a senha.
+Pelo link, o aluno vê os horários marcados e preenche nome, sobrenome e senha. O e-mail é opcional: sem ele, o site cria um usuário a partir do nome (como `marina.silva`). O cadastro mostra esse usuário no alto, já com um número se o nome for repetido (`logins` diz só se um usuário existe, nunca a lista). Em outro aparelho, ele abre o mesmo link e digita a senha.
 
-"Esqueceu a senha", na página do aluno, desliga a conta e o link antigos e gera um link novo. As respostas e notas ficam no cadastro do aluno, não na conta, então continuam lá.
+Quem coloca e-mail entra por ele, não pelo usuário, e recebe o e-mail de confirmação do Firebase. O assunto pode ser trocado em Authentication, Templates; o texto, não.
+
+Quem tem e-mail troca a senha por ele: em "Esqueci a senha", ou quando o professor toca em "Enviar e-mail para trocar a senha". Quem não tem depende do professor: "Esqueceu a senha", na página do aluno, desliga a conta e o link antigos e gera um link novo. As respostas e notas ficam no cadastro do aluno, não na conta, então continuam lá.
 
 No banco, o aluno cadastrado é uma turma com `individual: true`, em que ele é o único aluno. `acessos/{aluno}` diz qual conta entra por ele, e `turmas/{aluno}/grupo` diz em que turma ele está.
 
