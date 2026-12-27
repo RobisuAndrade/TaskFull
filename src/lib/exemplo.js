@@ -2,7 +2,7 @@
 import { acompanharTexto, separar } from './lacunas.js';
 import { DIA, proximoDiaSemana, somaDias, deCampos, paraCampoData } from './datas.js';
 
-export const VERSAO = 5;
+export const VERSAO = 6;
 
 export function criarExemplo(agora = Date.now()) {
   const aulaA2 = proximoDiaSemana(agora, 2, '19:00', 2);
@@ -103,7 +103,7 @@ export function criarExemplo(agora = Date.now()) {
       { id: 'marina', nome: 'Marina', codigo: 'marina', individual: true, grupo: null, entrou: false },
     ],
     alunos, publicacoes, entregas, correcoes, aulas,
-    rascunhos: {}, lembretes: [], modelos: [modelo], gabaritos: { 'artigos-a2': copia.gabarito }, andamento: { 'artigos-a2_carla': { respostas: { l1: 'un', l2: 'el' }, em: agora } },
+    folgas: [], contatos: {}, rascunhos: {}, lembretes: [], modelos: [modelo], gabaritos: { 'artigos-a2': copia.gabarito }, andamento: { 'artigos-a2_carla': { respostas: { l1: 'un', l2: 'el' }, em: agora } },
     lousas: { a2: { exemplo: {
       titulo: 'Rotina e horários', criadaEm: somaDias(aulaA2, -7), mudadaEm: somaDias(aulaA2, -7),
       textos: {

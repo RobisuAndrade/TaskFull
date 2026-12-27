@@ -1,9 +1,9 @@
 // Transforma o que vem do banco no formato que as telas usam. Sem Firebase, para dar para testar.
-import { aindaVai, semExcluidas } from './consultas.js';
+import { semExcluidas, vaiTer } from './consultas.js';
 import { PARTES_ADMIN } from './admin.js';
 
 export const AJUSTES_PADRAO = { nome: 'Professor', comoChamam: 'Professor', email: '', espaco: 'TaskFull', idioma: 'es-ES', cor: 'azul' };
-export const VAZIO = { ajustes: AJUSTES_PADRAO, alunoAtual: null, turmas: [], turmasExcluidas: [], alunos: [], publicacoes: [], entregas: [], correcoes: {}, aulas: [], rascunhos: {}, lembretes: [], modelos: [], gabaritos: {}, andamento: {} };
+export const VAZIO = { ajustes: AJUSTES_PADRAO, alunoAtual: null, turmas: [], turmasExcluidas: [], alunos: [], publicacoes: [], entregas: [], correcoes: {}, aulas: [], rascunhos: {}, lembretes: [], modelos: [], gabaritos: {}, andamento: {}, folgas: [], contatos: {} };
 
 const lista = (o) => Object.entries(o ?? {});
 
@@ -22,7 +22,7 @@ const turmasDoAluno = (raw, uid) => {
 
 // Os próximos horários vão copiados no link do aluno, para ele ver antes de ter conta.
 export const aulasDoConvite = (aulas, agora = Date.now()) => {
-  const proximas = aulas.filter((a) => aindaVai(a, agora)).sort((a, b) => a.inicio - b.inicio).slice(0, 10);
+  const proximas = aulas.filter((a) => vaiTer(a, agora)).sort((a, b) => a.inicio - b.inicio).slice(0, 10);
   return proximas.length ? Object.fromEntries(proximas.map((a) => [a.id, { inicio: a.inicio, minutos: a.minutos }])) : null;
 };
 
@@ -31,7 +31,7 @@ export function caminhos(raw, uid) {
   const c = [`admins/${uid}`, `liberados/${uid}`, `usuarios/${uid}`];
   if (raw[`admins/${uid}`] === true) return [c[0], ...PARTES_ADMIN];
   if (raw[`liberados/${uid}`] === true) {
-    c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`, `modelos/${uid}`, `fotos/${uid}`);
+    c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`, `modelos/${uid}`, `fotos/${uid}`, `diasFora/${uid}`, `contatos/${uid}`);
     for (const [t] of lista(raw[`professorTurmas/${uid}`])) {
       c.push(`turmas/${t}`);
       if (raw[`turmas/${t}`]?.excluidaEm) continue;
@@ -116,6 +116,10 @@ export function montarEstado(raw, uid, email = '') {
   }
   for (const [id, { turmaId, ...p }] of lista(raw[`rascunhosPub/${uid}`])) if (prof) e.publicacoes.push(arrumarPub(id, turmaId, p, 'rascunho'));
   if (prof) e.modelos = lista(raw[`modelos/${uid}`]).map(([id, m]) => ({ id, texto: '', ...m, lacunas: Object.values(m.lacunas ?? {}).map((l) => ({ resposta: '', porque: '', ...l, opcoes: Object.values(l.opcoes ?? {}) })) }));
+  if (prof) {
+    e.folgas = lista(raw[`diasFora/${uid}`]).map(([id, f]) => ({ id, recado: '', avisados: {}, ...f })).sort((a, b) => a.de.localeCompare(b.de));
+    e.contatos = raw[`contatos/${uid}`] ?? {};
+  }
   e.turmas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   return semExcluidas(e);
 }

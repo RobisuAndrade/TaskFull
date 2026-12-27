@@ -15,9 +15,11 @@ export const alunosDaPub = (e, pub) => alunosDa(e, pub.turmaId).filter((a) => eh
 export const faltamEntregar = (e, pub) => alunosDaPub(e, pub).filter((a) => !entregaDe(e, pub.id, a.id));
 export const ultimaAtividade = (e, turmaId) => publicadasDa(e, turmaId).filter((p) => p.tipo === 'atividade' && !p.para).sort((a, b) => b.criadaEm - a.criadaEm)[0];
 export const aindaVai = (aula, agora = Date.now()) => aula.inicio + aula.minutos * 60_000 > agora;
+// A aula cancelada por folga ou imprevisto continua na agenda, mas não é mais a próxima.
+export const vaiTer = (aula, agora = Date.now()) => aindaVai(aula, agora) && !aula.semAula;
 // turmaId: um código, uma lista deles, ou nada para todas.
 export const proximasAulas = (e, agora, turmaId) =>
-  e.aulas.filter((a) => aindaVai(a, agora) && (!turmaId || [turmaId].flat().includes(a.turmaId))).sort((a, b) => a.inicio - b.inicio);
+  e.aulas.filter((a) => vaiTer(a, agora) && (!turmaId || [turmaId].flat().includes(a.turmaId))).sort((a, b) => a.inicio - b.inicio);
 
 // Turma excluída fica guardada no banco, para poder voltar. As telas não veem nada dela, só o nome em turmasExcluidas.
 export function semExcluidas(e) {

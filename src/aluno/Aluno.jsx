@@ -6,6 +6,7 @@ import { correcaoDe, entregaDe, media, porTema, proximasAulas, publicadasDa, sit
 import { mostrarNota } from '../lib/correcao.js';
 import { diaLongo, hora, inicioDaSemana, prazo, quando } from '../lib/datas.js';
 import { Avatar, BotaoChamada, CartaoAula, ConteudoPub, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
+import { AvisoSemAula, motivoSemAula } from './AvisoSemAula.jsx';
 import { TrocarFoto } from '../ui/Foto.jsx';
 import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
 import { NavegarSemana, Semana } from '../professor/Agenda.jsx';
@@ -39,7 +40,7 @@ function ItemCorrigida({ pub }) {
 
 export function InicioAluno() {
   const { e } = useDados();
-  const { aluno, turmas, lugar, pubs } = useAluno();
+  const { aluno, turmas, lugar, pubs, aulas } = useAluno();
   const agora = Date.now();
   const atividades = pubs.filter((p) => p.tipo === 'atividade').map((p) => ({ p, s: situacao(e, p, aluno.id, agora) }));
   const fazer = atividades.filter((x) => x.s === 'pendente' || x.s === 'atrasada').sort((a, b) => a.p.prazo - b.p.prazo);
@@ -51,6 +52,7 @@ export function InicioAluno() {
   return (
     <div className="estreito">
       <Topo titulo={`Oi, ${aluno.nome.split(' ')[0]}`} sub={lugar}><div className="seu-professor"><Avatar nome={e.ajustes.comoChamam} foto={e.ajustes.foto} /><span>{e.ajustes.comoChamam}</span></div></Topo>
+      <AvisoSemAula aulas={aulas} />
       {lembrar.length > 0 && <p className="recado" style={{ marginBottom: 20 }}><BellRing size={20} aria-hidden="true" /><span>{e.ajustes.comoChamam} lembrou você de entregar “{lembrar[0].p.titulo}”.</span></p>}
       {aula && <section className="bloco" aria-label="Próxima aula"><CartaoAula aula={aula} turma={turmaDe(aula)} texto="Entrar na chamada" /></section>}
       {outras.length > 0 && (
@@ -127,6 +129,7 @@ export function MaterialAluno() {
 }
 
 export function AgendaAluno() {
+  const { e } = useDados();
   const { turmas, lugar, aulas, pubs } = useAluno();
   const telefone = useTelefone();
   const [semana, setSemana] = useState(() => inicioDaSemana(Date.now()));
@@ -141,7 +144,8 @@ export function AgendaAluno() {
         <section className="cartao estreito" style={{ marginTop: 20 }} aria-label="Aula escolhida">
           <h2>{diaLongo(aula.inicio)}, {hora(aula.inicio)}</h2>
           <p className="suave">{aula.minutos} minutos{aula.assunto && ` · ${aula.assunto}`}</p>
-          <div className="form" style={{ gap: 8, marginTop: 14 }}><BotaoChamada aula={aula} texto="Entrar na chamada" /><SalvarAgenda aula={aula} turma={turmas.find((t) => t.id === aula.turmaId)} className="btn cheio" /></div>
+          {aula.semAula && <><p style={{ marginTop: 12 }}><Selo cor="vermelho">Não vai ter aula</Selo></p><p style={{ marginTop: 8 }}>{motivoSemAula(e, aula)}</p>{aula.semAula.recado && <p>“{aula.semAula.recado}”</p>}<p className="suave menor" style={{ marginTop: 8 }}>Se você salvou esta aula na agenda do seu telefone, apague de lá.</p></>}
+          {!aula.semAula && <div className="form" style={{ gap: 8, marginTop: 14 }}><BotaoChamada aula={aula} texto="Entrar na chamada" /><SalvarAgenda aula={aula} turma={turmas.find((t) => t.id === aula.turmaId)} className="btn cheio" /></div>}
         </section>
       ) : !telefone && <p className="suave" style={{ marginTop: 14 }}>Clique em uma aula para entrar na chamada ou salvar na sua agenda.</p>}
     </>

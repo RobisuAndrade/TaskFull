@@ -95,7 +95,7 @@ export default function ProvedorFirebase({ children }) {
         if (!ouvindo.current.has(c)) return;
         setRaw((r) => ({ ...r, [c]: null }));
         // Estes só faltam quando as regras novas ainda não foram publicadas; o resto do site segue igual.
-        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
+        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/|diasFora\/|contatos\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
       }));
     }
     for (const [c, parar] of ouvindo.current) if (!quero.has(c)) { parar(); ouvindo.current.delete(c); }
@@ -151,6 +151,21 @@ export default function ProvedorFirebase({ children }) {
     // Se a aula é de um aluno só, o link dele mostra os horários novos.
     const horariosNoLink = (turmaId, aulas) => { const t = turmaDe(turmaId); return t?.individual ? { [`convitesAluno/${t.codigo}/aulas`]: aulasDoConvite(aulas) } : {}; };
     const temConvite = (a) => Boolean(atual.current.raw[`convitesAula/${a.turmaId}`]?.[a.id]);
+    // novo(aula) devolve o cancelamento, null para a aula voltar, ou undefined para não mexer nela.
+    const trocarSemAula = (novo) => {
+      const m = {};
+      const turmas = new Set();
+      const aulas = atual.current.e.aulas.map((a) => {
+        const semAula = novo(a);
+        if (semAula === undefined) return a;
+        m[`aulas/${a.turmaId}/${a.id}/semAula`] = semAula;
+        if (semAula && temConvite(a)) m[`convitesAula/${a.turmaId}/${a.id}`] = null;
+        turmas.add(a.turmaId);
+        return { ...a, semAula };
+      });
+      for (const t of turmas) Object.assign(m, horariosNoLink(t, aulas.filter((a) => a.turmaId === t)));
+      return m;
+    };
     const salvarRascunhos = (fn) => setRascunhos((antes) => {
       const r = fn({ ...antes });
       try { localStorage.setItem(`taskfull-rascunhos-${atual.current.uid}`, JSON.stringify(r)); } catch { /* vale até fechar a página */ }
@@ -355,6 +370,16 @@ export default function ProvedorFirebase({ children }) {
         const a = atual.current.e.aulas.find((x) => x.id === id);
         return gravar({ [`aulas/${a.turmaId}/${id}`]: null, ...(temConvite(a) ? { [`convitesAula/${a.turmaId}/${id}`]: null } : {}), ...horariosNoLink(a.turmaId, aulasDe(a.turmaId).filter((x) => x.id !== id)) });
       },
+      // Marca os dias e cancela as aulas escolhidas. A aula cancelada continua no banco, para o aluno ver o aviso.
+      salvarFolga: async ({ id = novoId(), tipo, de, ate, recado, avisados }, ids) => {
+        const semAula = { tipo, recado, marca: id };
+        const m = trocarSemAula((a) => (ids.includes(a.id) ? semAula : a.semAula?.marca === id ? null : undefined));
+        return await gravar({ [`diasFora/${atual.current.uid}/${id}`]: { tipo, de, ate, recado, avisados }, ...m }, REGRAS_ANTIGAS) && id;
+      },
+      excluirFolga: (id) => gravar({ [`diasFora/${atual.current.uid}/${id}`]: null, ...trocarSemAula((a) => (a.semAula?.marca === id ? null : undefined)) }),
+      voltarAula: (id) => gravar(trocarSemAula((a) => (a.id === id ? null : undefined))),
+      marcarAvisado: (folgaId, quem) => gravar({ [`diasFora/${atual.current.uid}/${folgaId}/avisados/${quem}`]: Date.now() }),
+      salvarContato: (alunoId, { telefone, email }) => gravar({ [`contatos/${atual.current.uid}/${alunoId}`]: telefone || email ? { telefone, email } : null }, REGRAS_ANTIGAS),
       // Deixa a aula visível para quem abrir o link, mesmo sem conta. O link do Meet fica de fora.
       convidarParaAula: async (id) => {
         const a = atual.current.e.aulas.find((x) => x.id === id);

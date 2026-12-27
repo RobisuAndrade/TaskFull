@@ -156,6 +156,19 @@ export function ProvedorDemo({ children }) {
       salvarAulas: (aulas) => mudar((e) => { for (const a of aulas) e.aulas.push({ id: novoId(), ...a }); }),
       mudarAula: (id, dados) => mudar((e) => { Object.assign(e.aulas.find((a) => a.id === id), dados); }),
       convidarParaAula: () => true,
+      salvarFolga: (folga, ids) => {
+        const id = folga.id ?? novoId();
+        const { tipo, recado } = folga;
+        mudar((e) => {
+          e.folgas = [...e.folgas.filter((f) => f.id !== id), { ...folga, id }];
+          for (const a of e.aulas) if (ids.includes(a.id)) a.semAula = { tipo, recado, marca: id }; else if (a.semAula?.marca === id) delete a.semAula;
+        });
+        return id;
+      },
+      excluirFolga: (id) => mudar((e) => { e.folgas = e.folgas.filter((f) => f.id !== id); for (const a of e.aulas) if (a.semAula?.marca === id) delete a.semAula; }),
+      voltarAula: (id) => mudar((e) => { delete e.aulas.find((a) => a.id === id).semAula; }),
+      marcarAvisado: (folgaId, quem) => mudar((e) => { e.folgas.find((f) => f.id === folgaId).avisados[quem] = Date.now(); }),
+      salvarContato: (alunoId, dados) => mudar((e) => { e.contatos[alunoId] = dados; }),
       excluirAula: (id) => mudar((e) => { e.aulas = e.aulas.filter((a) => a.id !== id); }),
     };
   }, [avisar]);
