@@ -962,13 +962,16 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
         "$aluno": {
-          ".write": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
-          ".validate": "newData.hasChildren(['situacao', 'em']) && ((root.child('turmas').child($aluno).child('individual').val() === true && root.child('turmas').child($aluno).child('professorId').val() === auth.uid) || (root.child('usuarios').child($aluno).exists() && root.child('turmas').child(root.child('usuarios').child($aluno).child('turmaId').val()).child('professorId').val() === auth.uid))",
+          ".write": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true && (!newData.exists() || ((root.child('turmas').child($aluno).child('individual').val() === true && root.child('turmas').child($aluno).child('professorId').val() === auth.uid) || (root.child('usuarios').child($aluno).exists() && root.child('turmas').child(root.child('usuarios').child($aluno).child('turmaId').val()).child('professorId').val() === auth.uid)))",
+          ".validate": "newData.hasChildren(['situacao', 'em']) || newData.hasChild('obs')",
           "situacao": {
-            ".validate": "newData.val() === 'emDia' || newData.val() === 'pendente'"
+            ".validate": "(newData.val() === 'emDia' || newData.val() === 'pendente') && newData.parent().hasChild('em')"
           },
           "em": {
-            ".validate": "newData.val() === now"
+            ".validate": "newData.val() === now || newData.val() === data.val()"
+          },
+          "obs": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
           },
           "$outro": {
             ".validate": false

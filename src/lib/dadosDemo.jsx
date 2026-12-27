@@ -148,7 +148,8 @@ export function ProvedorDemo({ children }) {
         e.lembretes = e.lembretes.filter((l) => !(l.pubId === pubId && l.alunoId === alunoId));
       }),
       salvarCorrecao: (entregaId, dados) => mudar((e) => { e.correcoes[entregaId] = { ...e.correcoes[entregaId], ...dados }; }),
-      marcarPagamento: (alunoId, situacao) => mudar((e) => { e.financeiro[alunoId] = { situacao, em: Date.now() }; }),
+      marcarPagamento: (alunoId, situacao) => mudar((e) => { e.financeiro[alunoId] = { ...e.financeiro[alunoId], situacao, em: Date.now() }; }),
+      observarPagamento: (alunoId, obs) => mudar((e) => { e.financeiro[alunoId] = { ...e.financeiro[alunoId], obs }; }),
       salvarModelo: (dados) => {
         const id = dados.id ?? novoId();
         mudar((e) => { e.modelos = [...e.modelos.filter((m) => m.id !== id), { ...dados, id, mudadoEm: Date.now() }]; });

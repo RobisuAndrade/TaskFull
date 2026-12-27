@@ -324,9 +324,17 @@ tbody th { font-weight: 600; }
 .numeros-admin + .bloco, .bloco + .numeros-admin { margin-top: 32px; }
 .acesso { display: flex; gap: 10px; margin-left: auto; }
 
-/* Financeiro */
-.pagamento .ficha:has(:checked) { background: var(--verde-suave); color: var(--verde); }
-.pagamento .ficha.nao:has(:checked) { background: var(--vermelho-suave); color: var(--vermelho); }
+/* Financeiro: a linha inteira mostra a cor, e o texto do botão diz o mesmo */
+.lista-pagamento { --em-dia: #12804f; overflow: hidden; }
+.lista-pagamento > li { margin: 0 -16px; padding-inline: 16px; }
+.lista-pagamento > .emDia { background: color-mix(in oklab, var(--verde-suave), white 45%); box-shadow: inset 6px 0 var(--em-dia); }
+.lista-pagamento > .pendente { background: color-mix(in oklab, var(--vermelho-suave), white 25%); box-shadow: inset 6px 0 var(--vermelho); }
+.pagamento .ficha:has(:checked) { background: var(--em-dia); color: #fff; }
+.pagamento .ficha.nao:has(:checked) { background: var(--vermelho); color: #fff; }
+.observacao { order: 1; display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 0 14px; }
+.observacao p { flex: 0 1 auto; white-space: pre-line; overflow-wrap: anywhere; }
+.observacao.form { display: grid; gap: 10px; padding: 4px 0 6px; }
+@media (min-width: 900px) { .observacao:not(.form) { padding-left: 50px; } .observacao.vazia { order: 0; flex: none; padding: 0; } }
 .filtro-pagamento { margin: 20px 0 14px; }
 @media (max-width: 899px) {
   .pagamento { display: flex; width: 100%; }
