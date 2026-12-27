@@ -75,6 +75,16 @@ Bloquear um professor não apaga nada.
 
 Em "Turmas", cada turma tem os botões Renomear e Excluir. Excluir esconde a turma do professor e dos alunos e desliga os convites, mas não apaga atividades, respostas nem notas. "Restaurar", no fim da mesma tela, traz tudo de volta com o mesmo link. Enquanto isso, o aluno pode entrar em outra turma.
 
+### Cadastrar um aluno com link próprio
+
+Em "Turmas e alunos", "Novo aluno" cria o aluno e um link só dele. A turma é opcional e pode mudar depois. Antes mesmo de ele entrar, já dá para marcar aula e publicar atividade só para ele.
+
+Pelo link, o aluno vê os horários marcados e preenche nome, sobrenome e senha. O e-mail é opcional: sem ele, o site cria um usuário a partir do nome (como `marina.silva`). Em outro aparelho, ele abre o mesmo link e digita a senha.
+
+"Esqueceu a senha", na página do aluno, desliga a conta e o link antigos e gera um link novo. As respostas e notas ficam no cadastro do aluno, não na conta, então continuam lá.
+
+No banco, o aluno cadastrado é uma turma com `individual: true`, em que ele é o único aluno. `acessos/{aluno}` diz qual conta entra por ele, e `turmas/{aluno}/grupo` diz em que turma ele está.
+
 ### Convidar um aluno
 
 - **Link da turma** (na turma): mostra o nome do professor, a turma, o dia e o horário.
@@ -84,7 +94,7 @@ Quem abre o link sem conta vê só isso. O link do Meet aparece depois de entrar
 
 ### Lousa da aula
 
-Cada turma tem a aba "Lousa", e o cartão "Próxima aula" tem o botão "Abrir lousa". Só o professor vê a lousa; para mostrar ao aluno, compartilhe a tela na chamada.
+Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o cartão "Próxima aula" tem o botão "Abrir lousa". Só o professor vê a lousa; para mostrar ao aluno, compartilhe a tela na chamada.
 
 - Escrever, desenhar, marca-texto, borracha e imagem (também com Ctrl+V). Tudo é salvo sozinho.
 - A busca abre o Google em uma janela ao lado, porque ele não deixa abrir dentro de outro site.

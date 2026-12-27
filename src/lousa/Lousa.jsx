@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { BookOpen, ChevronLeft, Eraser, Hand, Highlighter, ImagePlus, Minus, Pencil, Plus, Redo2, Trash2, Type, Undo2, X } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { mesmoDia, diaLongo } from '../lib/datas.js';
+import { casaDaTurma } from '../lib/consultas.js';
 import { CORES_LOUSA, dentro, fundo, idValido, LARGURA, lousaDeHoje, novoIdLousa } from '../lib/lousa.js';
 import { Carregando, NaoAchei, useTelefone } from '../ui/Pecas.jsx';
 import { Busca, Guias } from './Apoio.jsx';
@@ -27,7 +28,7 @@ export function Lousa() {
 function Escolher({ turma, lousaId }) {
   const { valor: lousas, erro } = useNo(`lousas/${turma.id}`);
   const [idNovo] = useState(novoIdLousa);
-  if (erro) return <main><SemRegras /><Link className="btn" style={{ marginTop: 16 }} to={`/professor/turmas/${turma.id}`}>Voltar</Link></main>;
+  if (erro) return <main><SemRegras /><Link className="btn" style={{ marginTop: 16 }} to={casaDaTurma(turma)}>Voltar</Link></main>;
   if (lousas === undefined) return <Carregando />;
   if (!lousaId || lousaId === 'nova') return <Navigate replace to={`/professor/lousa/${turma.id}/${(!lousaId && lousaDeHoje(lousas)?.id) || idNovo}`} />;
   return <Aberta key={lousaId} turma={turma} id={lousaId} lousas={lousas} />;
@@ -160,7 +161,7 @@ function Aberta({ turma, id, lousas }) {
   return (
     <main className="lousa">
       <header className="lousa-topo">
-        <Link className="btn claro quadrado" to={`/professor/turmas/${turma.id}/lousa`} aria-label="Sair da lousa"><ChevronLeft /></Link>
+        <Link className="btn claro quadrado" to={turma.individual ? casaDaTurma(turma) : `${casaDaTurma(turma)}/lousa`} aria-label="Sair da lousa"><ChevronLeft /></Link>
         <div className="lousa-nome">
           <h1>{turma.nome}</h1>
           <input aria-label="Assunto da aula" placeholder={lousa ? diaLongo(lousa.criadaEm) : 'Assunto da aula'} maxLength={80} value={titulo} onChange={(ev) => setTitulo(ev.target.value)} onBlur={salvarTitulo} onKeyDown={(ev) => { if (ev.key === 'Enter') ev.currentTarget.blur(); }} />

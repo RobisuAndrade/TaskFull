@@ -5,6 +5,7 @@ import { History, Images, Languages, Plus, Search } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { guiasProntas } from '../lib/guias.js';
 import { anotacoes, emOrdem, linkGoogle, novoIdLousa } from '../lib/lousa.js';
+import { casaDaTurma } from '../lib/consultas.js';
 import { diaLongo } from '../lib/datas.js';
 import { Campo, Confirmar, Vazio, useEnvio } from '../ui/Pecas.jsx';
 import { useNo, useUid } from './dados.js';
@@ -57,7 +58,7 @@ function Passadas({ turma, lousas, atual, colocar }) {
         return texto ? <Parte key={l.id} titulo={titulo} texto={texto} colocar={colocar}>{abrir}</Parte>
           : <section className="lousa-parte" key={l.id}><h3>{titulo}</h3><p className="suave">Só desenhos ou imagens.</p>{abrir}</section>;
       })}
-      {outras.length > 8 && <Link className="link" to={`/professor/turmas/${turma.id}/lousa`}>Ver todas ({outras.length})</Link>}
+      {outras.length > 8 && <Link className="link" to={turma.individual ? casaDaTurma(turma) : `${casaDaTurma(turma)}/lousa`}>Ver todas ({outras.length})</Link>}
     </>
   );
 }
@@ -142,13 +143,13 @@ export function Guias({ telefone, turma, lousas, atual, colocar }) {
   const vista = guias.find((g) => g.id === aberta);
   return (
     <div className="lousa-guias" ref={caixa} onPointerEnter={() => clearTimeout(espera.current)} onPointerLeave={(ev) => { if (ev.pointerType === 'mouse' && !presa) depois(fechar, 280); }}>
-      {guias.map(({ id, nome, Icone }) => (
+      <div className="lousa-nomes">{guias.map(({ id, nome, Icone }) => (
         <button
           key={id} type="button" className="lousa-guia" aria-expanded={aberta === id}
           onPointerEnter={(ev) => { if (ev.pointerType === 'mouse' && !presa) depois(() => setAberta(id), aberta ? 60 : 130); }}
           onClick={() => { clearTimeout(espera.current); if (aberta === id && presa) return fechar(); setAberta(id); setPresa(true); }}
         >{Icone && <Icone size={18} aria-hidden="true" />}{nome}</button>
-      ))}
+      ))}</div>
       {vista && (
         <section className="lousa-painel" aria-label={vista.nome} key={aberta} onFocus={() => setPresa(true)}>
           <h2>{vista.nome}</h2>

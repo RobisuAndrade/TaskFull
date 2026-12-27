@@ -52,11 +52,12 @@
 .lousa-busca-botoes { display: flex; gap: 6px; }
 .lousa-busca-botoes .btn:first-child { flex: 1; padding-inline: 10px; }
 .lousa-guias { position: relative; flex: 1; min-height: 0; padding: 0 12px 12px; }
-.lousa-lado .lousa-guias { display: flex; flex-direction: column; overflow: visible; }
-.lousa-guia { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; flex: 0 1 40px; padding: 4px 10px; border: 0; border-radius: 8px; background: none; color: var(--tinta); font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.lousa-nomes { max-height: 100%; overflow-y: auto; }
+.lousa-busca-botoes svg { flex: none; }
+.lousa-guia { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 4px 10px; border: 0; border-radius: 8px; background: none; color: var(--tinta); font-weight: 600; text-align: left; overflow-wrap: anywhere; }
 .lousa-guia svg { flex: none; color: var(--marca); }
 .lousa-guia[aria-expanded='true'] { background: var(--marca-suave); color: var(--marca-forte); }
-.lousa-painel { position: absolute; z-index: 6; right: 100%; top: 0; bottom: 12px; width: min(380px, 50vw); display: flex; flex-direction: column; border: 1px solid var(--linha); border-right: 0; border-radius: 14px 0 0 14px; background: var(--fundo); box-shadow: -10px 10px 30px rgb(20 33 61 / .16); }
+.lousa-painel { position: absolute; z-index: 6; right: 100%; top: 0; max-height: calc(100% - 12px); width: min(380px, 50vw); display: flex; flex-direction: column; border: 1px solid var(--linha); border-right: 0; border-radius: 14px 0 0 14px; background: var(--fundo); box-shadow: -10px 10px 30px rgb(20 33 61 / .16); }
 .lousa-painel h2 { padding: 14px 18px 0; font-size: 1.125rem; }
 .lousa-painel .lousa-corpo { flex: 1; padding: 6px 18px 14px; overflow-y: auto; }
 .lousa-parte { padding: 12px 0 4px; }
@@ -82,3 +83,6 @@
   .lousa-guia[aria-expanded='true'] { background: none; }
   .lousa-corpo { padding-bottom: 14px; }
 }
+
+/* Na lista, a linha inteira é um link: a confirmação precisa ficar por cima dele. */
+.lista > li > .confirmar { position: relative; z-index: 1; flex: 1 1 100%; }

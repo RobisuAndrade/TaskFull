@@ -7,6 +7,7 @@ import { Casca } from './ui/Casca.jsx';
 import { Carregando, NaoAchei } from './ui/Pecas.jsx';
 import { Inicio } from './professor/Inicio.jsx';
 import { Turma, Turmas } from './professor/Turmas.jsx';
+import { Aluno, Alunos } from './professor/Alunos.jsx';
 import { Publicar } from './professor/Publicar.jsx';
 import { Corrigir, FilaCorrigir } from './professor/Corrigir.jsx';
 import { Agenda } from './professor/Agenda.jsx';
@@ -15,6 +16,7 @@ import { Ajustes } from './professor/Ajustes.jsx';
 import { PainelAdmin, ProfessorAdmin, ProfessoresAdmin } from './admin/Admin.jsx';
 import { ContasAdmin } from './admin/Contas.jsx';
 import { Lousa } from './lousa/Lousa.jsx';
+import { AcessoAluno } from './AcessoAluno.jsx';
 import { ConviteProfessor } from './ConviteProfessor.jsx';
 import { AgendaAluno, ContaAluno, InicioAluno, MateriaisAluno, MaterialAluno, NotasAluno } from './aluno/Aluno.jsx';
 import { AtividadeAluno } from './aluno/Atividade.jsx';
@@ -26,7 +28,7 @@ export function App() {
   const { pathname } = useLocation();
   useEffect(() => { document.documentElement.style.setProperty('--marca', CORES[e.ajustes.cor] ?? CORES.azul); }, [e.ajustes.cor]);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
-  const convite = pathname.startsWith('/entrar/') || pathname.startsWith('/convite/');
+  const convite = pathname.startsWith('/entrar/') || pathname.startsWith('/convite/') || pathname.startsWith('/acesso/');
   if (fase === 'carregando') return <Carregando />;
   // No modo real, cada um só abre o seu lado.
   if (!demo && !convite) {
@@ -38,9 +40,12 @@ export function App() {
       <Routes>
         <Route path="/" element={demo ? <Entrar /> : fase === 'fora' ? <Porta /> : <SemTurma />} />
         <Route path="/entrar/:codigo/:aulaId?" element={demo ? <Convite /> : <ConviteReal />} />
+        <Route path="/acesso/:codigo" element={<AcessoAluno />} />
         {!demo && <Route path="/convite/:codigo" element={<ConviteProfessor />} />}
         <Route path="/professor" element={<Casca papel="professor" />}>
           <Route index element={<Inicio />} />
+          <Route path="alunos" element={<Alunos />} />
+          <Route path="alunos/:id" element={<Aluno />} />
           <Route path="turmas" element={<Turmas />} />
           <Route path="turmas/:id/:aba?" element={<Turma />} />
           <Route path="publicar/:id?" element={<Publicar />} />

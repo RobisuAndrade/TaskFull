@@ -10,6 +10,10 @@ export const emailDoLogin = (t) => {
   return /^[a-z0-9._-]{3,30}$/i.test(x) ? `${x.toLowerCase()}${FINAL_USUARIO}` : '';
 };
 
+// Usuário de quem não deu e-mail: "María José", "Núñez Díaz" vira maria.nunez. Se já existir, ganha um número no fim.
+const letras = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().split(/\s+/)[0].replace(/[^a-z0-9]/g, '').slice(0, 12);
+export const usuarioPara = (nome, sobrenome, vez = 0) => `${letras(nome) || 'aluno'}.${letras(sobrenome) || 'aluno'}${vez ? vez + 1 : ''}`;
+
 // Os códigos criados pelo Firebase guardam, nas 8 primeiras letras, a hora em que nasceram.
 const LETRAS = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
 export const quandoDoId = (id) => {
@@ -27,13 +31,15 @@ export function montarAdmin(raw, agora = Date.now()) {
     const pubs = lista(publicacoes[id]);
     const marcadas = lista(aulas[id]);
     const suas = [
-      { id, tipo: 'turma', titulo: t.nome, em: quandoDoId(id) },
+      { id, tipo: t.individual ? 'aluno' : 'turma', titulo: t.nome, em: quandoDoId(id) },
       ...pubs.map(([p, x]) => ({ id: p, tipo: x.tipo, titulo: x.titulo, em: x.criadaEm })),
       ...marcadas.map(([a, x]) => ({ id: a, tipo: 'aula', titulo: x.assunto || 'Sem assunto', em: quandoDoId(a) })),
-    ].filter((x) => x.em).map((x) => ({ ...x, turma: t.nome, professorId: t.professorId }));
+    ].filter((x) => x.em).map((x) => ({ ...x, turma: t.individual ? 'Só para um aluno' : t.nome, professorId: t.professorId }));
     novidades.push(...suas);
     return {
       id, nome: t.nome, dia: t.dia, horario: t.horario, professorId: t.professorId,
+      individual: t.individual === true,
+      quem: Object.keys(alunos[id] ?? {}),
       alunos: lista(alunos[id]).length,
       atividades: pubs.filter(([, p]) => p.tipo === 'atividade').length,
       materiais: pubs.filter(([, p]) => p.tipo === 'material').length,
@@ -43,7 +49,11 @@ export function montarAdmin(raw, agora = Date.now()) {
   novidades.sort((a, b) => b.em - a.em);
 
   const soma = (ts, k) => ts.reduce((n, t) => n + t[k], 0);
-  const contar = (ts) => ({ turmas: ts.length, alunos: soma(ts, 'alunos'), atividades: soma(ts, 'atividades'), materiais: soma(ts, 'materiais'), aulas: soma(ts, 'aulas') });
+  const contar = (ts) => ({
+    turmas: ts.filter((t) => !t.individual).length,
+    alunos: new Set(ts.flatMap((t) => t.quem)).size, // quem tem o espaço individual e uma turma conta uma vez
+    atividades: soma(ts, 'atividades'), materiais: soma(ts, 'materiais'), aulas: soma(ts, 'aulas'),
+  });
   const ids = new Set([liberados, pedidos, perfis].flatMap((o) => Object.keys(o)).concat(daTurma.map((t) => t.professorId)));
   const professores = [...ids].map((id) => {
     const suas = daTurma.filter((t) => t.professorId === id);
@@ -53,7 +63,7 @@ export function montarAdmin(raw, agora = Date.now()) {
       email: pedidos[id]?.email ?? '',
       pediuEm: pedidos[id]?.em ?? null,
       situacao: liberados[id] === true ? 'liberado' : perfis[id] || suas.length ? 'bloqueado' : 'esperando',
-      turmas: suas,
+      turmas: suas.filter((t) => !t.individual),
       total: contar(suas),
       ultima: novidades.find((n) => n.professorId === id)?.em ?? null,
     };
