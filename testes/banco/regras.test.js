@@ -61,6 +61,26 @@ test('sem login só dá para abrir um convite pelo código', async () => {
   await nega(fora.por('turmas/x', turma));
 });
 
+test('convite da aula: sem login vê só aquela aula, sempre igual à agenda e sem o Meet', async () => {
+  const aula = { inicio: futuro, minutos: 60, assunto: 'Ser y estar' };
+  const c = 'convitesAula/t1/a9';
+  await prof.por('aulas/t1/a9', { ...aula, meet: 'https://meet.google.com/abc-defg-hij' });
+  await nega(outro.por(c, aula));
+  await nega(ana.por(c, aula));
+  await nega(prof.por(c, { ...aula, assunto: 'Outra coisa' }));
+  await nega(prof.por(c, { ...aula, meet: 'https://meet.google.com/abc-defg-hij' }));
+  await nega(prof.por('convitesAula/t1/naoexiste', aula));
+  await prof.por(c, aula);
+  assert.deepEqual(await fora.ler(c), aula);
+  for (const x of ['convitesAula', 'convitesAula/t1', 'aulas/t1/a9']) await nega(fora.ler(x));
+  await nega(outro.ler('convitesAula/t1'));
+  assert.ok((await prof.ler('convitesAula/t1')).a9);
+  const nova9 = { ...aula, inicio: futuro + 1 };
+  await prof.mudar({ 'aulas/t1/a9': nova9, [c]: nova9 });
+  await prof.mudar({ 'aulas/t1/a9': null, [c]: null });
+  assert.equal(await fora.ler(c), null);
+});
+
 test('ninguém se libera como professor', async () => {
   await nega(nova.por('liberados/nova', true));
   await nega(prof.por('liberados/nova', true));

@@ -6,8 +6,9 @@ export const correcaoDe = (e, entregaId) => { const c = e.correcoes[entregaId]; 
 export const paraCorrigir = (e) => e.entregas.filter((x) => !correcaoDe(e, x.id)).sort((a, b) => b.enviadaEm - a.enviadaEm);
 export const faltamEntregar = (e, pub) => alunosDa(e, pub.turmaId).filter((a) => !entregaDe(e, pub.id, a.id));
 export const ultimaAtividade = (e, turmaId) => publicadasDa(e, turmaId).filter((p) => p.tipo === 'atividade').sort((a, b) => b.criadaEm - a.criadaEm)[0];
+export const aindaVai = (aula, agora = Date.now()) => aula.inicio + aula.minutos * 60_000 > agora;
 export const proximasAulas = (e, agora, turmaId) =>
-  e.aulas.filter((a) => a.inicio + a.minutos * 60_000 > agora && (!turmaId || a.turmaId === turmaId)).sort((a, b) => a.inicio - b.inicio);
+  e.aulas.filter((a) => aindaVai(a, agora) && (!turmaId || a.turmaId === turmaId)).sort((a, b) => a.inicio - b.inicio);
 
 export function porTema(publicacoes) {
   const grupos = new Map();
