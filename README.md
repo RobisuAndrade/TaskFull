@@ -70,4 +70,11 @@ No painel, em "Contas novas":
 
 Bloquear um professor não apaga nada.
 
+### Convidar um aluno
+
+- **Link da turma** (na turma): mostra o nome do professor, a turma, o dia e o horário.
+- **Convite de uma aula** (na agenda, tocando na aula): mostra também o assunto, a data e a hora. Se a aula mudar, o convite muda junto; se for desmarcada ou já tiver passado, mostra só a turma.
+
+Quem abre o link sem conta vê só isso. O link do Meet aparece depois de entrar na turma.
+
 Nunca colocar senha, conta de serviço ou arquivo `.env.local` neste repositório.

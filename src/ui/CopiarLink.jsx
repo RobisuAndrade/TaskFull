@@ -5,13 +5,17 @@ import { Campo } from './Pecas.jsx';
 
 export const enderecoDoSite = import.meta.env.MODE === 'previa' ? 'https://endereco-do-site' : window.location.origin;
 
-export function CopiarLink({ caminho, rotulo, copiado, className = 'btn' }) {
+// `antes` prepara o link no banco e devolve false se não deu. A cópia começa junto com o toque
+// porque o iPhone não deixa copiar depois de uma espera.
+export function CopiarLink({ caminho, rotulo, copiado, antes, className = 'btn' }) {
   const { avisar } = useDados();
   const [manual, setManual] = useState(false);
   const link = `${enderecoDoSite}${caminho}`;
   const copiar = async () => {
-    try { await navigator.clipboard.writeText(link); avisar(copiado); }
-    catch { setManual(true); }
+    const copiou = Promise.resolve().then(() => navigator.clipboard.writeText(link)).then(() => true, () => false);
+    if (antes && await antes() === false) return;
+    if (await copiou) avisar(copiado);
+    else setManual(true);
   };
   return (
     <>

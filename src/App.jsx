@@ -36,7 +36,7 @@ export function App() {
     <>
       <Routes>
         <Route path="/" element={demo ? <Entrar /> : fase === 'fora' ? <Porta /> : <SemTurma />} />
-        <Route path="/entrar/:codigo" element={demo ? <Convite /> : <ConviteReal />} />
+        <Route path="/entrar/:codigo/:aulaId?" element={demo ? <Convite /> : <ConviteReal />} />
         {!demo && <Route path="/convite/:codigo" element={<ConviteProfessor />} />}
         <Route path="/professor" element={<Casca papel="professor" />}>
           <Route index element={<Inicio />} />
