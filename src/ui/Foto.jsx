@@ -1,20 +1,34 @@
+import { useEffect, useState } from 'react';
 import { Camera } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
-import { prepararFoto } from '../lib/imagem.js';
+import { abrirFoto } from '../lib/imagem.js';
+import { useEtapa } from '../lib/voltar.jsx';
 import { Avatar, useEnvio } from './Pecas.jsx';
+import { Recorte } from './Recorte.jsx';
 
 export function TrocarFoto({ nome, foto, quemVe }) {
   const { acoes, avisar } = useDados();
   const [enviando, enviar] = useEnvio();
-  const salvar = (nova, texto) => enviar(async () => { if (await acoes.salvarFoto(nova) !== false) avisar(texto); });
+  const [imagem, setImagem] = useState(null);
+  const [ajustando, { abrir, fechar }] = useEtapa('foto', false);
+  // Fechou, ou recarregou a página no meio do ajuste: a foto escolhida não existe mais.
+  useEffect(() => {
+    if (!ajustando) setImagem(null);
+    else if (!imagem) fechar();
+  }, [ajustando]);
+  useEffect(() => () => { if (imagem) URL.revokeObjectURL(imagem.url); }, [imagem]);
+  const salvar = (nova, texto) => enviar(async () => {
+    if (await acoes.salvarFoto(nova) === false) return;
+    avisar(texto);
+    if (nova) fechar();
+  });
   const escolher = (ev) => {
     const arquivo = ev.target.files[0];
     ev.target.value = '';
     if (!arquivo) return;
     enviar(async () => {
-      let nova;
-      try { nova = await prepararFoto(arquivo); } catch { return avisar('Não consegui abrir esta imagem. Use uma foto JPG ou PNG.'); }
-      if (await acoes.salvarFoto(nova) !== false) avisar('Foto salva.');
+      try { setImagem(await abrirFoto(arquivo)); } catch { return avisar('Não consegui abrir esta imagem. Use uma foto JPG ou PNG.'); }
+      abrir();
     });
   };
   return (
@@ -30,6 +44,7 @@ export function TrocarFoto({ nome, foto, quemVe }) {
         </div>
         <p className="suave menor" style={{ marginTop: 6 }}>{quemVe}</p>
       </div>
+      {ajustando && imagem && <Recorte imagem={imagem} enviando={enviando} aoSalvar={(nova) => salvar(nova, 'Foto salva.')} aoFechar={fechar} />}
     </div>
   );
 }
