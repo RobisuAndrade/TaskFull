@@ -9,10 +9,11 @@ import { linkMeet, linkSeguro } from '../src/lib/links.js';
 import { deCampos, inicioDaSemana, paraCampoData, proximoDiaSemana } from '../src/lib/datas.js';
 import { emailDoLogin, montarAdmin, quandoDoId, usuarioPara } from '../src/lib/admin.js';
 import { LIMITE_ARQUIVO, nomeCurto, recusaArquivo, rotuloArquivo, semUso, tamanhoArquivo, tipoArquivo } from '../src/lib/arquivos.js';
-import { acessoTrocado, aulasDoConvite, caminhos, montarEstado, papelDe, semNomeProprio, sugerirEspaco } from '../src/lib/montar.js';
+import { acessoTrocado, aulasDoConvite, caminhos, estaBloqueado, montarEstado, papelDe, semNomeProprio, sugerirEspaco } from '../src/lib/montar.js';
 import { aproximar, encaixar, ladoDo, mover, recorteInicial } from '../src/lib/recorte.js';
+import { combina } from '../src/lib/busca.js';
 import { criarExemplo } from '../src/lib/exemplo.js';
-import { correcaoDe, faltamEntregar, media, paraCorrigir, porTema, proximasAulas, situacao, todosAlunos, ultimaAtividade } from '../src/lib/consultas.js';
+import { correcaoDe, faltamEntregar, media, paraCorrigir, porTema, diasDeAula, proximasAulas, situacao, todosAlunos, ultimaAtividade } from '../src/lib/consultas.js';
 
 const agora = new Date(2026, 11, 24, 17, 0).getTime();
 
@@ -352,4 +353,34 @@ test('recorte da foto: nunca sai da imagem e aproxima no ponto escolhido', () =>
   const z = aproximar(img, r, 2, 0.3, 0.6);
   assert.ok(Math.abs(noQuadro(z, 0.3) - noQuadro(r, 0.3)) < 1e-9);
   assert.equal(aproximar(img, aproximar(img, r, 4, 0, 0), 1).x, 600);
+});
+
+test('busca ignora acento, maiúscula e ordem', () => {
+  for (const b of ['', 'JOAO', 'silva jo', 'terca']) assert.ok(combina(b, 'João Silva', 'Terça'), b);
+  assert.equal(combina('joao souza', 'João Silva'), false);
+});
+
+test('dias de aula: horário da turma e aulas marcadas, sem repetir, de segunda a domingo', () => {
+  const t = (dia, h) => proximoDiaSemana(agora, dia, h);
+  const aula = (id, turmaId, inicio, x) => ({ id, turmaId, inicio, minutos: 60, ...x });
+  const e = { turmas: [{ id: 't', dia: 2, horario: '19:00' }, { id: '-f', individual: true, grupo: 't' }], aulas: [
+    aula('1', 't', t(2, '19:00')), aula('2', '-f', t(0, '09:00')), aula('3', '-f', t(1, '08:00')), aula('4', '-f', t(5, '08:00'), { semAula: { tipo: 'folga' } }), aula('5', '-f', t(3, '08:00') + 40 * 86_400_000), aula('6', 'x', t(4, '08:00')),
+  ] };
+  assert.deepEqual(diasDeAula(e, ['-f', 't'], agora), [{ dia: 1, horario: '08:00' }, { dia: 2, horario: '19:00' }, { dia: 0, horario: '09:00' }]);
+});
+
+test('aluno bloqueado sai do lado do aluno e para de ouvir a turma; a professora continua vendo que ele já tinha entrado', () => {
+  const F = '-Ficha';
+  for (const [usuario, onde] of [[{ turmaId: 't', professorId: 'p' }, 'bloqueados/t/u'], [{ turmaId: F, alunoId: F, professorId: 'p' }, `bloqueados/${F}/${F}`]]) {
+    const raw = { 'admins/u': null, 'liberados/u': null, 'usuarios/u': usuario, [`acessos/${F}`]: 'u' };
+    assert.equal(papelDe(raw, 'u'), 'aluno');
+    assert.ok(caminhos(raw, 'u').includes(onde));
+    raw[onde] = true;
+    assert.ok(estaBloqueado(raw, 'u'));
+    assert.equal(papelDe(raw, 'u'), 'semTurma');
+    assert.deepEqual(caminhos(raw, 'u').slice(3), [onde]);
+  }
+  const e = montarEstado({ 'liberados/p': true, 'professorTurmas/p': { [F]: true }, [`turmas/${F}`]: { nome: 'M', individual: true, professorId: 'p' }, [`alunos/${F}`]: { [F]: { nome: 'M' } }, [`bloqueados/${F}`]: { [F]: 'u' }, [`ultimosAcessos/${F}`]: { [F]: 7 } }, 'p');
+  assert.equal(e.turmas[0].entrou, true);
+  assert.deepEqual([e.alunos[0].bloqueado, e.alunos[0].ultimoAcesso], [true, 7]);
 });

@@ -14,7 +14,7 @@ import { separar } from './lacunas.js';
 import { FINAL_USUARIO, montarAdmin, usuarioPara } from './admin.js';
 import { semUso, tipoArquivo } from './arquivos.js';
 import { baixar, emBase64 } from './imagem.js';
-import { acessoTrocado, AJUSTES_PADRAO, alunoIdDe, aulasDoConvite, caminhos, montarEstado, papelDe, turmaEncerrada, VAZIO } from './montar.js';
+import { acessoTrocado, AJUSTES_PADRAO, alunoIdDe, aulasDoConvite, caminhos, estaBloqueado, montarEstado, papelDe, turmaEncerrada, VAZIO } from './montar.js';
 
 const app = initializeApp(config);
 const auth = initializeAuth(app, { persistence: browserLocalPersistence });
@@ -97,7 +97,7 @@ export default function ProvedorFirebase({ children }) {
         if (!ouvindo.current.has(c)) return;
         setRaw((r) => ({ ...r, [c]: null }));
         // Estes só faltam quando as regras novas ainda não foram publicadas; o resto do site segue igual.
-        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|financeiro\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/|materiais\/|lousaMostra\/|diasFora\/|contatos\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
+        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|financeiro\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/|materiais\/|lousaMostra\/|diasFora\/|contatos\/|bloqueados\/|ultimosAcessos\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
       }));
     }
     for (const [c, parar] of ouvindo.current) if (!quero.has(c)) { parar(); ouvindo.current.delete(c); }
@@ -126,6 +126,21 @@ export default function ProvedorFirebase({ children }) {
     update(ref(db), { [`perfis/${uid}`]: { ...padrao, nome, comoChamam: nome } }).catch(() => {});
     setPerfilNovo(true);
   }, [abriu, uid, papel, raw, usuario]);
+
+  // Anota quando o aluno entrou, para o professor. No máximo uma vez a cada 10 minutos.
+  useEffect(() => {
+    if (abriu !== uid || papel !== 'aluno') return;
+    let ultima = 0;
+    const anotar = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - ultima < 600_000) return;
+      ultima = Date.now();
+      const { raw: r } = atual.current;
+      update(ref(db), { [`ultimosAcessos/${r[`usuarios/${uid}`].turmaId}/${alunoIdDe(r, uid)}`]: serverTimestamp() }).catch(() => { /* não atrapalha o aluno */ });
+    };
+    anotar();
+    document.addEventListener('visibilitychange', anotar);
+    return () => document.removeEventListener('visibilitychange', anotar);
+  }, [abriu, uid, papel]);
 
   // Grava tudo de uma vez. Devolve false (e avisa) se o banco recusar.
   const gravar = useCallback(async (mudancas, seRecusar) => {
@@ -270,13 +285,25 @@ export default function ProvedorFirebase({ children }) {
         return gravar({ [`turmas/${id}/grupo`]: grupo || null, ...(antes ? { [`alunos/${antes}/${id}`]: null } : {}), ...(grupo ? { [`alunos/${grupo}/${id}`]: { ficha: true } } : {}) });
       },
       // A conta antiga deixa de valer e o link muda. Tudo o que o aluno fez fica no cadastro, não na conta.
-      liberarSenha: (id) => {
+      // Com e-mail, o link novo já vem com ele: é assim que o professor troca o login, porque o Firebase só deixa cada um mudar o próprio.
+      liberarSenha: (id, email) => {
         const t = turmaDe(id);
         const codigo = codigoLongo();
         return gravar({
           [`acessos/${id}`]: null, [`turmas/${id}/codigo`]: codigo, [`alunos/${id}/${id}`]: { nome: t.nome },
-          [`convitesAluno/${t.codigo}`]: null, [`convitesAluno/${codigo}`]: conviteAluno(t, aulasDe(id), atual.current.e.ajustes),
-        });
+          [`convitesAluno/${t.codigo}`]: null, [`convitesAluno/${codigo}`]: { ...conviteAluno(t, aulasDe(id), atual.current.e.ajustes), ...(email ? { email } : {}) },
+          ...(email ? { [`contatos/${atual.current.uid}/${id}`]: { telefone: atual.current.e.contatos[id]?.telefone ?? '', email } } : {}),
+        }, REGRAS_ANTIGAS);
+      },
+      // Bloquear guarda qual era a conta e tira o acesso dela; desbloquear devolve. As regras do banco cumprem os dois.
+      bloquearAluno: ({ id, turmaId }) => {
+        const t = turmaDe(id);
+        return gravar(t ? { [`bloqueados/${id}/${id}`]: atual.current.raw[`acessos/${id}`] ?? true, [`acessos/${id}`]: null, [`convitesAluno/${t.codigo}/fechado`]: true } : { [`bloqueados/${turmaId}/${id}`]: true }, REGRAS_ANTIGAS);
+      },
+      desbloquearAluno: ({ id, turmaId }) => {
+        const t = turmaDe(id);
+        const era = atual.current.raw[`bloqueados/${id}`]?.[id];
+        return gravar(t ? { [`bloqueados/${id}/${id}`]: null, ...(typeof era === 'string' ? { [`acessos/${id}`]: era } : {}), [`convitesAluno/${t.codigo}/fechado`]: null } : { [`bloqueados/${turmaId}/${id}`]: null }, REGRAS_ANTIGAS);
       },
       excluirAluno: (id) => {
         const t = turmaDe(id);
@@ -286,7 +313,7 @@ export default function ProvedorFirebase({ children }) {
         const t = excluidaDe(id);
         const { comoChamam, espaco, cor } = atual.current.e.ajustes;
         const c = `convitesAluno/${t.codigo}`;
-        return gravar({ [`turmas/${id}/excluidaEm`]: null, [`${c}/fechado`]: null, [`${c}/comoChamam`]: comoChamam, [`${c}/espaco`]: espaco, [`${c}/cor`]: cor, ...(t.grupo ? { [`alunos/${t.grupo}/${id}`]: { ficha: true } } : {}) });
+        return gravar({ [`turmas/${id}/excluidaEm`]: null, [`${c}/fechado`]: atual.current.raw[`bloqueados/${id}`]?.[id] ? true : null, [`${c}/comoChamam`]: comoChamam, [`${c}/espaco`]: espaco, [`${c}/cor`]: cor, ...(t.grupo ? { [`alunos/${t.grupo}/${id}`]: { ficha: true } } : {}) });
       },
       salvarPublicacao: async (dados) => {
         const id = dados.id ?? novoId();
@@ -422,6 +449,7 @@ export default function ProvedorFirebase({ children }) {
         [`usuarios/${u.uid}`]: { alunoId: c.alunoId, turmaId: c.alunoId, professorId: c.professorId, codigo },
         [`alunos/${c.alunoId}/${c.alunoId}`]: { nome, ...(usuario ? { usuario } : { email: u.email }) },
         [`convitesAluno/${codigo}/usado`]: usuario,
+        ...(c.email ? { [`convitesAluno/${codigo}/email`]: null } : {}), // já serviu: o link não fica mostrando o e-mail
       });
     };
     // Sem e-mail, o login é um usuário feito do nome. Se já houver outro igual, tenta o próximo número.
@@ -524,7 +552,8 @@ export default function ProvedorFirebase({ children }) {
   const fase = ligando || usuario === undefined || (uid && abriu !== uid) ? 'carregando' : !uid ? 'fora' : papel;
   const pediu = Boolean(uid && raw[`pedidos/${uid}`]);
   const encerrada = Boolean(uid) && turmaEncerrada(raw, uid);
+  const bloqueado = Boolean(uid) && estaBloqueado(raw, uid);
   const trocado = Boolean(uid) && acessoTrocado(raw, uid);
-  const valor = useMemo(() => ({ demo: false, fase, perfilNovo, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha }), [fase, perfilNovo, usuario, e, admin, pediu, encerrada, trocado, acoes, conta, aviso, avisar, conectado, falha]);
+  const valor = useMemo(() => ({ demo: false, fase, perfilNovo, usuario, e, admin, pediu, encerrada, trocado, bloqueado, acoes, conta, aviso, avisar, conectado, falha }), [fase, perfilNovo, usuario, e, admin, pediu, encerrada, trocado, bloqueado, acoes, conta, aviso, avisar, conectado, falha]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

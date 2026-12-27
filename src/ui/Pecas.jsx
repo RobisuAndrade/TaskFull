@@ -57,6 +57,16 @@ export function Confirmar({ rotulo, pergunta, sim, disabled, aoConfirmar, classN
   );
 }
 
+// Guias no alto de uma página. No telefone usa o nome curto, para caberem todas.
+export function Guias({ rotulo, base, aba, guias }) {
+  const telefone = useTelefone();
+  return (
+    <nav className="abas guias" aria-label={rotulo}>
+      {guias.map(([k, nome, curto], i) => <Link key={k} to={i ? `${base}/${k}` : base} className={aba === k ? 'sim' : ''} aria-current={aba === k ? 'page' : undefined}>{telefone && curto ? <><span className="so-leitor">{nome}</span><span aria-hidden="true">{curto}</span></> : nome}</Link>)}
+    </nav>
+  );
+}
+
 export function Vazio({ titulo, children }) {
   return <div className="vazio"><b>{titulo}</b>{children}</div>;
 }

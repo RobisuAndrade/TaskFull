@@ -7,7 +7,7 @@ import { diaLongo, hora } from './lib/datas.js';
 import { Campo, Carregando, useEnvio } from './ui/Pecas.jsx';
 import { SalvarAgenda } from './ui/SalvarAgenda.jsx';
 import { useCorDoConvite } from './ui/FaixaConvite.jsx';
-import { ehEmail, FormConta, Moldura } from './EntradaReal.jsx';
+import { AcessoPausado, ehEmail, FormConta, Moldura } from './EntradaReal.jsx';
 import { useAluno } from './aluno/Aluno.jsx';
 
 // Quem acabou de criar a senha vê os horários e como voltar; quem só abriu o link de novo vai direto para o início.
@@ -56,7 +56,7 @@ function Cadastro({ codigo, convite, aulas }) {
   const [erros, setErros] = useState({});
   const [f, setF] = useState(() => {
     const [nome, ...resto] = convite.nome.trim().split(/\s+/);
-    return { nome, sobrenome: resto.join(' '), senha: '', email: '' };
+    return { nome, sobrenome: resto.join(' '), senha: '', email: convite.email ?? '' };
   });
   const muda = (k) => (ev) => { setF({ ...f, [k]: ev.target.value }); setErros({}); };
   const mandar = (ev) => {
@@ -92,7 +92,7 @@ function Cadastro({ codigo, convite, aulas }) {
       <Campo rotulo="Sobrenome" autoComplete="family-name" maxLength={34} value={f.sobrenome} erro={erros.sobrenome} onChange={muda('sobrenome')} />
       {/* Sem value: a senha digitada não pode ir para o HTML da página. */}
       <Campo rotulo="Crie uma senha" type="password" autoComplete="new-password" erro={erros.senha} dica={demo ? 'Demonstração: a senha não é guardada. Não use uma de verdade.' : 'Pelo menos 8 letras ou números.'} onChange={muda('senha')} />
-      <Campo rotulo="E-mail (opcional)" type="email" autoComplete="email" maxLength={120} value={f.email} erro={erros.email} dica="Com ele, você entra pelo e-mail e troca a senha sozinho, se esquecer." onChange={muda('email')} />
+      <Campo rotulo={convite.email ? 'E-mail' : 'E-mail (opcional)'} type="email" autoComplete="email" maxLength={120} value={f.email} erro={erros.email} dica="Com ele, você entra pelo e-mail e troca a senha sozinho, se esquecer." onChange={muda('email')} />
       {erros.geral && <p className="erro" role="alert">{erros.geral}</p>}
       <button className="btn forte cheio" disabled={enviando}>{enviando ? 'Aguarde' : 'Entrar'}</button>
       {!demo && <button type="button" className="link" style={{ justifySelf: 'center' }} onClick={() => setJaTem(true)}>Já tenho conta</button>}
@@ -138,7 +138,7 @@ function Pronto({ convite }) {
 }
 
 export function AcessoAluno() {
-  const { e, fase, usuario, conta, demo, falha } = useDados();
+  const { e, fase, usuario, conta, demo, falha, bloqueado } = useDados();
   const { codigo } = useParams();
   const [convite, setConvite] = useState(undefined);
   const [erroLer, setErroLer] = useState(false);
@@ -154,6 +154,7 @@ export function AcessoAluno() {
   }, [codigo, conta, fase]);
 
   if (erroLer) return <Moldura faixa={<h1>Não consegui abrir o link</h1>}><p>Confira a internet e recarregue a página.</p></Moldura>;
+  if (bloqueado) return <AcessoPausado />;
   if (convite === undefined) return <Carregando />;
   if (!convite || convite.fechado) return <Moldura faixa={<h1>Este link não vale mais</h1>}><p>Peça um link novo para quem dá a aula.</p><Link className="link" to="/entrar">Já tenho conta</Link></Moldura>;
 

@@ -80,13 +80,16 @@ export function ProvedorDemo({ children }) {
         e.alunos = e.alunos.filter((x) => x.id !== id || x.turmaId === id);
         if (grupo) e.alunos.push({ ...a, turmaId: grupo });
       }),
-      liberarSenha: (id) => mudar((e) => {
-        Object.assign(e.turmas.find((t) => t.id === id), { entrou: false, codigo: novoId() });
+      bloquearAluno: ({ id }) => mudar((e) => { for (const a of e.alunos) if (a.id === id) a.bloqueado = true; }),
+      desbloquearAluno: ({ id }) => mudar((e) => { for (const a of e.alunos) if (a.id === id) a.bloqueado = false; }),
+      liberarSenha: (id, email) => mudar((e) => {
+        if (email) e.contatos[id] = { telefone: '', ...e.contatos[id], email };
+        Object.assign(e.turmas.find((t) => t.id === id), { entrou: false, codigo: novoId(), emailNovo: email });
         for (const a of e.alunos) if (a.id === id) Object.assign(a, { email: '', usuario: '' });
       }),
       criarAcesso: (id, dados) => mudar((e) => {
         Object.assign(e.turmas.find((t) => t.id === id), { entrou: true, nome: dados.nome });
-        for (const a of e.alunos) if (a.id === id) Object.assign(a, dados);
+        for (const a of e.alunos) if (a.id === id) Object.assign(a, dados, { ultimoAcesso: Date.now() });
         e.alunoAtual = id;
       }),
       excluirAluno: (id) => mudar((e) => { e.turmas.find((t) => t.id === id).excluidaEm = Date.now(); e.alunos = e.alunos.filter((a) => a.id !== id || a.turmaId === id); }),
@@ -186,7 +189,7 @@ export function ProvedorDemo({ children }) {
     const conta = {
       lerConviteAluno: async (codigo) => {
         const t = e.turmas.find((x) => x.individual && x.codigo === codigo);
-        return t ? { ...e.ajustes, alunoId: t.id, nome: t.nome, aulas: aulasDoConvite(e.aulas.filter((a) => a.turmaId === t.id)), ...(t.entrou ? { usado: e.alunos.find((a) => a.id === t.id).usuario } : {}) } : null;
+        return t ? { ...e.ajustes, alunoId: t.id, nome: t.nome, email: t.emailNovo, aulas: aulasDoConvite(e.aulas.filter((a) => a.turmaId === t.id)), ...(t.entrou ? { usado: e.alunos.find((a) => a.id === t.id).usuario } : {}) } : null;
       },
       usuarioLivre: async (nome, sobrenome) => {
         let vez = 0;

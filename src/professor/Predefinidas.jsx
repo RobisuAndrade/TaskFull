@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ListChecks, Plus, X } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { useVoltar } from '../lib/voltar.jsx';
@@ -223,8 +223,10 @@ export function EnviarPredefinida() {
   const [enviando, enviar] = useEnvio();
   const { concluir } = useVoltar();
   const { id } = useParams();
-  const [turmas, setTurmas] = useState([]);
-  const [alunos, setAlunos] = useState([]); // "turma/aluno"
+  const [endereco] = useSearchParams();
+  const para = e.turmas.find((t) => t.id === endereco.get('para')); // quem vem da página de uma turma ou aluno já traz o destino
+  const [turmas, setTurmas] = useState(para && !para.individual ? [para.id] : []);
+  const [alunos, setAlunos] = useState(para?.individual ? [para.id] : []); // "turma/aluno"
   const [comPrazo, setComPrazo] = useState(false);
   const [data, setData] = useState(() => paraCampoData(somaDias(Date.now(), 7)));
   const [erros, setErros] = useState({});

@@ -1,14 +1,26 @@
 // Perguntas que as telas fazem aos dados. Sem React, para dar para testar.
+import { DIA, hora } from './datas.js';
+
 // Cada aluno cadastrado tem um espaço individual, que funciona como uma turma só dele.
 export const gruposDe = (e) => e.turmas.filter((t) => !t.individual);
 export const fichasDe = (e) => e.turmas.filter((t) => t.individual);
 export const casaDaTurma = (turma) => `/professor/${turma?.individual ? 'alunos' : 'turmas'}/${turma?.id}`;
 export const turmasDoAluno = (e, alunoId) => e.turmas.filter((t) => e.alunos.some((a) => a.id === alunoId && a.turmaId === t.id));
 export const alunosDa = (e, turmaId) => e.alunos.filter((a) => a.turmaId === turmaId).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+// Quando este aluno ou turma costuma ter aula: o horário fixo da turma e o que está marcado nas próximas quatro semanas.
+// Vem de segunda a domingo, sem repetir o mesmo dia e horário.
+export function diasDeAula(e, turmaIds, agora = Date.now()) {
+  const vistos = new Map();
+  const por = (dia, horario) => vistos.set(`${(dia + 6) % 7} ${horario}`, { dia, horario });
+  for (const t of gruposDe(e)) if (turmaIds.includes(t.id)) por(t.dia, t.horario);
+  for (const a of proximasAulas(e, agora, turmaIds)) if (a.inicio < agora + 28 * DIA) por(new Date(a.inicio).getDay(), hora(a.inicio));
+  return [...vistos].sort(([a], [b]) => a.localeCompare(b)).map(([, x]) => x);
+}
 // Cada pessoa uma vez só: quem foi cadastrado e quem entrou pelo link da turma.
 export function todosAlunos(e) {
-  const fichas = fichasDe(e).map((t) => ({ id: t.id, nome: t.nome, foto: e.alunos.find((a) => a.id === t.id)?.foto, para: `/professor/alunos/${t.id}`, turma: gruposDe(e).find((g) => g.id === t.grupo)?.nome, esperando: !t.entrou }));
-  const daTurma = e.alunos.filter((a) => !fichas.some((f) => f.id === a.id)).map((a) => ({ id: a.id, nome: a.nome, foto: a.foto, para: `/professor/turmas/${a.turmaId}/alunos`, turma: e.turmas.find((t) => t.id === a.turmaId)?.nome, peloLink: true }));
+  const de = (id) => { const { foto, email = '', usuario = '', bloqueado = false, ultimoAcesso = null } = e.alunos.find((a) => a.id === id) ?? {}; return { foto, email, usuario, bloqueado, ultimoAcesso }; };
+  const fichas = fichasDe(e).map((t) => ({ id: t.id, nome: t.nome, ...de(t.id), turmaIds: [t.id, t.grupo].filter(Boolean), para: `/professor/alunos/${t.id}`, turma: gruposDe(e).find((g) => g.id === t.grupo)?.nome, esperando: !t.entrou }));
+  const daTurma = e.alunos.filter((a) => !fichas.some((f) => f.id === a.id)).map((a) => ({ id: a.id, nome: a.nome, ...de(a.id), turmaIds: [a.turmaId], para: `/professor/alunos/${a.id}`, turma: e.turmas.find((t) => t.id === a.turmaId)?.nome, peloLink: true }));
   return [...fichas, ...daTurma].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 export const publicadasDa = (e, turmaId) => e.publicacoes.filter((p) => p.turmaId === turmaId && p.status === 'publicada');

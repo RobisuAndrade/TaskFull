@@ -175,7 +175,7 @@ function Aberta({ turma, id, lousas }) {
     <main className="lousa">
       {telefone && <ProximaAula papel="professor" />}
       <header className="lousa-topo">
-        <button type="button" className="btn claro quadrado" aria-label="Sair da lousa" onClick={() => sair(turma.individual ? casaDaTurma(turma) : `${casaDaTurma(turma)}/lousa`, '/professor/lousa/')}><ChevronLeft /></button>
+        <button type="button" className="btn claro quadrado" aria-label="Sair da lousa" onClick={() => sair(`${casaDaTurma(turma)}/lousa`, '/professor/lousa/')}><ChevronLeft /></button>
         <div className="lousa-nome">
           <h1>{turma.nome}</h1>
           <input aria-label="Assunto da aula" placeholder={lousa ? diaLongo(lousa.criadaEm) : 'Assunto da aula'} maxLength={80} value={titulo} onChange={(ev) => setTitulo(ev.target.value)} onBlur={salvarTitulo} onKeyDown={(ev) => { if (ev.key === 'Enter') ev.currentTarget.blur(); }} />
