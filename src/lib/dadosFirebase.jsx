@@ -265,8 +265,9 @@ export default function ProvedorFirebase({ children }) {
       },
       conviteProfessorVale: async (codigo) => {
         if (!/^[a-f0-9]{32}$/.test(codigo)) return false;
-        const c = (await get(ref(db, `convitesProfessor/${codigo}`))).val();
-        return Boolean(c && !c.usadoPor && c.expiraEm > Date.now());
+        // Só estes dois campos são públicos: "para" é uma anotação do administrador.
+        const [expiraEm, usadoPor] = await Promise.all(['expiraEm', 'usadoPor'].map(async (k) => (await get(ref(db, `convitesProfessor/${codigo}/${k}`))).val()));
+        return Boolean(!usadoPor && expiraEm > Date.now());
       },
       // Gasta o convite e libera a conta na mesma gravação: ou acontece tudo, ou nada.
       usarConviteProfessor: async (codigo, nome) => {

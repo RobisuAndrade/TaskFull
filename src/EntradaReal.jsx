@@ -62,7 +62,8 @@ export function FormConta({ novo, botao, codigo }) {
     <form className="form" noValidate onSubmit={mandar}>
       {novo && <Campo rotulo="Seu nome" autoComplete="name" maxLength={40} value={f.nome} erro={erros.nome} onChange={muda('nome')} />}
       <Campo rotulo={novo ? 'E-mail' : 'E-mail ou usuário'} type={novo ? 'email' : 'text'} inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete={novo ? 'email' : 'username'} maxLength={120} value={f.email} erro={erros.email} onChange={muda('email')} />
-      <Campo rotulo={novo ? 'Crie uma senha' : 'Senha'} type="password" autoComplete={novo ? 'new-password' : 'current-password'} value={f.senha} erro={erros.senha} dica={novo ? 'Pelo menos 8 letras ou números.' : undefined} onChange={muda('senha')} />
+      {/* Sem value: com ele, o React escreve a senha digitada no HTML da página, e o F12 mostra. */}
+      <Campo rotulo={novo ? 'Crie uma senha' : 'Senha'} type="password" autoComplete={novo ? 'new-password' : 'current-password'} erro={erros.senha} dica={novo ? 'Pelo menos 8 letras ou números.' : undefined} onChange={muda('senha')} />
       {erros.geral && <p className="erro" role="alert">{erros.geral}</p>}
       <button className="btn forte cheio" disabled={enviando}>{enviando ? 'Aguarde' : botao}</button>
       {!novo && <button type="button" className="link" style={{ justifySelf: 'center' }} disabled={enviando} onClick={esqueci}>Esqueci a senha</button>}
