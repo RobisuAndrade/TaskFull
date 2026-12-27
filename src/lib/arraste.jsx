@@ -1,26 +1,30 @@
-// Arrastar uma aula e soltar em outro dia ou hora. Com o mouse, é só arrastar; com o dedo, segurar um pouco e arrastar.
-// Onde dá para soltar: [data-soltar-dia] troca só o dia; [data-soltar-hora] é a linha de um dia na grade e troca dia e hora.
+// Arrastar uma aula para outro dia ou hora, ou puxar a borda de baixo para mudar a duração.
+// Com o mouse, é só arrastar; com o dedo, segurar um pouco e arrastar.
+// Onde dá para soltar: [data-soltar-dia] troca só o dia; [data-soltar-hora] é a coluna de um dia no quadro e troca dia e hora.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { mesmaHora, soltarNaLinha } from './grade.js';
+import { esticar, mesmaHora, minutosDoDia, soltarNaColuna } from './grade.js';
 
 const SEGURAR = 320; // milissegundos com o dedo parado antes de a aula "soltar" da tela
 const BORDA = 80; // perto do alto ou do fim da tela, a página rola sozinha
 
-function acharAlvo({ aula, pego }, x, y) {
+const medir = (coluna, y) => {
+  const r = coluna.getBoundingClientRect();
+  const [h0, h1] = coluna.dataset.horas.split('-').map(Number);
+  return { h0, h1, fracao: (y - r.top) / r.height };
+};
+
+// Devolve o início e a duração novos. inicio é null fora da agenda.
+function acharAlvo({ aula, modo, pego, coluna, toque }, x, y) {
+  if (modo === 'esticar') return { inicio: aula.inicio, minutos: esticar({ aula, ...medir(coluna, y - pego), passo: toque ? 30 : 15 }) };
   const el = document.elementFromPoint(x, y);
-  const linha = el?.closest('[data-soltar-hora]');
-  if (linha) {
-    const r = linha.getBoundingClientRect();
-    const [h0, h1] = linha.dataset.horas.split('-').map(Number);
-    const passo = r.width / (h1 - h0) < 30 ? 60 : 30; // no telefone a janelinha é estreita: vai de hora em hora
-    return soltarNaLinha({ aula, dia: Number(linha.dataset.soltarHora), fracao: (x - r.left) / r.width, h0, h1, passo, pego });
-  }
+  const outra = el?.closest('[data-soltar-hora]');
   const dia = el?.closest('[data-soltar-dia]');
-  return dia ? mesmaHora(aula, Number(dia.dataset.soltarDia)) : null;
+  const inicio = outra ? soltarNaColuna({ aula, dia: Number(outra.dataset.soltarHora), ...medir(outra, y), passo: 30, pego }) : dia ? mesmaHora(aula, Number(dia.dataset.soltarDia)) : null;
+  return { inicio, minutos: aula.minutos };
 }
 
 export function useArraste(aoSoltar) {
-  const [arraste, setArraste] = useState(null); // { aula, x, y, toque, inicio }: inicio é o horário novo, ou null fora da agenda
+  const [arraste, setArraste] = useState(null); // { aula, modo, x, y, toque, inicio, minutos }
   const g = useRef(null); // o gesto em andamento
   const iniciar = useRef();
   const soltar = useRef(aoSoltar);
@@ -29,9 +33,9 @@ export function useArraste(aoSoltar) {
   useEffect(() => {
     let quadro;
     const mostrar = () => {
-      const { aula, x, y, toque } = g.current;
-      g.current.inicio = acharAlvo(g.current, x, y);
-      setArraste({ aula, x, y, toque, inicio: g.current.inicio });
+      const { aula, modo, x, y, toque } = g.current;
+      g.current.alvo = acharAlvo(g.current, x, y);
+      setArraste({ aula, modo, x, y, toque, ...g.current.alvo });
     };
     const rolar = () => {
       if (!g.current?.ativo) return;
@@ -58,7 +62,7 @@ export function useArraste(aoSoltar) {
       const segurarClique = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
       window.addEventListener('click', segurarClique, true);
       setTimeout(() => window.removeEventListener('click', segurarClique, true), 250);
-      if (vale && fim.inicio !== null && fim.inicio !== fim.aula.inicio) soltar.current(fim.aula, fim.inicio);
+      if (vale && fim.alvo.inicio !== null && (fim.alvo.inicio !== fim.aula.inicio || fim.alvo.minutos !== fim.aula.minutos)) soltar.current(fim.aula, fim.alvo);
     };
     const mover = (ev) => {
       if (!g.current || ev.pointerId !== g.current.id) return;
@@ -87,12 +91,15 @@ export function useArraste(aoSoltar) {
     };
   }, []);
 
-  // pego: em que minuto da aula a pessoa segurou, quando isso importa. É um número ou uma conta feita na hora.
-  const pegar = useCallback((aula, pego = null) => (ev) => {
+  // modo: 'mover' ou 'esticar'. ondePegou: ao mover, em que minuto da aula a pessoa segurou.
+  const pegar = useCallback((aula, modo, ondePegou) => (ev) => {
     if (ev.button !== 0 || !ev.isPrimary) return;
     const toque = ev.pointerType !== 'mouse';
+    const coluna = ev.currentTarget.closest('[data-soltar-hora]');
+    // Ao esticar, conta a distância até a borda, para a aula não pular quando a pessoa segura um pouco fora dela.
+    const borda = () => { const r = coluna.getBoundingClientRect(); const { h0, h1 } = medir(coluna, 0); return r.top + ((minutosDoDia(aula.inicio) + aula.minutos - h0 * 60) / ((h1 - h0) * 60)) * r.height; };
     clearTimeout(g.current?.espera);
-    g.current = { id: ev.pointerId, aula, toque, ativo: false, inicio: null, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, pego: typeof pego === 'function' ? pego(ev) : pego };
+    g.current = { id: ev.pointerId, aula, modo, coluna, toque, ativo: false, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, pego: modo === 'esticar' ? ev.clientY - borda() : ondePegou(ev) };
     if (toque) g.current.espera = setTimeout(() => iniciar.current(), SEGURAR);
   }, []);
   return [arraste, pegar];

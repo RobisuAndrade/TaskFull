@@ -89,14 +89,14 @@ export function SalvarAgenda({ aula, turma, professor = false, className = 'link
         <p className="suave menor">
           {android && 'Para Samsung ou outra agenda, abra o arquivo que baixar e escolha a agenda. '}
           {!android && !apple && 'Para salvar no iPhone ou no Samsung, abra o TaskFull no próprio telefone. No computador, essas opções baixam um arquivo. '}
-          Se a aula mudar de horário, apague da agenda e salve de novo.
+          Se a aula mudar, apague da agenda e salve de novo.
         </p>
       </Janela>
     </>
   );
 }
 
-const MOTIVOS = { mudou: 'mudou de horário', cancelada: 'foi cancelada', desmarcada: 'foi desmarcada' };
+const MOTIVOS = { mudou: 'mudou de horário ou duração', cancelada: 'foi cancelada', desmarcada: 'foi desmarcada' };
 
 function Dias({ titulo, aulas, detalhe }) {
   return (

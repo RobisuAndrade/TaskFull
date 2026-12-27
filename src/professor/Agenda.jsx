@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
-import { deCampos, diaLongo, diaMes, hora, inicioDaSemana, inicioDoDia, mesmoDia, nomeDia, paraCampoData, somaDias } from '../lib/datas.js';
+import { deCampos, diaLongo, diaMes, hora, inicioDaSemana, inicioDoDia, paraCampoData, somaDias } from '../lib/datas.js';
 import { useEtapa } from '../lib/voltar.jsx';
 import { linkMeet } from '../lib/links.js';
 import { vaiTer } from '../lib/consultas.js';
 import { CopiarLink } from '../ui/CopiarLink.jsx';
 import { BotaoChamada, Campo, Confirmar, OpcoesTurma, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
-import { folgasDoDia, horasFolga, TIPOS_FOLGA } from '../lib/folgas.js';
-import { podeMudar, remarcar } from '../lib/grade.js';
+import { fimDa, mudarDuracao, podeMudar, remarcar, tempo } from '../lib/grade.js';
 import { useArraste } from '../lib/arraste.jsx';
 import { FormFolga, PainelFolga } from './Folgas.jsx';
 import { EtiquetaArraste, Grade } from './Grade.jsx';
@@ -19,87 +18,9 @@ import { PainelMudanca } from './Mudanca.jsx';
 import { DecidirExperimental } from './Experimentais.jsx';
 import { SalvarAgenda, SalvarTodas } from '../ui/SalvarAgenda.jsx';
 
-const classeAula = (a, agora) => `evento ${a.semAula ? 'cancelada' : a.inicio + a.minutos * 60_000 < agora ? 'passou' : ''}`;
-const EventoFolga = ({ folga, aberta, aoAbrir }) => <button type="button" className="evento fora" aria-pressed={aberta === folga.id} onClick={() => aoAbrir(folga.id)}><b>{TIPOS_FOLGA[folga.tipo].nome}</b><small>{horasFolga(folga) || 'Dia inteiro'}</small></button>;
-const ehExperimental = (turmas, a) => turmas.find((t) => t.id === a.turmaId)?.experimental;
-const diaDaSemana = (d) => new Date(d).getDay();
-// O que muda no cartão da aula quando dá para arrastar.
-const arrastavel = (a, pegar, arraste) => (pegar && podeMudar(a) ? { classe: `arrastavel ${arraste?.aula.id === a.id ? 'saindo' : ''}`, onPointerDown: pegar(a) } : { classe: '' });
-
-// folgas, pegar e arraste só vêm na agenda do professor; o aluno vê apenas as aulas canceladas dele.
-// No telefone: os sete dias em uma faixa e, embaixo, só o que há no dia tocado.
-function SemanaTelefone({ inicio, aulas, entregas, turmas, escolhida, dia: tocado, aoEscolher, linkEntrega, folgas = [], folgaAberta, aoAbrirFolga, pegar, arraste }) {
-  const agora = Date.now();
-  const dias = Array.from({ length: 7 }, (_, i) => somaDias(inicio, i));
-  const aulasDe = (d) => aulas.filter((a) => mesmoDia(a.inicio, d)).sort((a, b) => a.inicio - b.inicio);
-  const entregasDe = (d) => entregas.filter((p) => mesmoDia(p.prazo, d));
-  const daFolga = folgas.find((f) => f.id === folgaAberta);
-  const daEscolhida = aulas.find((a) => a.id === escolhida)?.inicio;
-  const dia = dias.find((d) => daEscolhida && mesmoDia(d, daEscolhida)) ?? dias.find((d) => d === tocado) ?? dias.find((d) => daFolga && folgasDoDia([daFolga], d).length)
-    ?? dias.find((d) => mesmoDia(d, agora)) ?? dias.find((d) => aulasDe(d).length || entregasDe(d).length) ?? dias[0];
-  const doDia = aulasDe(dia);
-  const prazos = entregasDe(dia);
-  const tocarDia = (d) => aoEscolher(aulasDe(d).length === 1 ? aulasDe(d)[0].id : null, d);
-  const rotuloDia = (d) => {
-    const n = aulasDe(d).length;
-    return [diaLongo(d), n && `${n} ${n === 1 ? 'aula' : 'aulas'}`, entregasDe(d).length && 'dia de entrega', ...folgasDoDia(folgas, d).map((f) => [TIPOS_FOLGA[f.tipo].nome.toLowerCase(), horasFolga(f)].filter(Boolean).join(' '))].filter(Boolean).join(', ');
-  };
-  return (
-    <>
-      {pegar && <p className="suave menor" style={{ marginBottom: 6 }}>Para mudar uma aula, segure e arraste. Ou toque nela e em “Editar”.</p>}
-      {pegar ? <Grade dias={dias} aulas={aulas} turmas={turmas} folgas={folgas} escolhida={escolhida} diaAberto={dia} aoTocarDia={tocarDia} rotuloDia={rotuloDia} pegar={pegar} arraste={arraste} /> : (
-        <div className="faixa-dias">
-          {dias.map((d) => (
-            <button type="button" key={d} className={mesmoDia(d, agora) ? 'hoje' : ''} aria-pressed={d === dia} aria-label={rotuloDia(d)} onClick={() => tocarDia(d)}>
-              {nomeDia(d).slice(0, 3)}<b className="numeros">{new Date(d).getDate()}</b>
-              <span className="pontos">{aulasDe(d).length > 0 && <i />}{entregasDe(d).length > 0 && <i className="entrega" />}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      <h3 style={{ margin: '20px 0 10px' }}>{diaLongo(dia)}</h3>
-      <div className="form" data-dia={diaDaSemana(dia)} style={{ gap: 8 }}>
-        {folgasDoDia(folgas, dia).map((f) => <EventoFolga key={f.id} folga={f} aberta={folgaAberta} aoAbrir={aoAbrirFolga} />)}
-        {doDia.map((a) => { const { classe, ...toque } = arrastavel(a, pegar, arraste); return (
-          <button type="button" key={a.id} className={`${classeAula(a, agora)} ${classe}`} {...toque} aria-pressed={escolhida === a.id} onClick={() => aoEscolher(a.id)}>
-            <b className="numeros">{hora(a.inicio)}</b><span>{turmas.find((t) => t.id === a.turmaId)?.nome}{a.assunto && <small>{a.assunto}</small>}{pegar && ehExperimental(turmas, a) && <small className="selo sol">Experimental</small>}{a.semAula && <small>Não vai ter aula</small>}</span>
-          </button>
-        ); })}
-        {prazos.map((p) => <Link key={p.id} className="evento entrega" to={linkEntrega(p)}><b>Entrega</b><span>{p.titulo}</span></Link>)}
-        {!doDia.length && !prazos.length && !folgasDoDia(folgas, dia).length && <p className="suave">Nada marcado neste dia.</p>}
-      </div>
-    </>
-  );
-}
-
-export function Semana(props) {
-  const telefone = useTelefone();
-  return telefone ? <SemanaTelefone key={props.inicio} {...props} /> : <SemanaComputador {...props} />;
-}
-
-function SemanaComputador({ inicio, aulas, entregas, turmas, escolhida, aoEscolher, linkEntrega, folgas = [], folgaAberta, aoAbrirFolga, pegar, arraste }) {
-  const agora = Date.now();
-  return (
-    <div className="semana">
-      {Array.from({ length: 7 }, (_, i) => somaDias(inicio, i)).map((dia) => (
-        <div key={dia} data-dia={diaDaSemana(dia)} data-soltar-dia={pegar ? dia : undefined} className={`dia ${mesmoDia(dia, agora) ? 'hoje' : ''} ${arraste?.inicio && mesmoDia(arraste.inicio, dia) ? 'alvo' : ''}`}>
-          <p className="data">{nomeDia(dia).slice(0, 3)}<b className="numeros">{new Date(dia).getDate()}</b>{mesmoDia(dia, agora) && <span className="so-leitor">hoje</span>}</p>
-          <div className="itens">
-            {folgasDoDia(folgas, dia).map((f) => <EventoFolga key={f.id} folga={f} aberta={folgaAberta} aoAbrir={aoAbrirFolga} />)}
-            {aulas.filter((a) => mesmoDia(a.inicio, dia)).sort((a, b) => a.inicio - b.inicio).map((a) => { const { classe, ...toque } = arrastavel(a, pegar, arraste); return (
-              <button type="button" key={a.id} className={`${classeAula(a, agora)} ${classe}`} {...toque} aria-pressed={escolhida === a.id} onClick={() => aoEscolher(a.id)}>
-                <b className="numeros">{hora(a.inicio)}</b>{turmas.find((t) => t.id === a.turmaId)?.nome}{pegar && ehExperimental(turmas, a) && <small className="selo sol">Experimental</small>}{a.semAula && <small>Não vai ter aula</small>}
-              </button>
-            ); })}
-            {entregas.filter((p) => mesmoDia(p.prazo, dia)).map((p) => <Link key={p.id} className="evento entrega" to={linkEntrega(p)}><b>Entrega</b>{p.titulo}</Link>)}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 const periodo = (a, b) => (new Date(a).getMonth() === new Date(b).getMonth() ? `${new Date(a).getDate()} a ${diaMes(b)}` : `${diaMes(a)} a ${diaMes(b)}`);
+
+export const diasDaSemana = (inicio) => Array.from({ length: 7 }, (_, i) => somaDias(inicio, i));
 
 export function NavegarSemana({ inicio, aoMudar }) {
   return (
@@ -154,7 +75,7 @@ export function FormAula({ aula, turmaFixa, inicio: tocado, aoFechar, aoSalvar }
       {!turmaFixa && !aula && <p className="menor">É uma pessoa nova? <Link className="link" to="/professor/experimentais" state={{ etapas: { novo: tocado ?? true } }}>Marcar aula experimental</Link></p>}
       <Campo rotulo="Dia" type="date" value={f.data} erro={erros.data} onChange={muda('data')} />
       <Campo rotulo="Horário" type="time" value={f.horario} erro={erros.horario} onChange={muda('horario')} />
-      <Campo rotulo="Duração" filho="select" value={f.minutos} onChange={muda('minutos')}>{[30, 45, 60, 90, 120].map((m) => <option key={m} value={m}>{m} minutos</option>)}</Campo>
+      <Campo rotulo="Duração" filho="select" value={f.minutos} onChange={muda('minutos')}>{[...new Set([30, 45, 60, 90, 120, ...(aula ? [aula.minutos] : [])])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m} minutos</option>)}</Campo>
       <Campo rotulo="Assunto (opcional)" maxLength={80} value={f.assunto} onChange={muda('assunto')} />
       <Campo rotulo="Link do Meet (opcional)" inputMode="url" value={f.meet} erro={erros.meet} dica="Cole o link da chamada. Depois de conectar a conta Google, ele será criado sozinho." onChange={muda('meet')} />
       {!aula && <Repetir f={f} poe={poe} plano={plano} erro={erros.repetir} />}
@@ -202,23 +123,21 @@ export function Agenda() {
   const entregas = e.publicacoes.filter((p) => p.status === 'publicada' && p.prazo);
   // Em tela menor o painel fica embaixo da semana: rola até ele quando abre algo.
   const painel = useRef();
-  useEffect(() => { if ((escolhida && !telefone) || modo !== 'ver') painel.current?.scrollIntoView({ block: 'nearest' }); }, [escolhida, modo, telefone, folgaId]);
+  useEffect(() => { if (escolhida || modo !== 'ver') painel.current?.scrollIntoView({ block: 'nearest' }); }, [escolhida, modo, folgaId]);
   const noDia = (dados) => ({ modo: 'ver', semana: inicioDaSemana(dados.inicio), dia: inicioDoDia(dados.inicio) });
   const salvou = (dados) => { agenda.trocar(noDia(dados)); setRecem(dados); };
   const mudou = (era, inicio) => (modo === 'mudou' ? agenda.trocar : agenda.abrir)({ ...noDia({ inicio }), modo: 'mudou', escolhida: era.id, antes: era, folgaId: null });
   const [mudando, setMudando] = useState(false);
-  const [arraste, pegar] = useArraste(async (a, inicio) => {
-    if (inicio < Date.now()) return avisar('Esse horário já passou. A aula ficou onde estava.');
+  const [arraste, pegar] = useArraste(async (a, { inicio, minutos }) => {
+    if (inicio !== a.inicio && inicio < Date.now()) return avisar('Esse horário já passou. A aula ficou onde estava.');
     setMudando(true);
-    const ok = await acoes.mudarAula(a.id, remarcar(a, inicio));
+    const ok = await acoes.mudarAula(a.id, inicio === a.inicio ? mudarDuracao(a, minutos) : remarcar(a, inicio));
     setMudando(false);
     if (ok !== false) mudou(a, inicio);
   });
   // Com um formulário aberto, arrastar perderia o que está sendo escrito.
   const pegarAula = mudando || ['nova', 'editar', 'folga'].includes(modo) ? () => () => {} : pegar;
   const abrirNova = (inicio) => (inicio < Date.now() ? avisar('Esse horário já passou.') : agenda.abrir({ modo: 'nova', escolhida: null, folgaId: null, tocado: inicio }));
-  const dias = Array.from({ length: 7 }, (_, i) => somaDias(semana, i));
-  const folgaAberta = modo === 'avisar' ? folgaId : null;
   // A aula recém-marcada já abre, para dar para salvar na agenda ou convidar.
   useEffect(() => {
     const a = recem && e.aulas.findLast((x) => x.inicio === recem.inicio && x.turmaId === recem.turmaId);
@@ -235,13 +154,14 @@ export function Agenda() {
       <div className="colunas lado agenda">
         <section aria-label="Semana">
           <NavegarSemana inicio={semana} aoMudar={agenda.mudarSemana} />
-          {!telefone && <Grade dias={dias} aulas={e.aulas} turmas={e.turmas} folgas={e.folgas} escolhida={escolhida} aoEscolher={agenda.escolher} aoAbrirFolga={abrirFolga} aoTocarVazio={abrirNova} pegar={pegarAula} arraste={arraste} />}
-          <Semana inicio={semana} aulas={e.aulas} entregas={entregas} turmas={e.turmas} escolhida={escolhida} dia={dia} folgas={e.folgas} folgaAberta={folgaAberta} aoAbrirFolga={abrirFolga} pegar={pegarAula} arraste={arraste} aoEscolher={agenda.escolher} linkEntrega={(p) => `/professor/publicar/${p.id}`} />
+          {telefone && <p className="suave menor" style={{ marginBottom: 8 }}>Segure a aula e arraste para mudar o horário. Segure a borda de baixo e puxe para mudar a duração.</p>}
+          <Grade dias={diasDaSemana(semana)} aulas={e.aulas} turmas={e.turmas} entregas={entregas} linkEntrega={(p) => `/professor/publicar/${p.id}`} folgas={e.folgas} folgaAberta={modo === 'avisar' ? folgaId : null}
+            escolhida={escolhida} aoEscolher={agenda.escolher} aoAbrirFolga={abrirFolga} aoTocarVazio={abrirNova} pegar={pegarAula} arraste={arraste} />
         </section>
         <div className="painel-agenda" ref={painel}>
           {modo === 'nova' && <FormAula key={`nova-${tocado}`} inicio={tocado} aoFechar={agenda.fechar} aoSalvar={salvou} />}
-          {modo === 'editar' && aula && <FormAula key={aula.id} aula={aula} aoFechar={agenda.fechar} aoSalvar={(dados) => (dados.inicio !== aula.inicio && dados.turmaId === aula.turmaId && podeMudar(dados) ? agenda.trocar({ ...noDia(dados), modo: 'mudou', antes: aula }) : salvou(dados))} />}
-          {modo === 'mudou' && aula && antes && <PainelMudanca key={`${aula.id}-${aula.inicio}`} aula={aula} antes={antes} turma={turma} aoFechar={() => agenda.trocar({ modo: 'ver', antes: null })} aoDesfazer={(a) => agenda.trocar({ ...noDia(a), escolhida: a.id, antes: null })} />}
+          {modo === 'editar' && aula && <FormAula key={aula.id} aula={aula} aoFechar={agenda.fechar} aoSalvar={(dados) => ((dados.inicio !== aula.inicio || dados.minutos !== aula.minutos) && dados.turmaId === aula.turmaId && podeMudar(dados) ? agenda.trocar({ ...noDia(dados), modo: 'mudou', antes: aula }) : salvou(dados))} />}
+          {modo === 'mudou' && aula && antes && <PainelMudanca key={`${aula.id}-${aula.inicio}-${aula.minutos}`} aula={aula} antes={antes} turma={turma} aoFechar={() => agenda.trocar({ modo: 'ver', antes: null })} aoDesfazer={(a) => agenda.trocar({ ...noDia(a), escolhida: a.id, antes: null })} />}
           {modo === 'folga' && <FormFolga key={folgaId ?? aula?.id ?? 'nova'} folga={folga} aula={folga ? null : aula} dia={dia} aoFechar={agenda.fechar}
             aoSalvar={({ id, de }) => { const d = inicioDoDia(deCampos(de, '12:00')); agenda.trocar({ semana: inicioDaSemana(d), dia: d, escolhida: null, folgaId: id, modo: 'avisar' }); }} />}
           {modo === 'avisar' && folga && <PainelFolga key={folga.id} folga={folga} aoEditar={() => agenda.abrir({ modo: 'folga' })} aoFechar={agenda.fechar} />}
@@ -260,8 +180,8 @@ export function Agenda() {
           {modo === 'ver' && aula && !aula.semAula && (
             <section className="cartao" aria-label="Aula escolhida">
               <h2>{turma.nome}</h2>
-              <p>{diaLongo(aula.inicio)}, {hora(aula.inicio)}</p>
-              <p className="suave">{aula.minutos} minutos{aula.assunto && ` · ${aula.assunto}`}</p>
+              <p>{diaLongo(aula.inicio)}, {hora(aula.inicio)} às {hora(fimDa(aula))}</p>
+              <p className="suave">{tempo(aula.minutos)}{aula.assunto && ` · ${aula.assunto}`}</p>
               {turma.experimental && <div className="form" style={{ gap: 10, marginTop: 12 }}><p><Selo cor="sol">Aula experimental</Selo></p><DecidirExperimental key={turma.id} ficha={turma} /></div>}
               <div className="form" style={{ gap: 8, marginTop: 14 }}>
                 {aula.meet ? <BotaoChamada aula={aula} texto="Abrir chamada" /> : <button type="button" className="btn sol cheio" onClick={() => agenda.abrir({ modo: 'editar' })}>Adicionar link do Meet</button>}
@@ -274,7 +194,7 @@ export function Agenda() {
               </div>
             </section>
           )}
-          {modo === 'ver' && !aula && !telefone && <p className="suave">Arraste uma aula para outro dia, ou para um horário no quadro. Clique nela para ver o resto. Clique em um horário livre do quadro para marcar uma aula.</p>}
+          {modo === 'ver' && !aula && !telefone && <p className="suave">Arraste uma aula para mudar o dia ou a hora. Puxe a borda de baixo para mudar a duração. Clique nela para ver o resto, ou em um horário livre para marcar uma aula.</p>}
           {modo === 'ver' && <CartaoGoogle />}
         </div>
       </div>
