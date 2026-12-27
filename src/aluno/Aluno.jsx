@@ -9,7 +9,7 @@ import { BotaoChamada, CartaoAula, CartaoMaterial, ConteudoPub, IconePub, NaoAch
 import { BoasVindas } from '../ui/BoasVindas.jsx';
 import { AvisoMudou, AvisoSemAula, motivoSemAula } from './AvisoSemAula.jsx';
 import { TrocarFoto } from '../ui/Foto.jsx';
-import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
+import { SalvarAgenda, SalvarTodas } from '../ui/SalvarAgenda.jsx';
 import { diasDaSemana, NavegarSemana, useAgenda } from '../professor/Agenda.jsx';
 import { Grade } from '../professor/Grade.jsx';
 import { doDia, fimDa, tempo } from '../lib/grade.js';
@@ -64,6 +64,7 @@ export function InicioAluno() {
         <section className="bloco">
           <div className="linha-titulo"><h2>Depois</h2><Link className="link" to="/aluno/agenda">Ver agenda</Link></div>
           <ul className="lista">{outras.slice(0, 3).map((a) => <li key={a.id}><div className="meio"><b>{diaLongo(a.inicio)}</b><span className="suave menor">{hora(a.inicio)} · {turmaDe(a).nome}{a.assunto && `: ${a.assunto}`}</span></div></li>)}</ul>
+          <div style={{ marginTop: 14 }}><SalvarTodas turmas={turmas} /></div>
         </section>
       )}
       <section className="bloco">
@@ -145,7 +146,7 @@ export function AgendaAluno() {
   useEffect(() => { if (escolhida) painel.current?.scrollIntoView({ block: 'nearest' }); }, [escolhida]);
   return (
     <>
-      <Topo titulo="Agenda" sub={lugar} />
+      <Topo titulo="Agenda" sub={lugar}><SalvarTodas turmas={turmas} className="btn" /></Topo>
       <div className="colunas lado agenda do-aluno">
         <section aria-label="Semana">
           <NavegarSemana inicio={semana} aoMudar={mudarSemana} />
