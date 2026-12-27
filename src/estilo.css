@@ -358,76 +358,66 @@ tbody th { font-weight: 600; }
 }
 
 /* Agenda */
-.semana { display: grid; gap: 0; border: 1px solid var(--linha); border-radius: 12px; overflow: hidden; }
-.dia { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; padding: 12px 14px; }
-.dia + .dia { border-top: 1px solid var(--linha); }
-.dia .data { font-size: .8125rem; color: var(--tinta-2); font-weight: 600; }
-.dia .data b { display: block; font-size: 1.25rem; line-height: 1.3; color: var(--tinta); }
-.dia.hoje .data b { width: 34px; border-radius: 9px; background: var(--sol); text-align: center; }
-.dia .itens { display: grid; gap: 8px; align-content: start; }
-.evento { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: var(--dia, var(--marca)); color: #fff; font-size: .875rem; line-height: 1.35; text-align: left; text-decoration: none; overflow-wrap: anywhere; transition: transform .16s var(--sair); }
-.evento:active, .faixa-dias button:active { transform: scale(.97); }
-.evento b { display: block; }
-.evento.passou { background: var(--dia-suave, var(--marca-suave)); color: var(--tinta); }
-.evento.entrega { background: var(--sol-suave); color: #4a3700; }
-.evento.cancelada { background: var(--vermelho-suave); color: var(--vermelho); }
-.evento.cancelada b { text-decoration: line-through; }
-.evento.fora { background: var(--tinta); }
-.evento small { display: block; font-size: .8125rem; }
-.evento[aria-pressed='true'] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--tinta); }
-@media (min-width: 900px) {
-  .semana { grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 270px; }
-  .dia { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 12px 8px; }
-  .dia + .dia { border-top: 0; border-left: 1px solid var(--linha); }
-}
 .painel-agenda { display: grid; gap: 24px; align-content: start; scroll-margin-bottom: calc(var(--chao) + 16px); }
-@media (min-width: 1080px) and (max-width: 1399px) {
+@media (min-width: 1080px) and (max-width: 1199px) {
   .colunas.lado.agenda { grid-template-columns: minmax(0, 1fr); }
   .painel-agenda { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; scroll-margin-bottom: 16px; }
 }
 
-/* Quadro da semana: uma linha por dia, uma janelinha por hora */
-.quadro-horas { display: grid; gap: 4px; margin-bottom: 18px; user-select: none; -webkit-user-select: none; }
-.grade-topo, .grade-dia { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; align-items: center; }
-.grade-topo { grid-template-columns: 82px repeat(var(--n), minmax(0, 1fr)); column-gap: 0; font-size: .75rem; color: var(--tinta-2); }
-.grade-nome { display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); font-size: .8125rem; font-weight: 600; text-align: left; }
-.grade-nome b { color: var(--tinta); font-size: .9375rem; }
-.grade-dia.hoje .grade-nome { background: var(--sol); color: var(--tinta); }
-.grade-cor { flex: none; width: 8px; height: 18px; border-radius: 4px; background: var(--dia, var(--marca)); }
-.grade-linha { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); height: 34px; cursor: pointer; }
-.grade-linha > i { margin: 0 1.5px; border-radius: 5px; background: var(--fundo-2); box-shadow: inset 0 0 0 1px var(--linha); pointer-events: none; }
-.janelinha { position: absolute; top: calc(100% * var(--faixa, 0) / var(--faixas, 1)); height: calc(100% / var(--faixas, 1)); padding: 0 5px; overflow: hidden; border: 1.5px solid #fff; border-radius: 7px; background: var(--dia, var(--marca)); color: #fff; font-size: .75rem; font-weight: 600; line-height: 1.1; text-align: left; white-space: nowrap; }
-.janelinha.passou { background: var(--dia-suave, var(--marca-suave)); color: var(--tinta); }
-.janelinha.cancelada { background: var(--vermelho-suave); color: var(--vermelho); text-decoration: line-through; }
-.janelinha.fora, .grade-legenda .fora::before { background: repeating-linear-gradient(135deg, var(--tinta) 0 7px, #2b3a5c 7px 14px); }
-.janelinha.experimental { border: 2.5px solid var(--sol); }
-.grade-legenda .experimental::before { border: 2.5px solid var(--sol); background: var(--tinta-2); }
-.evento .selo { width: fit-content; max-width: 100%; margin-top: 4px; padding: 2px 6px; font-size: .75rem; }
-.janelinha.escolhido { box-shadow: 0 0 0 2px var(--tinta); }
-.janelinha.alvo { z-index: 2; border: 2px dashed var(--tinta); background: rgb(255 201 60 / .75); pointer-events: none; }
-.arrastavel, .janelinha:not(.passou, .fora, .alvo) { cursor: grab; }
-.arrastavel { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* Quadro da semana: horários do lado, dias em cima */
+.quadro-horas { --lado: 38px; --hora: 36px; margin-bottom: 18px; user-select: none; -webkit-user-select: none; }
+.grade-topo, .grade-entregas, .grade-corpo { display: grid; grid-template-columns: var(--lado) repeat(7, minmax(0, 1fr)); gap: 4px; }
+.grade-topo { position: sticky; z-index: 3; top: 0; padding: 4px 0 6px; background: var(--fundo); }
+.grade-nome { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 6px; padding: 5px 2px; border-radius: 8px 8px 4px 4px; border-bottom: 4px solid var(--dia, var(--marca)); background: var(--fundo-2); color: var(--tinta-2); font-size: .8125rem; font-weight: 600; }
+.grade-nome b { color: var(--tinta); font-size: 1.0625rem; line-height: 1.3; }
+.grade-nome.hoje, .grade-nome.hoje b { background: var(--sol); color: var(--tinta); }
+.grade-entregas { margin-bottom: 6px; }
+.grade-entregas > div { display: grid; gap: 3px; align-content: start; }
+.grade-entregas a { display: block; padding: 4px 6px; overflow: hidden; border-radius: 6px; background: var(--sol-suave); color: #4a3700; font-size: .75rem; line-height: 1.3; text-decoration: none; }
+.grade-entregas a > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grade-horas { display: grid; grid-template-rows: repeat(var(--n), var(--hora)); font-size: .75rem; color: var(--tinta-2); }
+.grade-horas span { padding-right: 4px; line-height: 1.3; text-align: right; }
+.grade-dia { position: relative; display: grid; grid-template-rows: repeat(var(--n), var(--hora)); -webkit-touch-callout: none; }
+.grade-dia.livre { cursor: pointer; }
+.grade-dia > i { margin: 1px 0; border-radius: 5px; background: var(--fundo-2); box-shadow: inset 0 0 0 1px var(--linha); pointer-events: none; }
+@media (hover: hover) { .grade-dia.livre > i:hover { background: var(--marca-suave); } }
+.janelinha { position: absolute; left: calc(100% * var(--faixa, 0) / var(--faixas, 1)); width: calc(100% / var(--faixas, 1)); padding: 1px 0; }
+.janelinha > button { display: block; width: 100%; height: 100%; padding: 2px 6px; overflow: hidden; border: 0; border-radius: 7px; background: var(--dia, var(--marca)); color: #fff; font-size: .8125rem; font-weight: 600; line-height: 1.2; text-align: left; white-space: nowrap; text-overflow: ellipsis; touch-action: manipulation; }
+.janelinha > button .numeros { display: block; font-size: .75rem; font-weight: 500; }
+.janelinha.passou > button { background: var(--dia-suave, var(--marca-suave)); color: var(--tinta); }
+.janelinha.cancelada > button { background: var(--vermelho-suave); color: var(--vermelho); text-decoration: line-through; }
+.janelinha.fora > button { display: flex; align-items: flex-start; justify-content: flex-start; }
+.janelinha.fora > button, .grade-legenda .fora::before { background: repeating-linear-gradient(135deg, var(--tinta) 0 7px, #2b3a5c 7px 14px); }
+.janelinha.experimental > button { box-shadow: inset 0 0 0 2.5px var(--sol); }
+.janelinha.escolhido { z-index: 1; }
+.janelinha.escolhido > button { outline: 2px solid var(--tinta); outline-offset: 0; }
+.janelinha.alvo { z-index: 2; border: 2px dashed var(--tinta); border-radius: 7px; background: rgb(255 201 60 / .75); pointer-events: none; }
+.janelinha.arrastavel > button { cursor: grab; }
 .saindo { opacity: .4; }
-.dia.alvo { background: var(--sol-suave); }
-.grade-legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
+/* A borda de baixo, para puxar. A área de toque passa um pouco para fora da aula. */
+.puxador { position: absolute; z-index: 1; inset: auto 0 -3px; height: 10px; cursor: ns-resize; -webkit-touch-callout: none; }
+.puxador::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 18px; height: 3px; margin-left: -9px; border-radius: 2px; background: rgb(255 255 255 / .85); }
+.grade-legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
 .grade-legenda span::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 4px; vertical-align: -1px; }
 .grade-legenda .cancelada::before { background: var(--vermelho-suave); box-shadow: inset 0 0 0 1px var(--vermelho); }
+.grade-legenda .experimental::before { border: 2.5px solid var(--sol); background: var(--tinta-2); }
 .etiqueta-arraste { position: fixed; z-index: 30; top: 0; left: 0; max-width: calc(100vw - 16px); padding: 8px 12px; border-radius: 10px; background: var(--tinta); color: #fff; font-size: .9375rem; font-weight: 600; pointer-events: none; white-space: nowrap; box-shadow: 0 8px 28px rgb(20 33 61 / .28); translate: clamp(8px, calc(var(--x) + 14px), calc(100vw - 100% - 8px)) calc(var(--y) + 16px); }
 .etiqueta-arraste.toque { translate: clamp(8px, calc(var(--x) - 50%), calc(100vw - 100% - 8px)) max(8px, calc(var(--y) - 84px)); }
 .etiqueta-arraste.nao { background: var(--vermelho); }
 .dois-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--minimo, 150px), 1fr)); gap: 12px; align-items: start; }
 @media (max-width: 899px) {
-  .quadro-horas { gap: 3px; }
-  .grade-dia { grid-template-columns: 62px minmax(0, 1fr); gap: 4px; padding: 2px; border-radius: 10px; }
-  .grade-dia.aberto { background: var(--marca-suave); box-shadow: 0 0 0 1.5px var(--marca); }
-  .grade-topo { grid-template-columns: 66px repeat(var(--n), minmax(0, 1fr)); padding: 0 2px; font-size: .6875rem; }
-  .grade-topo span:not(:nth-child(3n + 2)) { visibility: hidden; }
-  .grade-topo span { overflow: visible; white-space: nowrap; }
-  .grade-nome { gap: 4px; min-height: 34px; padding: 0 2px; }
-  .grade-cor { width: 6px; }
-  .grade-linha { height: 32px; -webkit-touch-callout: none; }
-  .grade-linha > i { margin: 0 1px; border-radius: 4px; }
-  .janelinha { padding: 0; border-width: 1px; border-radius: 5px; font-size: 0; }
+  .quadro-horas { --lado: 26px; --hora: 34px; }
+  .grade-topo, .grade-entregas, .grade-corpo { gap: 2px; }
+  .grade-topo { top: calc(44px + env(safe-area-inset-top)); }
+  .grade-nome { display: grid; justify-items: center; font-size: .75rem; }
+  .grade-horas { font-size: .6875rem; }
+  .grade-horas span { padding-right: 2px; }
+  .grade-entregas a { padding: 3px; font-size: .6875rem; }
+  .grade-entregas a > span { display: none; }
+  .janelinha > button { padding: 2px 3px; font-size: .6875rem; text-overflow: clip; }
+  .janelinha > button .numeros { font-size: .6875rem; }
+  .puxador { bottom: -11px; height: 21px; }
+  .puxador::after { bottom: 13px; }
 }
 
 /* Salvar na agenda: caixa no meio da tela; no telefone, sobe de baixo */
@@ -487,7 +477,7 @@ tbody th { font-weight: 600; }
 /* Quem pede menos movimento continua vendo as trocas de cor, sem nada andar ou encolher. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-property: opacity, background-color, border-color !important; }
-  .btn:active, a.cartao:active, .evento:active, .faixa-dias button:active, .aviso, .aviso.saindo { transform: none; }
+  .btn:active, a.cartao:active, .aviso, .aviso.saindo { transform: none; }
 }
 .caneta-ativa { user-select: none; -webkit-user-select: none; }
 .carregando { min-height: 100dvh; display: flex; align-items: center; justify-content: center; gap: 8px; }
@@ -523,7 +513,7 @@ summary { cursor: pointer; }
   .proxima-quem { overflow: hidden; text-overflow: ellipsis; }
   .lateral { padding-top: max(12px, env(safe-area-inset-top)); }
   .proxima ~ .lateral { padding-top: 12px; }
-  .btn, .link, .lateral nav a, .evento, .faixa-dias button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .btn, .link, .lateral nav a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
   /* Escrever, publicar e corrigir ocupam a tela toda: sai o menu, entra o botão principal fixo embaixo. */
   .app:has(.barra-acao) .lateral { display: none; }
@@ -561,21 +551,6 @@ summary { cursor: pointer; }
   .notas-aluno li > * { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; text-decoration: none; }
   .notas-aluno li > a span { color: var(--tinta); }
 
-  .faixa-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-  .faixa-dias button { display: grid; justify-items: center; gap: 1px; padding: 8px 0 7px; border: 0; border-radius: 12px; background: var(--fundo-2); color: var(--tinta-2); font-size: .8125rem; font-weight: 600; }
-  .faixa-dias b { font-size: 1.1875rem; line-height: 1.35; color: var(--tinta); }
-  .faixa-dias .hoje b { padding: 0 6px; border-radius: 8px; background: var(--sol); }
-  .faixa-dias [aria-pressed='true'] { background: var(--marca); color: #fff; }
-  .faixa-dias [aria-pressed='true']:not(.hoje) b { color: #fff; }
-  .pontos { display: flex; gap: 4px; height: 7px; }
-  .pontos i { width: 7px; height: 7px; border-radius: 50%; background: var(--marca); }
-  .pontos .entrega { background: #d99a00; }
-  .pontos .fora { background: var(--tinta); }
-  .faixa-dias [aria-pressed='true'] .pontos i { background: #fff; }
-  .faixa-dias [aria-pressed='true'] .pontos .entrega { background: var(--sol); }
-  .form > .evento { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 10px 14px; border-radius: 12px; font-size: 1rem; }
-  .evento small { display: block; font-size: .875rem; }
-  .form > .evento[aria-pressed='true'] { box-shadow: none; }
   .painel-agenda { margin-top: -12px; }
 }
 @media (min-width: 900px) { .previa-aluno > summary { list-style: none; pointer-events: none; } .previa-aluno > summary::-webkit-details-marker { display: none; } }

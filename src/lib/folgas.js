@@ -59,8 +59,10 @@ export function mensagemFolga({ nome, professor, tipo, recado, aulas }) {
   ].filter(Boolean).join('\n\n');
 }
 
-export function mensagemMudanca({ nome, professor, de, para }) {
-  return `Oi, ${nome ? nome.trim().split(' ')[0] : 'pessoal'}! Aqui é ${professor}.\n\nA aula de ${quandoAula({ inicio: de })}, mudou para ${quandoAula({ inicio: para })}.`;
+// de e para: quando a aula começava e começa. ate: quando termina, se a duração mudou.
+export function mensagemMudanca({ nome, professor, de, para, ate }) {
+  const novo = [de !== para && `mudou para ${quandoAula({ inicio: para })}`, ate && `${de === para ? 'agora ' : ''}vai até as ${hora(ate)}`].filter(Boolean).join(' e ');
+  return `Oi, ${nome ? nome.trim().split(' ')[0] : 'pessoal'}! Aqui é ${professor}.\n\nA aula de ${quandoAula({ inicio: de })}, ${novo}.`;
 }
 
 // Devolve só os números, com o código do país. Sem o +, entende que é do Brasil.

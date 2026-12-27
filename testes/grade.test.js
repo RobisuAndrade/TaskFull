@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { desfazerMudanca, dividirFaixas, limitesDaGrade, noMesmoHorario, remarcar, soltarNaLinha } from '../src/lib/grade.js';
+import { desfazerMudanca, dividirFaixas, esticar, limitesDaGrade, limitesEnxutos, noMesmoHorario, remarcar, soltarNaColuna, tempo } from '../src/lib/grade.js';
 import { aulasNoPeriodo, mensagemMudanca, pegaAula, periodoFolga } from '../src/lib/folgas.js';
 import { hora } from '../src/lib/datas.js';
 
@@ -28,17 +28,14 @@ test('aulas no mesmo horário dividem a linha; as outras ficam inteiras', () => 
   assert.deepEqual(dividirFaixas([aula('a', as(5, 10)), aula('b', as(5, 10, 30)), aula('c', as(5, 11)), aula('d', as(5, 15))]), { a: [0, 2], b: [1, 2], c: [0, 2], d: [0, 1] });
 });
 
-test('soltar cai na janelinha certa e não perde o minuto de quem só troca de dia', () => {
+test('soltar encaixa de meia em meia hora e não perde o minuto de quem só troca de dia', () => {
   const a = aula('a', as(5, 19, 15));
   const base = { aula: a, dia: as(7, 0), h0: 7, h1: 23, passo: 30 };
-  const em = (h, resto = {}) => hora(soltarNaLinha({ ...base, fracao: (h - 7) / 16, ...resto }));
-  assert.equal(em(15.2), '15:00');
-  assert.equal(em(15.7), '15:30');
-  assert.equal(em(15.7, { passo: 60 }), '15:00');
+  const em = (h, resto = {}) => hora(soltarNaColuna({ ...base, fracao: (h - 7) / 16, ...resto }));
   assert.equal(em(19.8, { pego: 30 }), '19:15');
   assert.equal(em(10.6, { pego: 30 }), '10:00');
-  assert.equal(em(0), '07:00');
-  assert.equal(em(40), '22:30');
+  assert.equal(em(0, { pego: 30 }), '07:00');
+  assert.equal(em(40, { pego: 30 }), '22:30');
 });
 
 test('mudar guarda de quando era, volta a valer se estava cancelada, e desfazer deixa como antes', () => {
@@ -57,4 +54,22 @@ test('avisa quando já há outra aula ou folga no horário novo', () => {
   const e = { aulas: [a, aula('b', as(5, 15, 30)), aula('c', as(5, 16)), { ...aula('d', as(5, 15)), semAula: {} }], folgas: [{ id: 'f', de: '2027-01-05', ate: '2027-01-05', horaDe: '08:00', horaAte: '12:00' }, { id: 'g', de: '2027-01-05', ate: '2027-01-05' }] };
   const r = noMesmoHorario(e, a);
   assert.deepEqual([r.aulas.map((x) => x.id), r.folgas.map((x) => x.id)], [['b'], ['g']]);
+});
+
+test('puxar a borda muda a duração, encaixando a hora em que termina', () => {
+  const dura = (h, m, passo = 15, a = aula('a', as(5, 19))) => esticar({ aula: a, fracao: (h + m / 60 - 7) / 16, h0: 7, h1: 23, passo });
+  assert.deepEqual([dura(20, 28), dura(20, 5), dura(19, 47), dura(18, 0), dura(30, 0)], [90, 60, 45, 15, 240]);
+  assert.deepEqual([dura(20, 40, 30), dura(18, 0, 30)], [90, 30]);
+  assert.equal(dura(20, 31, 15, aula('a', as(5, 19, 10))), 80);
+  assert.equal(dura(20, 1, 15, aula('a', as(5, 19), 50)), 60);
+  assert.deepEqual([tempo(45), tempo(60), tempo(75), tempo(125)], ['45 minutos', '1h', '1h15', '2h05']);
+  const m = (x) => mensagemMudanca({ professor: 'P', de: as(5, 19), ...x }).split('19:00, ')[1];
+  assert.equal(m({ para: as(5, 19), ate: as(5, 20, 30) }), 'agora vai até as 20:30.');
+  assert.equal(m({ para: as(7, 15), ate: as(7, 16) }), 'mudou para quinta, 7 de janeiro, às 15:00 e vai até as 16:00.');
+});
+
+test('o aluno vê só as horas em volta das aulas dele', () => {
+  assert.deepEqual(limitesEnxutos([]), [9, 17]);
+  assert.deepEqual(limitesEnxutos([aula('a', as(5, 8)), aula('b', as(6, 18, 30))]), [7, 21]);
+  for (const h of [0, 12, 19, 23]) { const [a, b] = limitesEnxutos([aula('a', as(5, h))]); assert.ok(a >= 0 && b <= 24 && b - a >= 8 && a <= h && b >= h + 1); }
 });

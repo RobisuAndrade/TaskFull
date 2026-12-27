@@ -150,6 +150,7 @@ export function CartaoAula({ aula, turma, texto, professor }) {
     <div className="aula sobre-marca">
       <p>{diaLongo(aula.inicio)}</p>
       <p className="hora numeros">{hora(aula.inicio)}</p>
+      <p>até as {hora(aula.inicio + aula.minutos * 60_000)}</p>
       <p>{turma.individual && professor ? <>{turma.experimental ? 'Aula experimental com' : 'Com'} <b>{turma.nome}</b></> : turma.nome}{aula.assunto && `: ${aula.assunto}`}</p>
       {professor && !turma.individual && alunos.length > 0 && <p>Com <b>{alunos.slice(0, 4).join(', ')}</b>{alunos.length > 4 && ` e mais ${alunos.length - 4}`}</p>}
       <BotaoChamada aula={aula} texto={texto} />
