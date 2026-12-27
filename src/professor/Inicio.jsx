@@ -1,20 +1,35 @@
 import { Link } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { alunosDa, entregaDe, faltamEntregar, paraCorrigir, proximasAulas, ultimaAtividade } from '../lib/consultas.js';
 import { DIAS_SEMANA, horaCurta, quando } from '../lib/datas.js';
-import { Avatar, CartaoAula, Selo, Topo, Vazio } from '../ui/Pecas.jsx';
+import { Avatar, CartaoAula, Selo, Topo, Vazio, useTelefone } from '../ui/Pecas.jsx';
 
 export function ItemFila({ entrega, destaque }) {
   const { e } = useDados();
+  const telefone = useTelefone();
   const aluno = e.alunos.find((a) => a.id === entrega.alunoId);
   const pub = e.publicacoes.find((p) => p.id === entrega.pubId);
   const tipos = [entrega.texto && 'Texto', entrega.audio && 'áudio', entrega.arquivo && 'arquivo'].filter(Boolean);
   const rotulo = tipos.length > 1 ? `${tipos.slice(0, -1).join(', ')} e ${tipos.at(-1)}` : `Só ${tipos[0].toLowerCase()}`;
+  const selo = rotulo.replace(/^./, (c) => c.toUpperCase());
+  // No telefone a linha inteira é o botão.
+  if (telefone) {
+    return (
+      <li className="linha-toque">
+        <Link to={`/professor/corrigir/${entrega.id}`} aria-label={`Corrigir ${aluno.nome}`}>
+          <Avatar nome={aluno.nome} />
+          <span className="meio"><b>{aluno.nome}</b><span className="suave menor">{pub.titulo}<br />{selo} · {quando(entrega.enviadaEm)}</span></span>
+          <ChevronRight size={20} aria-hidden="true" />
+        </Link>
+      </li>
+    );
+  }
   return (
     <li>
       <Avatar nome={aluno.nome} />
       <div className="meio"><b>{aluno.nome}</b><span className="suave menor">{pub.titulo} · entregou {quando(entrega.enviadaEm)}</span></div>
-      <Selo>{rotulo.replace(/^./, (c) => c.toUpperCase())}</Selo>
+      <Selo>{selo}</Selo>
       <Link className={`btn ${destaque ? 'forte' : ''}`} to={`/professor/corrigir/${entrega.id}`} aria-label={`Corrigir ${aluno.nome}`}>Corrigir</Link>
     </li>
   );
@@ -41,13 +56,22 @@ export function Inicio() {
   const { e, acoes, avisar } = useDados();
   const fila = paraCorrigir(e);
   const aula = proximasAulas(e, Date.now())[0];
+  const telefone = useTelefone();
   const pendentes = e.turmas.map((t) => ultimaAtividade(e, t.id)).filter(Boolean)
     .map((pub) => ({ pub, faltam: faltamEntregar(e, pub) })).filter((x) => x.faltam.length);
+  const proxima = (
+    <section className="bloco">
+      <h2>Próxima aula</h2>
+      {aula ? <CartaoAula aula={aula} turma={e.turmas.find((t) => t.id === aula.turmaId)} texto="Abrir chamada" />
+        : <Vazio titulo="Nenhuma aula marcada"><Link className="btn" to="/professor/agenda">Marcar aula</Link></Vazio>}
+    </section>
+  );
   return (
     <>
       <Topo titulo={`Olá, ${e.ajustes.nome}`}><Link className="btn forte" to="/professor/publicar">Publicar</Link></Topo>
       <div className="colunas lado">
         <div>
+          {telefone && proxima}
           <section className="bloco">
             <div className="linha-titulo"><h2>Para corrigir</h2>{fila.length > 4 && <Link className="link" to="/professor/corrigir">Ver todas ({fila.length})</Link>}</div>
             {fila.length ? <ul className="lista">{fila.slice(0, 4).map((x, i) => <ItemFila key={x.id} entrega={x} destaque={i === 0} />)}</ul>
@@ -59,11 +83,7 @@ export function Inicio() {
           </section>
         </div>
         <div>
-          <section className="bloco">
-            <h2>Próxima aula</h2>
-            {aula ? <CartaoAula aula={aula} turma={e.turmas.find((t) => t.id === aula.turmaId)} texto="Abrir chamada" />
-              : <Vazio titulo="Nenhuma aula marcada"><Link className="btn" to="/professor/agenda">Marcar aula</Link></Vazio>}
-          </section>
+          {!telefone && proxima}
           {pendentes.map(({ pub, faltam }) => {
             const lembrou = faltam.every((a) => e.lembretes.some((l) => l.pubId === pub.id && l.alunoId === a.id));
             return (

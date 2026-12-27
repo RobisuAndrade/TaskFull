@@ -4,9 +4,55 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { deCampos, diaLongo, diaMes, hora, inicioDaSemana, inicioDoDia, mesmoDia, nomeDia, paraCampoData, somaDias } from '../lib/datas.js';
 import { linkMeet } from '../lib/links.js';
-import { BotaoChamada, Campo, LinkAgenda, Selo, Topo, Vazio, useEnvio } from '../ui/Pecas.jsx';
+import { BotaoChamada, Campo, LinkAgenda, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 
-export function Semana({ inicio, aulas, entregas, turmas, escolhida, aoEscolher, linkEntrega }) {
+// No telefone: os sete dias em uma faixa e, embaixo, só o que há no dia tocado.
+function SemanaTelefone({ inicio, aulas, entregas, turmas, escolhida, aoEscolher, linkEntrega }) {
+  const agora = Date.now();
+  const dias = Array.from({ length: 7 }, (_, i) => somaDias(inicio, i));
+  const aulasDe = (d) => aulas.filter((a) => mesmoDia(a.inicio, d)).sort((a, b) => a.inicio - b.inicio);
+  const entregasDe = (d) => entregas.filter((p) => mesmoDia(p.prazo, d));
+  const [tocado, setTocado] = useState(null);
+  const daEscolhida = aulas.find((a) => a.id === escolhida)?.inicio;
+  const dia = dias.find((d) => daEscolhida && mesmoDia(d, daEscolhida)) ?? dias.find((d) => d === tocado)
+    ?? dias.find((d) => mesmoDia(d, agora)) ?? dias.find((d) => aulasDe(d).length || entregasDe(d).length) ?? dias[0];
+  const doDia = aulasDe(dia);
+  const prazos = entregasDe(dia);
+  return (
+    <>
+      <div className="faixa-dias">
+        {dias.map((d) => {
+          const n = aulasDe(d).length;
+          const m = entregasDe(d).length;
+          return (
+            <button type="button" key={d} className={mesmoDia(d, agora) ? 'hoje' : ''} aria-pressed={d === dia} aria-label={`${diaLongo(d)}${n ? `, ${n} ${n === 1 ? 'aula' : 'aulas'}` : ''}${m ? ', dia de entrega' : ''}`}
+              onClick={() => { setTocado(d); aoEscolher(aulasDe(d).length === 1 ? aulasDe(d)[0].id : null); }}>
+              {nomeDia(d).slice(0, 3)}<b className="numeros">{new Date(d).getDate()}</b>
+              <span className="pontos">{n > 0 && <i />}{m > 0 && <i className="entrega" />}</span>
+            </button>
+          );
+        })}
+      </div>
+      <h3 style={{ margin: '20px 0 10px' }}>{diaLongo(dia)}</h3>
+      <div className="form" style={{ gap: 8 }}>
+        {doDia.map((a) => (
+          <button type="button" key={a.id} className={`evento ${a.inicio + a.minutos * 60_000 < agora ? 'passou' : ''}`} aria-pressed={escolhida === a.id} onClick={() => aoEscolher(a.id)}>
+            <b className="numeros">{hora(a.inicio)}</b><span>{turmas.find((t) => t.id === a.turmaId)?.nome}{a.assunto && <small>{a.assunto}</small>}</span>
+          </button>
+        ))}
+        {prazos.map((p) => <Link key={p.id} className="evento entrega" to={linkEntrega(p)}><b>Entrega</b><span>{p.titulo}</span></Link>)}
+        {!doDia.length && !prazos.length && <p className="suave">Nada marcado neste dia.</p>}
+      </div>
+    </>
+  );
+}
+
+export function Semana(props) {
+  const telefone = useTelefone();
+  return telefone ? <SemanaTelefone key={props.inicio} {...props} /> : <SemanaComputador {...props} />;
+}
+
+function SemanaComputador({ inicio, aulas, entregas, turmas, escolhida, aoEscolher, linkEntrega }) {
   const agora = Date.now();
   return (
     <div className="semana">
@@ -97,6 +143,7 @@ export function CartaoGoogle() {
 
 export function Agenda() {
   const { e, acoes, avisar } = useDados();
+  const telefone = useTelefone();
   const [semana, setSemana] = useState(() => inicioDaSemana(Date.now()));
   const [escolhida, setEscolhida] = useState(null);
   const [modo, setModo] = useState('ver'); // ver, nova, editar
@@ -105,7 +152,7 @@ export function Agenda() {
   const entregas = e.publicacoes.filter((p) => p.status === 'publicada' && p.prazo);
   // Em tela menor o painel fica embaixo da semana: rola até ele quando abre algo.
   const painel = useRef();
-  useEffect(() => { if (escolhida || modo !== 'ver') painel.current?.scrollIntoView({ block: 'nearest' }); }, [escolhida, modo]);
+  useEffect(() => { if ((escolhida && !telefone) || modo !== 'ver') painel.current?.scrollIntoView({ block: 'nearest' }); }, [escolhida, modo, telefone]);
   const salvou = (inicio) => { setModo('ver'); setSemana(inicioDaSemana(inicioDoDia(inicio))); };
   if (!e.turmas.length) return <><Topo titulo="Agenda" /><Vazio titulo="Crie uma turma primeiro"><Link className="btn" to="/professor/turmas">Criar turma</Link></Vazio></>;
   return (
@@ -113,7 +160,7 @@ export function Agenda() {
       <Topo titulo="Agenda"><button type="button" className="btn forte" onClick={() => { setModo('nova'); setEscolhida(null); }}>Nova aula</button></Topo>
       <div className="colunas lado agenda">
         <section aria-label="Semana">
-          <NavegarSemana inicio={semana} aoMudar={setSemana} />
+          <NavegarSemana inicio={semana} aoMudar={(s) => { setSemana(s); setEscolhida(null); }} />
           <Semana inicio={semana} aulas={e.aulas} entregas={entregas} turmas={e.turmas} escolhida={escolhida} aoEscolher={(id) => { setEscolhida(id); setModo('ver'); }} linkEntrega={(p) => `/professor/publicar/${p.id}`} />
         </section>
         <div className="painel-agenda" ref={painel}>
@@ -134,7 +181,7 @@ export function Agenda() {
               </div>
             </section>
           )}
-          {modo === 'ver' && !aula && <p className="suave">Toque em uma aula para abrir a chamada, mudar o horário ou desmarcar.</p>}
+          {modo === 'ver' && !aula && !telefone && <p className="suave">Toque em uma aula para abrir a chamada, mudar o horário ou desmarcar.</p>}
           {modo === 'ver' && <CartaoGoogle />}
         </div>
       </div>

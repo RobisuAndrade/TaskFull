@@ -5,7 +5,7 @@ import { useDados } from '../lib/contexto.jsx';
 import { alunosDa } from '../lib/consultas.js';
 import { deCampos, paraCampoData, prazo, somaDias } from '../lib/datas.js';
 import { linkSeguro } from '../lib/links.js';
-import { Campo, Ficha, NaoAchei, Selo, Topo, Vazio, useEnvio } from '../ui/Pecas.jsx';
+import { Campo, Ficha, NaoAchei, Selo, Topo, Vazio, focarErro, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 
 export function Publicar() {
   const { e } = useDados();
@@ -20,6 +20,7 @@ export function Publicar() {
 function Formulario({ base, editando, turmaInicial }) {
   const { e, acoes, avisar, demo } = useDados();
   const [enviando, enviar] = useEnvio();
+  const telefone = useTelefone();
   const navegar = useNavigate();
   const idArquivo = useId();
   const idTemas = useId();
@@ -52,6 +53,7 @@ function Formulario({ base, editando, turmaInicial }) {
       if (!atividade && !f.texto.trim() && !link && !f.anexos.length) x.texto = 'Escreva algo, coloque um link ou anexe um arquivo.';
     }
     setErros(x);
+    if (Object.keys(x).length) focarErro();
     if (Object.keys(x).length) return avisar('Falta acertar um campo. Veja o aviso em vermelho.');
     enviar(async () => {
     const ok = await acoes.salvarPublicacao({
@@ -65,9 +67,11 @@ function Formulario({ base, editando, turmaInicial }) {
     });
   };
 
+  const excluir = editando && !confirmar && <button type="button" className="btn perigo" style={{ justifySelf: 'start' }} onClick={() => setConfirmar(true)}>Excluir</button>;
+
   return (
     <>
-      <Topo titulo={editando ? 'Editar publicação' : 'Nova publicação'} voltar={editando ? `/professor/turmas/${base.turmaId}` : undefined}>
+      <Topo titulo={editando ? 'Editar publicação' : telefone ? 'Publicar' : 'Nova publicação'} voltar={editando ? `/professor/turmas/${base.turmaId}` : turmaInicial ? `/professor/turmas/${turmaInicial}` : '/professor'}>
         {!publicada && (
           <div className="alternar" role="radiogroup" aria-label="Tipo de publicação">
             {[['material', 'Material'], ['atividade', 'Atividade']].map(([v, r]) => <Ficha key={v} tipo="radio" name="tipo" checked={f.tipo === v} onChange={() => poe({ tipo: v })}>{r}</Ficha>)}
@@ -109,11 +113,12 @@ function Formulario({ base, editando, turmaInicial }) {
               <div className="duplo"><Campo rotulo="Entregar até" type="date" value={f.data} erro={erros.data} dica="Vale até o fim do dia." onChange={muda('data')} /></div>
             </>
           )}
-          <div className="fichas">
+          <div className="fichas barra-acao">
             <button className="btn forte" disabled={enviando}>{publicada ? 'Salvar mudanças' : total ? `Publicar para ${total} ${total === 1 ? 'aluno' : 'alunos'}` : 'Publicar'}</button>
-            {!publicada && <button type="button" className="btn" disabled={enviando} onClick={() => salvar('rascunho')}>Salvar rascunho</button>}
-            {editando && !confirmar && <button type="button" className="btn perigo" onClick={() => setConfirmar(true)}>Excluir</button>}
+            {!publicada && <button type="button" className="btn" disabled={enviando} onClick={() => salvar('rascunho')}>{telefone ? 'Rascunho' : 'Salvar rascunho'}</button>}
+            {!telefone && excluir}
           </div>
+          {telefone && excluir}
           {confirmar && (
             <div className="cartao" role="alert">
               <b>Excluir “{base.titulo}”?</b>
@@ -125,8 +130,8 @@ function Formulario({ base, editando, turmaInicial }) {
             </div>
           )}
         </form>
-        <section aria-label="Como o aluno vê">
-          <h2 style={{ marginBottom: 10 }}>Como o aluno vê</h2>
+        <details className="previa-aluno" open={!telefone}>
+          <summary><h2>Como o aluno vê</h2></summary>
           <div className="cartao">
             {atividade && <Selo cor="sol">Pendente</Selo>}
             <h3 style={{ marginTop: atividade ? 10 : 0 }}>{f.titulo || 'Título'}</h3>
@@ -135,7 +140,7 @@ function Formulario({ base, editando, turmaInicial }) {
             {f.anexos.map((a) => <div className="anexo menor" style={{ marginTop: 8 }} key={a}><FileText size={16} aria-hidden="true" />{a}</div>)}
             {atividade && <div className="btn forte cheio" aria-hidden="true" style={{ marginTop: 14, pointerEvents: 'none' }}>Responder</div>}
           </div>
-        </section>
+        </details>
       </div>
     </>
   );

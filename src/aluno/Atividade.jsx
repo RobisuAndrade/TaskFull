@@ -68,8 +68,10 @@ function Responder({ pub, aluno, entrega, aoEntregar }) {
             <p className="suave menor">Na demonstração só o nome do arquivo é guardado.</p>
           </div>
         )}
-        {erro && <p className="erro" role="alert">{erro}</p>}
-        <button className="btn forte cheio" disabled={enviando}>{enviando ? 'Enviando' : 'Entregar'}</button>
+        <div className="barra-acao">
+          {erro && <p className="erro" role="alert">{erro}</p>}
+          <button className="btn forte cheio" disabled={enviando}>{enviando ? 'Enviando' : 'Entregar'}</button>
+        </div>
         <p className="suave menor">Se sair no meio, sua resposta fica guardada neste aparelho.</p>
       </form>
     </>

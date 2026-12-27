@@ -5,7 +5,7 @@ import { useDados } from '../lib/contexto.jsx';
 import { alunosDa, correcaoDe, entregaDe, media, porTema, publicadasDa } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { DIAS_SEMANA, horaCurta, prazo } from '../lib/datas.js';
-import { Avatar, Campo, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useEnvio } from '../ui/Pecas.jsx';
+import { Avatar, Campo, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 import { CartaoTurma } from './Inicio.jsx';
 
 export function Turmas() {
@@ -105,9 +105,36 @@ function Alunos({ turma }) {
 
 function Notas({ turma }) {
   const { e } = useDados();
+  const telefone = useTelefone();
   const alunos = alunosDa(e, turma.id);
   const atividades = publicadasDa(e, turma.id).filter((p) => p.tipo === 'atividade').sort((a, b) => a.criadaEm - b.criadaEm);
   if (!alunos.length || !atividades.length) return <Vazio titulo="Ainda não há notas">Elas aparecem aqui depois da primeira correção.</Vazio>;
+  const situacaoDe = (a, p) => {
+    const x = entregaDe(e, p.id, a.id);
+    const c = x && correcaoDe(e, x.id);
+    return { x, texto: !x ? 'Falta' : !c ? 'Corrigir' : c.nota === null ? 'Sem nota' : mostrarNota(c.nota) };
+  };
+  // No telefone, um cartão por aluno no lugar da tabela larga.
+  if (telefone) {
+    return (
+      <div className="form" style={{ gap: 12 }}>
+        {alunos.map((a) => {
+          const m = media(e, a.id);
+          return (
+            <section className="cartao notas-aluno numeros" key={a.id}>
+              <div className="linha-titulo"><h3>{a.nome}</h3><span className="suave">{m === null ? 'Sem média' : <>Média <b>{mostrarNota(Math.round(m * 10) / 10)}</b></>}</span></div>
+              <ul>
+                {atividades.map((p) => {
+                  const { x, texto } = situacaoDe(a, p);
+                  return <li key={p.id}>{x ? <Link to={`/professor/corrigir/${x.id}`}><span>{p.titulo}</span><b>{texto}</b></Link> : <div className="suave"><span>{p.titulo}</span><span>{texto}</span></div>}</li>;
+                })}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    );
+  }
   return (
     <div className="rolar" tabIndex={0} role="region" aria-label="Notas da turma">
       <table className="numeros">
@@ -119,9 +146,8 @@ function Notas({ turma }) {
               <tr key={a.id}>
                 <th scope="row">{a.nome}</th>
                 {atividades.map((p) => {
-                  const x = entregaDe(e, p.id, a.id);
-                  const c = x && correcaoDe(e, x.id);
-                  return <td key={p.id}>{c ? <Link to={`/professor/corrigir/${x.id}`} aria-label={`Abrir a correção de ${a.nome}: ${c.nota === null ? 'sem nota' : mostrarNota(c.nota)}`}>{c.nota === null ? 'Sem nota' : mostrarNota(c.nota)}</Link> : x ? <Link to={`/professor/corrigir/${x.id}`}>Corrigir</Link> : <span className="suave">Falta</span>}</td>;
+                  const { x, texto } = situacaoDe(a, p);
+                  return <td key={p.id}>{x ? <Link to={`/professor/corrigir/${x.id}`} aria-label={`${a.nome}, ${p.titulo}: ${texto}`}>{texto}</Link> : <span className="suave">{texto}</span>}</td>;
                 })}
                 <td><b>{m === null ? '' : mostrarNota(Math.round(m * 10) / 10)}</b></td>
               </tr>

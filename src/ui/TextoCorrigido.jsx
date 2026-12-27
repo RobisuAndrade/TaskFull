@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
+import { useTelefone } from './Pecas.jsx';
 import { desmarcar, dividir, ehEspaco, marcar, montar } from '../lib/correcao.js';
 
 const Marca = ({ marca, texto }) => (
@@ -13,6 +14,7 @@ export function TextoCorrigido({ texto, marcas, idioma }) {
 export function CanetaVermelha({ texto, marcas, idioma, aoMudar }) {
   const [sel, setSel] = useState(null); // { ini, fim, novo, existente }
   const [arraste, setArraste] = useState(null);
+  const telefone = useTelefone();
   const partes = dividir(texto);
 
   const abrir = (ini, fim = ini) => {
@@ -55,7 +57,7 @@ export function CanetaVermelha({ texto, marcas, idioma, aoMudar }) {
           return <span key={t.i} data-i={t.i} role="button" tabIndex={0} className={dentro(t.i) ? 'escolhido' : ''} onKeyDown={(ev) => tecla(ev, t.i)} onClick={() => abrir(t.i)}>{t.texto}</span>;
         })}
       </div>
-      {!sel && <p className="suave menor" style={{ marginTop: 6 }}>Toque em uma palavra para corrigir, ou arraste por cima de várias.</p>}
+      {!sel && <p className="suave menor" style={{ marginTop: 6 }}>{telefone ? 'Toque em uma palavra para corrigir.' : 'Clique em uma palavra para corrigir, ou arraste por cima de várias.'}</p>}
       {sel && (
         <form className="caneta" onSubmit={(ev) => { ev.preventDefault(); aplicar(sel.novo.trim()); }}>
           <div className="campo">

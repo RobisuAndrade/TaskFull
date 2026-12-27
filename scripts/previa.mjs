@@ -7,7 +7,7 @@ let html = readFileSync(`${pasta}/index.html`, 'utf8');
 let js = '';
 html = html
   .replace('</title>', `</title><meta name="claude:search" content="${busca}">`)
-  .replace(/<link rel="icon"[^>]*>\s*/, '')
+  .replace(/<link rel="(icon|apple-touch-icon|manifest)"[^>]*>\s*/g, '')
   .replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g, (_, h) => `<style>${readFileSync(pasta + h, 'utf8')}</style>`)
   .replace(/<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/g, (_, s) => { js += readFileSync(pasta + s, 'utf8'); return ''; })
   .replace('</body>', () => `<script type="module">${js.replaceAll('</script', '<\\/script')}</script></body>`);

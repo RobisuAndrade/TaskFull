@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, CalendarPlus, Check, ChevronLeft, FileText, Link2, Pencil, Play, Video } from 'lucide-react';
 import { diaLongo, hora } from '../lib/datas.js';
@@ -14,6 +14,14 @@ export function Avatar({ nome, cor }) {
 export const Selo = ({ cor = '', children }) => <span className={`selo ${cor}`}>{children}</span>;
 
 export const Carregando = () => <div className="carregando" role="status"><span className="so-leitor">Carregando</span><i /><i /><i /></div>;
+
+// Telefone e tablet em pé usam telas próprias; o mesmo limite está em estilo.css.
+const telaPequena = window.matchMedia('(max-width: 899px)');
+const ouvirTela = (fn) => { telaPequena.addEventListener('change', fn); return () => telaPequena.removeEventListener('change', fn); };
+export const useTelefone = () => useSyncExternalStore(ouvirTela, () => telaPequena.matches);
+
+// Leva até o primeiro campo com erro, que no telefone pode estar fora da tela.
+export const focarErro = () => setTimeout(() => document.querySelector('main [aria-invalid="true"]')?.focus(), 50);
 
 // Trava o botão enquanto a gravação não termina, para não enviar duas vezes.
 export function useEnvio() {

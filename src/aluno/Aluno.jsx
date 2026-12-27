@@ -5,7 +5,7 @@ import { useDados } from '../lib/contexto.jsx';
 import { correcaoDe, entregaDe, media, porTema, proximasAulas, publicadasDa, situacao } from '../lib/consultas.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { diaLongo, hora, inicioDaSemana, prazo, quando } from '../lib/datas.js';
-import { BotaoChamada, CartaoAula, ConteudoPub, IconePub, LinkAgenda, NaoAchei, Selo, Topo, Vazio, formatoDe } from '../ui/Pecas.jsx';
+import { BotaoChamada, CartaoAula, ConteudoPub, IconePub, LinkAgenda, NaoAchei, Selo, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
 import { NavegarSemana, Semana } from '../professor/Agenda.jsx';
 
 export function useAluno() {
@@ -110,6 +110,7 @@ export function MaterialAluno() {
 export function AgendaAluno() {
   const { e } = useDados();
   const { turma, pubs } = useAluno();
+  const telefone = useTelefone();
   const [semana, setSemana] = useState(() => inicioDaSemana(Date.now()));
   const [escolhida, setEscolhida] = useState(null);
   const aulas = e.aulas.filter((a) => a.turmaId === turma.id);
@@ -117,7 +118,7 @@ export function AgendaAluno() {
   return (
     <>
       <Topo titulo="Agenda" sub={turma.nome} />
-      <NavegarSemana inicio={semana} aoMudar={setSemana} />
+      <NavegarSemana inicio={semana} aoMudar={(s) => { setSemana(s); setEscolhida(null); }} />
       <Semana inicio={semana} aulas={aulas} entregas={pubs.filter((p) => p.prazo)} turmas={e.turmas} escolhida={escolhida} aoEscolher={setEscolhida} linkEntrega={(p) => `/aluno/atividade/${p.id}`} />
       {aula ? (
         <section className="cartao estreito" style={{ marginTop: 20 }} aria-label="Aula escolhida">
@@ -125,7 +126,7 @@ export function AgendaAluno() {
           <p className="suave">{aula.minutos} minutos{aula.assunto && ` · ${aula.assunto}`}</p>
           <div className="form" style={{ gap: 8, marginTop: 14 }}><BotaoChamada aula={aula} texto="Entrar na chamada" /><LinkAgenda aula={aula} turma={turma} className="btn cheio" /></div>
         </section>
-      ) : <p className="suave" style={{ marginTop: 14 }}>Toque em uma aula para entrar na chamada ou pôr na sua agenda.</p>}
+      ) : !telefone && <p className="suave" style={{ marginTop: 14 }}>Toque em uma aula para entrar na chamada ou pôr na sua agenda.</p>}
     </>
   );
 }
