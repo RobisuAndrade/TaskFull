@@ -38,7 +38,7 @@ export function Casca({ papel }) {
         <Link className="logo" to={`/${papel}`}>{e.ajustes.espaco}</Link>
         <nav aria-label="Menu">
           {MENU[papel].map(([para, rotulo, Icone]) => (
-            <NavLink key={para} to={`/${papel}/${para}`} end={!para}>
+            <NavLink key={para} to={para ? `/${papel}/${para}` : `/${papel}`} end={!para}>
               <Icone size={20} aria-hidden="true" />{rotulo}
               {para === 'corrigir' && fila > 0 && <span className="contador" aria-label={`${fila} para corrigir`}>{fila}</span>}
               {para === 'contas' && pedidos > 0 && <span className="contador" aria-label={`${pedidos} esperando liberação`}>{pedidos}</span>}
