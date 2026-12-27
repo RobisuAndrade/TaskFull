@@ -463,6 +463,106 @@
           }
         }
       }
+    },
+    "lousas": {
+      "$t": {
+        ".read": "auth != null && (root.child('turmas').child($t).child('professorId').val() === auth.uid && root.child('liberados').child(auth.uid).val() === true)",
+        "$l": {
+          ".write": "auth != null && (root.child('turmas').child($t).child('professorId').val() === auth.uid && root.child('liberados').child(auth.uid).val() === true)",
+          ".validate": "newData.hasChildren(['criadaEm', 'mudadaEm'])",
+          "criadaEm": {
+            ".validate": "newData.isNumber()"
+          },
+          "mudadaEm": {
+            ".validate": "newData.isNumber()"
+          },
+          "titulo": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "textos": {
+            "$x": {
+              ".validate": "newData.hasChildren(['x', 'y', 'texto'])",
+              "x": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1200"
+              },
+              "y": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20000"
+              },
+              "texto": {
+                ".validate": "newData.isString() && newData.val().length <= 4000 && newData.val().length > 0"
+              },
+              "cor": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z]+$/) && newData.val().length <= 12"
+              },
+              "tam": {
+                ".validate": "newData.val() === 'p' || newData.val() === 'm' || newData.val() === 'g'"
+              },
+              "$outro": {
+                ".validate": false
+              }
+            }
+          },
+          "$outro": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "lousasDesenhos": {
+      "$t": {
+        "$l": {
+          ".read": "auth != null && (root.child('turmas').child($t).child('professorId').val() === auth.uid && root.child('liberados').child(auth.uid).val() === true)",
+          ".write": "auth != null && (root.child('turmas').child($t).child('professorId').val() === auth.uid && root.child('liberados').child(auth.uid).val() === true)",
+          "$d": {
+            ".validate": "newData.hasChildren(['tipo', 'cor', 'pontos']) || newData.hasChildren(['tipo', 'x', 'y', 'w', 'h', 'src'])",
+            "tipo": {
+              ".validate": "newData.val() === 'imagem' ? newData.parent().hasChild('src') : ((newData.val() === 'caneta' || newData.val() === 'marca') && newData.parent().hasChild('pontos'))"
+            },
+            "cor": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-z]+$/) && newData.val().length <= 12"
+            },
+            "pontos": {
+              ".validate": "newData.isString() && newData.val().length <= 20000 && newData.val().matches(/^[0-9]+,[0-9]+/)"
+            },
+            "x": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1200"
+            },
+            "y": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20000"
+            },
+            "w": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1200"
+            },
+            "h": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 20000"
+            },
+            "src": {
+              ".validate": "newData.isString() && newData.val().length <= 200000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "guias": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$g": {
+          ".write": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
+          ".validate": "newData.hasChildren(['nome', 'texto'])",
+          "nome": {
+            ".validate": "newData.isString() && newData.val().length <= 30 && newData.val().length > 0"
+          },
+          "texto": {
+            ".validate": "newData.isString() && newData.val().length <= 4000 && newData.val().length > 0"
+          },
+          "$outro": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }

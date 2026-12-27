@@ -14,6 +14,7 @@ import { Materiais } from './professor/Materiais.jsx';
 import { Ajustes } from './professor/Ajustes.jsx';
 import { PainelAdmin, ProfessorAdmin, ProfessoresAdmin } from './admin/Admin.jsx';
 import { ContasAdmin } from './admin/Contas.jsx';
+import { Lousa } from './lousa/Lousa.jsx';
 import { ConviteProfessor } from './ConviteProfessor.jsx';
 import { AgendaAluno, ContaAluno, InicioAluno, MateriaisAluno, MaterialAluno, NotasAluno } from './aluno/Aluno.jsx';
 import { AtividadeAluno } from './aluno/Atividade.jsx';
@@ -50,6 +51,7 @@ export function App() {
           <Route path="ajustes" element={<Ajustes />} />
           <Route path="*" element={<NaoAchei para="/professor" />} />
         </Route>
+        <Route path="/professor/lousa/:turmaId/:lousaId?" element={<Lousa />} />
         {fase === 'admin' && (
           <Route path="/admin" element={<Casca papel="admin" />}>
             <Route index element={<PainelAdmin />} />

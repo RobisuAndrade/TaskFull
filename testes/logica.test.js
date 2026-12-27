@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { desmarcar, dividir, lerNota, marcar, montar } from '../src/lib/correcao.js';
 import { arquivoAgenda, eventoDaAula, lerEvento, linkArquivo, linkGoogleAgenda, responderAgenda, seguidas } from '../src/lib/agenda.js';
+import { anotacoes, curva, encosta, escreverPontos, fundo, lerPontos, linkGoogle, lousaDeHoje } from '../src/lib/lousa.js';
+import { guiasProntas } from '../src/lib/guias.js';
 import { linkMeet, linkSeguro } from '../src/lib/links.js';
 import { deCampos, inicioDaSemana, paraCampoData, proximoDiaSemana } from '../src/lib/datas.js';
 import { emailDoLogin, montarAdmin, quandoDoId } from '../src/lib/admin.js';
@@ -191,4 +193,33 @@ test('endereço da agenda recusa dados estranhos e não deixa criar linhas novas
   assert.equal(ler({ meet: 'https://golpe.com' }).meet, '');
   assert.doesNotMatch(arquivoAgenda(ler({ titulo: 'Aula: A2\r\nATTACH:x', detalhes: 'a\r\nATTACH:x' })), /^ATTACH/m);
   assert.equal(responderAgenda('/api/agenda').status, 400);
+});
+
+test('lousa: desenho vai e volta do banco, e a borracha só pega o que encosta', () => {
+  const ps = lerPontos(escreverPontos([[1.4, 2.6], [100, 3]]));
+  assert.deepEqual(ps, [[1, 3], [100, 3]]);
+  assert.ok(encosta(ps, [50, 8], 6));
+  assert.ok(!encosta(ps, [50, 30], 6));
+  assert.ok(encosta([[5, 5]], [6, 6], 6));
+  assert.match(curva([[1, 1]]), /^M1 1h/);
+  assert.equal(curva([[0, 0], [10, 10], [20, 0]]), 'M0 0Q10 10 15 5L20 0');
+});
+
+test('lousa: anotações em ordem de leitura, lugar livre embaixo de tudo e lousa do dia', () => {
+  const textos = { b: { x: 0, y: 200, texto: 'dois', tam: 'm' }, a: { x: 0, y: 10, texto: 'um ', tam: 'm' } };
+  assert.equal(anotacoes({ textos }), 'um\ndois');
+  assert.equal(anotacoes({}), '');
+  assert.equal(fundo(null, null), 0);
+  assert.ok(fundo(textos, null) >= 239);
+  assert.equal(fundo(textos, { i: { tipo: 'imagem', y: 300, h: 200 }, r: { tipo: 'caneta', pontos: '0,10 5,400' } }), 500);
+  const lousas = { velha: { criadaEm: agora - 86_400_000 }, hoje: { criadaEm: agora - 1000 } };
+  assert.equal(lousaDeHoje(lousas, agora).id, 'hoje');
+  assert.equal(lousaDeHoje({ velha: lousas.velha }, agora), undefined);
+});
+
+test('busca no Google leva acentos certos, e as guias de espanhol só aparecem para espanhol', () => {
+  assert.equal(linkGoogle('pesquisa', ' ¿qué  tal? & más '), `https://www.google.com/search?q=${encodeURIComponent('¿qué tal? & más')}`);
+  assert.match(linkGoogle('traduzir', 'hola', 'es-ES'), /tl=pt/);
+  assert.ok(guiasProntas('es-ES').length > 5);
+  assert.deepEqual(guiasProntas('fr-FR').map((g) => g.id), ['modelos']);
 });

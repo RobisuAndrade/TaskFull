@@ -31,6 +31,7 @@ Abra http://localhost:5173. Para ver professor e aluno ao mesmo tempo, abra duas
 ## Onde fica cada coisa
 
 - `src/professor`, `src/aluno` e `src/admin`: as telas
+- `src/lousa`: a lousa da aula
 - `src/ui`: peças usadas nos dois lados (áudio, texto corrigido, menu)
 - `src/lib/dadosFirebase.jsx`: lê e grava no banco. `dadosDemo.jsx` faz o mesmo na demonstração
 - `database.rules.json`: quem pode ler e gravar cada coisa
@@ -80,6 +81,14 @@ Em "Turmas", cada turma tem os botões Renomear e Excluir. Excluir esconde a tur
 - **Convite de uma aula** (na agenda, tocando na aula): mostra também o assunto, a data e a hora. Se a aula mudar, o convite muda junto; se for desmarcada ou já tiver passado, mostra só a turma.
 
 Quem abre o link sem conta vê só isso. O link do Meet aparece depois de entrar na turma.
+
+### Lousa da aula
+
+Cada turma tem a aba "Lousa", e o cartão "Próxima aula" tem o botão "Abrir lousa". Só o professor vê a lousa; para mostrar ao aluno, compartilhe a tela na chamada.
+
+- Escrever, desenhar, marca-texto, borracha e imagem (também com Ctrl+V). Tudo é salvo sozinho.
+- A busca abre o Google em uma janela ao lado, porque ele não deixa abrir dentro de outro site.
+- As guias abrem ao passar o mouse (no telefone, no botão "Guias"). "Aulas passadas" mostra o que foi escrito antes naquela turma. As prontas ficam em `src/lib/guias.js`; o professor cria as próprias no site.
 
 ### Salvar a aula na agenda
 

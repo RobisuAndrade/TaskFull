@@ -287,3 +287,33 @@ test('professor bloqueado não volta sozinho com um link', async () => {
   await nega(bloqueado.mudar(usar('c1', 'd'))); // link novo
   await chefe.por('liberados/c1', true);
 });
+
+test('lousa e guias: só o professor da turma lê e grava', async () => {
+  const c = 'lousas/t1/l1';
+  const d = 'lousasDesenhos/t1/l1';
+  const texto = { x: 10, y: 20, texto: 'Hola', cor: 'azul', tam: 'm' };
+  const risco = { tipo: 'caneta', cor: 'tinta', pontos: '1,2 3,4' };
+  const foto = { tipo: 'imagem', x: 0, y: 0, w: 10, h: 10, src: 'data:image/jpeg;base64,AAAA' };
+  await prof.mudar({ [`${c}/criadaEm`]: 1, [`${c}/mudadaEm`]: 1, [`${c}/titulo`]: '', [`${c}/textos/a`]: texto, [`${d}/r`]: risco, [`${d}/f`]: foto });
+  await prof.mudar({ [`${c}/mudadaEm`]: 2, [`${c}/textos/a`]: { ...texto, texto: 'Hola, Ana' } });
+  assert.equal((await prof.ler('lousas/t1')).l1.textos.a.texto, 'Hola, Ana');
+  assert.equal(Object.keys(await prof.ler(d)).length, 2);
+  for (const quem of [outro, ana, chefe, fora]) {
+    await nega(quem.ler('lousas/t1'));
+    await nega(quem.ler(d));
+    await nega(quem.por(`${c}/mudadaEm`, 3));
+    await nega(quem.por(`${d}/x`, risco));
+  }
+  await nega(prof.por(`${c}/textos/b`, { ...texto, texto: 'a'.repeat(4001) }));
+  await nega(prof.por(`${c}/textos/b`, { ...texto, extra: 1 }));
+  await nega(prof.por(`${d}/x`, { ...foto, src: 'https://exemplo.com/a.jpg' }));
+  await nega(prof.por(`${d}/x`, { tipo: 'imagem', cor: 'azul', pontos: '1,2' }));
+  await nega(prof.por(`${d}/x`, { ...risco, pontos: 'oi' }));
+  await prof.mudar({ [c]: null, [d]: null });
+
+  await prof.por('guias/prof/g1', { nome: 'Cores', texto: 'rojo, azul' });
+  assert.ok((await prof.ler('guias/prof')).g1);
+  await nega(outro.ler('guias/prof'));
+  await nega(outro.por('guias/prof/g2', { nome: 'x', texto: 'y' }));
+  await nega(ana.por('guias/ana/g1', { nome: 'x', texto: 'y' }));
+});

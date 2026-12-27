@@ -6,6 +6,7 @@ import { mostrarNota } from '../lib/correcao.js';
 import { DIAS_SEMANA, horaCurta, prazo, quando } from '../lib/datas.js';
 import { Avatar, Campo, Confirmar, IconePub, NaoAchei, Selo, Topo, Vazio, formatoDe, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 import { CopiarLink } from '../ui/CopiarLink.jsx';
+import { ListaLousas } from '../lousa/ListaLousas.jsx';
 import { CartaoTurma } from './Inicio.jsx';
 
 function AcoesTurma({ turma, aoExcluir }) {
@@ -207,7 +208,7 @@ export function Turma() {
   const turma = e.turmas.find((t) => t.id === id);
   if (!turma) return <NaoAchei para="/professor" />;
   const total = alunosDa(e, id).length;
-  const Aba = { alunos: Alunos, notas: Notas }[aba] ?? Conteudo;
+  const Aba = { alunos: Alunos, notas: Notas, lousa: ListaLousas }[aba] ?? Conteudo;
   return (
     <>
       <Topo titulo={turma.nome} sub={`${DIAS_SEMANA[turma.dia]}, ${horaCurta(turma.horario)} · ${total} ${total === 1 ? 'aluno' : 'alunos'}`} voltar="/professor/turmas">
@@ -215,7 +216,7 @@ export function Turma() {
         <Link className="btn forte" to={`/professor/publicar?turma=${id}`}>Publicar</Link>
       </Topo>
       <nav className="abas" aria-label="Partes da turma">
-        {[['conteudo', 'Conteúdo'], ['alunos', 'Alunos'], ['notas', 'Notas']].map(([k, r]) => (
+        {[['conteudo', 'Conteúdo'], ['alunos', 'Alunos'], ['notas', 'Notas'], ['lousa', 'Lousa']].map(([k, r]) => (
           <Link key={k} to={`/professor/turmas/${id}${k === 'conteudo' ? '' : `/${k}`}`} className={aba === k ? 'sim' : ''} aria-current={aba === k ? 'page' : undefined}>{r}</Link>
         ))}
       </nav>
