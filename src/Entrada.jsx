@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from './lib/contexto.jsx';
-import { DIAS_SEMANA, horaCurta } from './lib/datas.js';
+import { aindaVai } from './lib/consultas.js';
 import { Campo } from './ui/Pecas.jsx';
+import { FaixaConvite } from './ui/FaixaConvite.jsx';
 
 const ehEmail = (t) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
 const AvisoSenha = () => <p className="suave menor">Demonstração: a senha não é guardada nem conferida. Não use uma senha sua de verdade.</p>;
@@ -50,12 +51,13 @@ export function Entrar() {
 
 export function Convite() {
   const { e, acoes, avisar } = useDados();
-  const { codigo } = useParams();
+  const { codigo, aulaId } = useParams();
   const navegar = useNavigate();
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [erros, setErros] = useState({});
   const turma = e.turmas.find((t) => t.codigo.toLowerCase() === codigo.toLowerCase());
+  const aula = e.aulas.find((a) => a.id === aulaId && a.turmaId === turma?.id && aindaVai(a));
 
   if (!turma) {
     return (
@@ -82,9 +84,7 @@ export function Convite() {
     <div className="porta">
       <div className="faixa">
         <span className="logo">{e.ajustes.espaco}</span>
-        <p>Você foi convidado para</p>
-        <h1>{turma.nome}</h1>
-        <p>com {e.ajustes.comoChamam}<br />{DIAS_SEMANA[turma.dia]}, {horaCurta(turma.horario)}</p>
+        <FaixaConvite convite={{ ...turma, comoChamam: e.ajustes.comoChamam, cor: e.ajustes.cor }} aula={aula} />
       </div>
       <div className="dentro">
         <form className="form" noValidate onSubmit={entrar}>

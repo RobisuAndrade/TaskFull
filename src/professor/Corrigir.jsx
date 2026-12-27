@@ -81,7 +81,7 @@ function Mesa({ entrega }) {
       </Topo>
       <div className="colunas lado">
         <div>
-          <details className="bloco" style={{ marginBottom: 20 }}><summary className="suave">O que foi pedido</summary><p className="texto-longo" style={{ marginTop: 8 }}>{pub.texto}</p></details>
+          <details className="bloco pedido"><summary className="suave">O que foi pedido</summary><p className="texto-longo" style={{ marginTop: 8 }}>{pub.texto}</p></details>
           {entrega.texto && <section className="bloco"><h2>Texto</h2><CanetaVermelha texto={entrega.texto} idioma={e.ajustes.idioma} marcas={c.marcas} aoMudar={(marcas) => salvar({ marcas })} /></section>}
           {entrega.audio && (
             <section className="bloco">
@@ -93,7 +93,7 @@ function Mesa({ entrega }) {
           )}
           {entrega.arquivo && <section className="bloco"><h2>Arquivo do aluno</h2><div className="anexo"><FileText size={18} aria-hidden="true" />{entrega.arquivo}</div></section>}
         </div>
-        <form className="form" style={{ alignContent: 'start' }} noValidate onSubmit={devolver}>
+        <form className="form acompanha" style={{ alignContent: 'start' }} noValidate onSubmit={devolver}>
           <Campo rotulo="Comentário" filho="textarea" maxLength={3000} value={c.comentario} placeholder={`O que ${aluno.nome} fez bem e o que pode melhorar`} onChange={(ev) => salvar({ comentario: ev.target.value })} />
           {demo && <div className="campo"><span className="rotulo">Comentário por áudio</span><Gravador audio={c.comentarioAudio} fala={c.comentario} aoMudar={(a) => salvar({ comentarioAudio: a })} /></div>}
           <div className="campo">

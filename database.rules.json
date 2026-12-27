@@ -203,6 +203,28 @@
         }
       }
     },
+    "convitesAula": {
+      "$t": {
+        ".read": "auth != null && (root.child('turmas').child($t).child('professorId').val() === auth.uid && root.child('liberados').child(auth.uid).val() === true)",
+        "$a": {
+          ".read": true,
+          ".write": "auth != null && (root.child('turmas').child($t).child('professorId').val() === auth.uid && root.child('liberados').child(auth.uid).val() === true)",
+          ".validate": "newData.hasChildren(['inicio', 'minutos'])",
+          "inicio": {
+            ".validate": "newData.val() === newData.parent().parent().parent().parent().child('aulas').child($t).child($a).child('inicio').val()"
+          },
+          "minutos": {
+            ".validate": "newData.val() === newData.parent().parent().parent().parent().child('aulas').child($t).child($a).child('minutos').val()"
+          },
+          "assunto": {
+            ".validate": "newData.val() === newData.parent().parent().parent().parent().child('aulas').child($t).child($a).child('assunto').val()"
+          },
+          "$outro": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "usuarios": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

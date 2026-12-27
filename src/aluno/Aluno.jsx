@@ -126,7 +126,7 @@ export function AgendaAluno() {
           <p className="suave">{aula.minutos} minutos{aula.assunto && ` · ${aula.assunto}`}</p>
           <div className="form" style={{ gap: 8, marginTop: 14 }}><BotaoChamada aula={aula} texto="Entrar na chamada" /><LinkAgenda aula={aula} turma={turma} className="btn cheio" /></div>
         </section>
-      ) : !telefone && <p className="suave" style={{ marginTop: 14 }}>Toque em uma aula para entrar na chamada ou pôr na sua agenda.</p>}
+      ) : !telefone && <p className="suave" style={{ marginTop: 14 }}>Clique em uma aula para entrar na chamada ou pôr na sua agenda.</p>}
     </>
   );
 }

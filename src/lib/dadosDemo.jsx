@@ -86,6 +86,7 @@ export function ProvedorDemo({ children }) {
       marcarCorrecaoVista: (entregaId) => mudar((e) => { if (e.correcoes[entregaId]) e.correcoes[entregaId].vista = true; }),
       salvarAulas: (aulas) => mudar((e) => { for (const a of aulas) e.aulas.push({ id: novoId(), ...a }); }),
       mudarAula: (id, dados) => mudar((e) => { Object.assign(e.aulas.find((a) => a.id === id), dados); }),
+      convidarParaAula: () => true,
       excluirAula: (id) => mudar((e) => { e.aulas = e.aulas.filter((a) => a.id !== id); }),
     };
   }, []);
