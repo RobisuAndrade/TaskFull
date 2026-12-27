@@ -437,6 +437,12 @@ test('folga e contato: só o professor vê; o aluno vê apenas a aula cancelada 
   await nega(ana.por('contatos/ana/bia', { telefone: '1', email: '' }));
   await nega(prof.por('diasFora/prof/f2', { ...folga, tipo: 'outro' }));
   await nega(prof.por('diasFora/prof/f2', { ...folga, ate: '2027-01-04' }));
+  await prof.por('diasFora/prof/f3', { ...folga, horaDe: '14:00', horaAte: '16:30' });
+  for (const horas of [{ horaDe: '14:00' }, { horaAte: '16:00' }, { horaDe: '16:00', horaAte: '14:00' }, { horaDe: '14:00', horaAte: '25:00' }]) await nega(prof.por('diasFora/prof/f3', { ...folga, ...horas }));
+  await prof.por('diasFora/prof/f3', null);
+  await prof.por('aulas/t1/cancela/remarcadaDe', futuro);
+  await nega(prof.por('aulas/t1/cancela/remarcadaDe', 'ontem'));
+  await nega(ana.por('aulas/t1/cancela/remarcadaDe', 1));
   await nega(prof.por('aulas/t1/cancela/semAula', { ...semAula, recado: 'x'.repeat(301) }));
   await nega(prof.por('contatos/prof/ana', { telefone: 'javascript:', email: '' }));
   await prof.mudar({ 'diasFora/prof/f1': null, 'aulas/t1/cancela/semAula': null, 'contatos/prof/ana': null });
