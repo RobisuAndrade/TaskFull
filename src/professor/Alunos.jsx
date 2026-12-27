@@ -10,7 +10,7 @@ import { SeloDia } from '../ui/Dias.jsx';
 import { ListaLousas } from '../lousa/ListaLousas.jsx';
 import { CartaoContato, ERRO_TELEFONE } from './Contato.jsx';
 import { lerTelefone } from '../lib/folgas.js';
-import { AcessoDoAluno, LinkDoAluno } from './Acesso.jsx';
+import { AcessoDoAluno, LinkDoAluno, TurmaDoAluno } from './Acesso.jsx';
 import { DecidirExperimental } from './Experimentais.jsx';
 import { Aulas } from './Aulas.jsx';
 import { planejarAulas, SEM_REPETIR } from '../lib/repetir.js';
@@ -51,7 +51,7 @@ function NovoAluno({ aoFechar }) {
       if (f.telefone.trim()) await acoes.salvarContato(id, { telefone: lerTelefone(f.telefone), email: '' });
       const marcou = !f.marcar || await acoes.salvarAulas(plano.inicios.map((inicio) => ({ turmaId: id, inicio, minutos: Number(f.minutos), assunto: '', meet: '' })));
       avisar(marcou === false ? 'Aluno cadastrado, mas a aula não foi marcada. Marque de novo aqui.' : 'Aluno cadastrado. Agora copie o link e mande para ele.');
-      navegar(`/professor/alunos/${id}`, { replace: true });
+      navegar(`/professor/alunos/${id}/acesso`, { replace: true });
     });
   };
   return (
@@ -142,12 +142,12 @@ export function Alunos() {
   );
 }
 
-const GUIAS = [['aulas', 'Próximas aulas', 'Aulas'], ['estudo', 'Atividades e estudo', 'Estudo'], ['contatos', 'Contatos'], ['acesso', 'Acesso'], ['lousa', 'Lousa']];
+const GUIAS = [['estudo', 'Atividades e estudo', 'Estudo'], ['lousa', 'Lousa'], ['turmas', 'Turmas'], ['aulas', 'Próximas aulas', 'Aulas'], ['contatos', 'Contatos'], ['acesso', 'Acesso']];
 
 export function Aluno() {
   const { e, avisar } = useDados();
   const { concluir } = useVoltar();
-  const { id, aba = 'aulas' } = useParams();
+  const { id, aba = 'estudo' } = useParams();
   const ficha = fichasDe(e).find((t) => t.id === id);
   const aluno = e.alunos.find((a) => a.id === id && (!ficha || a.turmaId === id));
   if (!aluno) return <NaoAchei para="/professor/alunos" />;
@@ -156,8 +156,8 @@ export function Aluno() {
   const nome = ficha?.nome ?? aluno.nome;
   const dias = diasDeAula(e, turmas.map((t) => t.id));
   // Sem cadastro próprio não há aula nem lousa individual: as dele são as da turma.
-  const guias = GUIAS.filter(([k]) => ficha || k !== 'lousa');
-  const atual = guias.some(([k]) => k === aba) ? aba : 'aulas';
+  const guias = GUIAS.filter(([k]) => (ficha || k !== 'lousa') && (!ficha?.experimental || k !== 'turmas'));
+  const atual = guias.some(([k]) => k === aba) ? aba : 'estudo';
   return (
     <>
       <Topo titulo={nome} sub={ficha?.experimental ? 'Aula experimental' : grupo?.nome ?? 'Sem turma'} voltar={ficha?.experimental ? '/professor/experimentais' : '/professor/alunos'}>
@@ -173,8 +173,9 @@ export function Aluno() {
       <Guias rotulo="Partes do aluno" base={`/professor/alunos/${id}`} aba={atual} guias={guias} />
       {atual === 'aulas' && <Aulas turmas={turmas} marcarEm={(ficha ?? grupo).id} />}
       {atual === 'estudo' && <Estudo destino={ficha} aluno={aluno} grupo={grupo} />}
-      {atual === 'contatos' && <div className="estreito form">{aluno.foto && <img className="avatar foto-aluno" src={aluno.foto} alt={`Foto de ${nome}`} />}<CartaoContato key={id} aluno={aluno} /></div>}
-      {atual === 'acesso' && <AcessoDoAluno key={id} aluno={aluno} ficha={ficha} grupo={grupo} />}
+      {atual === 'contatos' && <div className="estreito form">{aluno.foto && <img className="avatar foto-aluno" src={aluno.foto} alt={`Foto de ${nome}`} />}<CartaoContato key={id} aluno={aluno} ficha={ficha} /></div>}
+      {atual === 'acesso' && <AcessoDoAluno key={id} aluno={aluno} ficha={ficha} />}
+      {atual === 'turmas' && <TurmaDoAluno aluno={aluno} ficha={ficha} grupo={grupo} />}
       {atual === 'lousa' && <ListaLousas turma={ficha} />}
     </>
   );

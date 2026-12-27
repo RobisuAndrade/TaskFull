@@ -41,7 +41,7 @@ export function Acompanhar() {
   };
   return (
     <>
-      <Topo titulo={pub.titulo} sub={`${turma?.nome ?? ''}${pub.prazo ? ` · entrega até ${prazo(pub.prazo)}` : ' · sem prazo'}`} voltar={`${casaDaTurma(turma)}/estudo`} />
+      <Topo titulo={pub.titulo} sub={`${turma?.nome ?? ''}${pub.prazo ? ` · entrega até ${prazo(pub.prazo)}` : ' · sem prazo'}`} voltar={casaDaTurma(turma)} />
       <div className="colunas lado">
         <section className="bloco">
           <h2>Respostas ao vivo</h2>
@@ -51,7 +51,7 @@ export function Acompanhar() {
         <div>
           <section className="bloco"><h2>A atividade enviada</h2><div className="cartao">{pub.texto && <p className="texto-longo" style={{ marginBottom: 14 }}>{pub.texto}</p>}<Preencher partes={pub.partes} idioma={e.ajustes.idioma} /></div></section>
           <section className="bloco"><Confirmar rotulo="Excluir este envio" pergunta={`Excluir “${pub.titulo}” para ${alunos.length === 1 ? alunos[0].nome : 'todos que receberam'}? As respostas e correções também são apagadas. O original continua em Atividades predefinidas.`} sim="Excluir de vez" disabled={enviando}
-            aoConfirmar={() => enviar(async () => { concluir(`${casaDaTurma(turma)}/estudo`, { longe: true }); if (await acoes.excluirPublicacao(id) !== false) avisar('Envio excluído. O original continua guardado.'); })} /></section>
+            aoConfirmar={() => enviar(async () => { concluir(casaDaTurma(turma), { longe: true }); if (await acoes.excluirPublicacao(id) !== false) avisar('Envio excluído. O original continua guardado.'); })} /></section>
         </div>
       </div>
     </>

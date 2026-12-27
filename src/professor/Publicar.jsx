@@ -56,7 +56,7 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
   const soMeu = !f.turmaId;
   const guardado = editando && base.status === 'guardado';
   const total = alunosDa(e, f.turmaId).length;
-  const casa = (id) => !id ? '/professor/materiais' : `${casaDaTurma(e.turmas.find((t) => t.id === id))}/estudo`;
+  const casa = (id) => !id ? '/professor/materiais' : casaDaTurma(e.turmas.find((t) => t.id === id));
   const publicada = editando && base.status === 'publicada';
   const fimDoPrazo = f.data ? deCampos(f.data, '23:59') : null;
   const temas = [...new Set((soMeu ? e.guardados : e.publicacoes).filter((p) => soMeu || p.turmaId === f.turmaId).map((p) => p.tema).filter(Boolean))];
