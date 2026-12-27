@@ -4,7 +4,7 @@ import { useDados } from '../lib/contexto.jsx';
 import { useEtapa, useGuardado } from '../lib/voltar.jsx';
 import { diasDeAula, fichasDe, gruposDe, todosAlunos } from '../lib/consultas.js';
 import { combina } from '../lib/busca.js';
-import { deCampos, DIAS_SEMANA, horaCurta, paraCampoData, quando, somaDias } from '../lib/datas.js';
+import { DIAS_SEMANA, horaCurta, paraCampoData, quando, somaDias } from '../lib/datas.js';
 import { Avatar, Campo, Ficha, Guias, NaoAchei, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 import { SeloDia } from '../ui/Dias.jsx';
 import { ListaLousas } from '../lousa/ListaLousas.jsx';
@@ -12,6 +12,8 @@ import { CartaoContato, ERRO_TELEFONE } from './Contato.jsx';
 import { lerTelefone } from '../lib/folgas.js';
 import { AcessoDoAluno, LinkDoAluno } from './Acesso.jsx';
 import { Aulas } from './Aulas.jsx';
+import { planejarAulas, SEM_REPETIR } from '../lib/repetir.js';
+import { Repetir } from './Repetir.jsx';
 import { Estudo } from './Estudo.jsx';
 
 export function AbasAlunos({ aba }) {
@@ -28,7 +30,8 @@ function NovoAluno({ aoFechar }) {
   const navegar = useNavigate();
   const [enviando, enviar] = useEnvio();
   const [erros, setErros] = useState({});
-  const [f, setF] = useState({ nome: '', grupo: '', telefone: '', marcar: true, data: paraCampoData(somaDias(Date.now(), 1)), horario: '19:00', minutos: '60', repetir: false });
+  const [f, setF] = useState({ nome: '', grupo: '', telefone: '', marcar: true, data: paraCampoData(somaDias(Date.now(), 1)), horario: '19:00', minutos: '60', ...SEM_REPETIR });
+  const plano = planejarAulas(f, e.folgas);
   const poe = (d) => { setF((x) => ({ ...x, ...d })); setErros({}); };
   const muda = (k) => (ev) => poe({ [k]: ev.target.value });
   const salvar = (ev) => {
@@ -38,14 +41,14 @@ function NovoAluno({ aoFechar }) {
     if (f.telefone.trim() && !lerTelefone(f.telefone)) x.telefone = ERRO_TELEFONE;
     if (f.marcar && !f.data) x.data = 'Escolha o dia.';
     if (f.marcar && !f.horario) x.horario = 'Escolha o horário.';
+    if (f.marcar && plano.erro) x.repetir = plano.erro;
     setErros(x);
     if (Object.keys(x).length) return;
     enviar(async () => {
       const id = await acoes.cadastrarAluno({ nome: f.nome.trim(), grupo: f.grupo || null });
       if (!id) return;
       if (f.telefone.trim()) await acoes.salvarContato(id, { telefone: lerTelefone(f.telefone), email: '' });
-      const inicio = f.marcar && deCampos(f.data, f.horario);
-      const marcou = !f.marcar || await acoes.salvarAulas(Array.from({ length: f.repetir ? 8 : 1 }, (_, i) => ({ turmaId: id, inicio: somaDias(inicio, i * 7), minutos: Number(f.minutos), assunto: '', meet: '' })));
+      const marcou = !f.marcar || await acoes.salvarAulas(plano.inicios.map((inicio) => ({ turmaId: id, inicio, minutos: Number(f.minutos), assunto: '', meet: '' })));
       avisar(marcou === false ? 'Aluno cadastrado, mas a aula não foi marcada. Marque de novo aqui.' : 'Aluno cadastrado. Agora copie o link e mande para ele.');
       navegar(`/professor/alunos/${id}`, { replace: true });
     });
@@ -65,7 +68,7 @@ function NovoAluno({ aoFechar }) {
             <Campo rotulo="Horário" type="time" value={f.horario} erro={erros.horario} onChange={muda('horario')} />
             <Campo rotulo="Duração" filho="select" value={f.minutos} onChange={muda('minutos')}>{[30, 45, 60, 90, 120].map((m) => <option key={m} value={m}>{m} minutos</option>)}</Campo>
           </div>
-          <label className="marcar"><input type="checkbox" checked={f.repetir} onChange={(ev) => poe({ repetir: ev.target.checked })} />Repetir toda semana, por 8 semanas</label>
+          <Repetir f={f} poe={poe} plano={plano} erro={erros.repetir} />
         </>
       )}
       <div className="fichas"><button className="btn forte" disabled={enviando}>Cadastrar e gerar link</button><button type="button" className="btn" onClick={aoFechar}>Cancelar</button></div>

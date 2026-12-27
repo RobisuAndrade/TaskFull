@@ -145,6 +145,7 @@ Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o ca
 
 - **Quadro no alto:** uma linha por dia e uma janelinha por hora, das 7h às 23h (cresce se houver algo fora disso). Clicar em um horário livre abre a aula nova já com o dia e a hora.
 - **Arrastar:** no computador, arraste a aula para outro dia ou para uma janelinha. No telefone, segure um pouco e arraste. Sem arrastar: "Editar" na aula. Depois de mudar, aparecem "Desfazer" e a mensagem pronta para os alunos. O aluno vê no início dele o horário novo e o antigo (`remarcadaDe`).
+- **Repetir a aula:** 4, 6 ou 8 semanas, ou até uma data (no máximo um ano). O formulário diz quantas aulas serão criadas. Dias de folga já marcados são pulados, a não ser que o professor peça para marcar neles também. As contas ficam em `src/lib/repetir.js` e os campos em `src/professor/Repetir.jsx`.
 - **Dia sem aula:** "Dia inteiro" ou "Só algumas horas" (`horaDe` e `horaAte`). Com horas, só as aulas desse horário são canceladas; em mais de um dia, vale o mesmo horário em cada um.
 
 ### Salvar a aula na agenda
