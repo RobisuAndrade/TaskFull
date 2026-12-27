@@ -160,7 +160,7 @@ export function Agenda() {
   const salvou = (dados) => { setModo('ver'); setSemana(inicioDaSemana(inicioDoDia(dados.inicio))); setRecem(dados); };
   // A aula recém-marcada já abre, para dar para salvar na agenda ou convidar.
   useEffect(() => {
-    const a = recem && e.aulas.findLast((x) => x.inicio === recem.inicio && x.turmaId === recem.turmaId && x.alunoId === recem.alunoId);
+    const a = recem && e.aulas.findLast((x) => x.inicio === recem.inicio && x.turmaId === recem.turmaId);
     if (a) { setEscolhida(a.id); setRecem(null); }
   }, [recem, e.aulas]);
   if (!e.turmas.length) return <><Topo titulo="Agenda" /><Vazio titulo="Crie uma turma primeiro"><Link className="btn" to="/professor/turmas">Criar turma</Link></Vazio></>;

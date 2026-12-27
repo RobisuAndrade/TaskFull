@@ -7,7 +7,7 @@ const MAXIMO = 60; // aulas seguidas em um evento só
 // Quantas aulas iguais vêm em seguida, uma por semana, contando com esta.
 // Compara o tempo exato: se o horário de verão mudar no meio, a sequência para ali em vez de salvar a hora errada.
 export function seguidas(aulas, aula) {
-  const igual = (a, inicio) => a.inicio === inicio && a.turmaId === aula.turmaId && a.alunoId === aula.alunoId && a.minutos === aula.minutos && a.meet === aula.meet;
+  const igual = (a, inicio) => a.inicio === inicio && a.turmaId === aula.turmaId && a.minutos === aula.minutos && a.meet === aula.meet;
   let n = 1;
   while (n < MAXIMO && aulas.some((a) => igual(a, aula.inicio + n * 7 * DIA))) n += 1;
   return n;
@@ -15,13 +15,12 @@ export function seguidas(aulas, aula) {
 
 // O professor vê com quem é a aula; o aluno vê quem dá a aula.
 export function eventoDaAula({ aula, turma, alunos = [], comoChamam, professor, vezes = 1 }) {
-  const aluno = aula.alunoId && alunos.find((a) => a.id === aula.alunoId);
   const nomes = alunos.map((a) => a.nome);
-  const comQuem = professor ? aluno?.nome : comoChamam;
-  const so = Boolean(aula.alunoId || !turma);
+  const so = Boolean(turma.individual); // espaço de um aluno só: para o professor, o nome dele é o do aluno
+  const comQuem = professor ? turma.nome : comoChamam;
   return {
     id: aula.id,
-    titulo: so && comQuem ? `Aula com ${comQuem}` : `Aula: ${turma?.nome ?? 'TaskFull'}`,
+    titulo: so ? `Aula com ${comQuem}` : `Aula: ${turma.nome}`,
     inicio: aula.inicio,
     minutos: aula.minutos,
     vezes,

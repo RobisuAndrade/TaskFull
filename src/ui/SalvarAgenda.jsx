@@ -21,7 +21,7 @@ export function SalvarAgenda({ aula, turma, professor = false, className = 'link
   const total = seguidas(e.aulas, aula);
   const ev = eventoDaAula({
     aula, turma, professor, comoChamam: e.ajustes.comoChamam, vezes: todas ? total : 1,
-    alunos: aula.alunoId ? e.alunos.filter((a) => a.id === aula.alunoId) : e.alunos.filter((a) => a.turmaId === aula.turmaId),
+    alunos: e.alunos.filter((a) => a.turmaId === aula.turmaId),
   });
   const fechar = () => caixa.current?.close();
   const arquivo = semServidor

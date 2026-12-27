@@ -153,15 +153,14 @@ test('painel junta turmas e números por professor', () => {
 test('evento da agenda leva o nome certo para cada lado', () => {
   const alunos = [{ id: 'ana', nome: 'Ana' }, { id: 'bia', nome: 'Bia' }];
   const base = { id: 'x', inicio: agora, minutos: 60, assunto: 'Ser y estar', meet: 'exemplo', turmaId: 'a2' };
-  const lado = (aula, professor) => eventoDaAula({ aula, turma: { nome: 'A2' }, alunos, comoChamam: 'Profe Lucía', professor });
+  const lado = (aula, professor, turma = { nome: 'A2' }) => eventoDaAula({ aula, turma, alunos, comoChamam: 'Profe Lucía', professor });
   assert.equal(lado(base, true).titulo, 'Aula: A2');
   assert.match(lado(base, true).detalhes, /Alunos: Ana, Bia/);
   assert.doesNotMatch(lado(base, false).detalhes, /Ana|Bia/);
   assert.equal(lado(base, true).meet, '');
-  const so = { ...base, alunoId: 'bia' };
-  assert.equal(lado(so, true).titulo, 'Aula com Bia');
-  assert.doesNotMatch(lado(so, true).detalhes, /Ana/);
-  assert.equal(lado(so, false).titulo, 'Aula com Profe Lucía');
+  assert.equal(lado(base, true, { nome: 'Bia', individual: true }).titulo, 'Aula com Bia');
+  assert.doesNotMatch(lado(base, true, { nome: 'Bia', individual: true }).detalhes, /Aluno/);
+  assert.equal(lado(base, false, { nome: 'Aula individual', individual: true }).titulo, 'Aula com Profe Lucía');
 });
 
 test('sequência para quando falta uma semana ou muda o horário', () => {
