@@ -64,8 +64,8 @@ test('aula cancelada não é a próxima, não vai no link do aluno e quebra a se
   const e = cancelar(base(), ['1']);
   assert.deepEqual(proximasAulas(e, agora, 'm').map((a) => a.id), ['3']);
   assert.deepEqual(Object.keys(aulasDoConvite(e.aulas.filter((a) => a.turmaId === 'm'), agora)), ['3']);
-  assert.equal(seguidas(base().aulas, base().aulas[0]), 2);
-  assert.equal(seguidas(cancelar(base(), ['3']).aulas, e.aulas[0]), 1);
+  assert.equal(seguidas(base().aulas, base().aulas[0]).length, 2);
+  assert.equal(seguidas(cancelar(base(), ['3']).aulas, e.aulas[0]).length, 1);
 });
 
 test('folgas e contatos chegam só para o professor', () => {

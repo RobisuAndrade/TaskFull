@@ -81,7 +81,7 @@ export function useJanela(nome) {
     if (aberta && !caixa.current?.open) caixa.current?.showModal();
     if (!aberta) caixa.current?.close();
   }, [aberta]);
-  return { caixa, abrir: () => abrir(true), fechar, fecharSemVoltar: () => trocar(undefined) };
+  return { caixa, aberta, abrir: () => abrir(true), fechar, fecharSemVoltar: () => trocar(undefined) };
 }
 
 // Como useState, mas quem volta para a tela encontra o que tinha deixado (uma busca, um filtro).

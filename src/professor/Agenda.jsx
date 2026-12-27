@@ -17,7 +17,7 @@ import { planejarAulas, SEM_REPETIR } from '../lib/repetir.js';
 import { Repetir } from './Repetir.jsx';
 import { PainelMudanca } from './Mudanca.jsx';
 import { DecidirExperimental } from './Experimentais.jsx';
-import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
+import { SalvarAgenda, SalvarTodas } from '../ui/SalvarAgenda.jsx';
 
 const classeAula = (a, agora) => `evento ${a.semAula ? 'cancelada' : a.inicio + a.minutos * 60_000 < agora ? 'passou' : ''}`;
 const EventoFolga = ({ folga, aberta, aoAbrir }) => <button type="button" className="evento fora" aria-pressed={aberta === folga.id} onClick={() => aoAbrir(folga.id)}><b>{TIPOS_FOLGA[folga.tipo].nome}</b><small>{horasFolga(folga) || 'Dia inteiro'}</small></button>;
@@ -168,7 +168,7 @@ export function CartaoGoogle() {
   return (
     <div className="cartao">
       <div className="linha-titulo"><h2>Google Agenda e Meet</h2><Selo>Em breve</Selo></div>
-      <p className="suave" style={{ marginTop: 8 }}>Ao conectar a conta Google, cada aula marcada aqui vai para a agenda já com o link do Meet. Por enquanto, abra a aula e toque em “Salvar na minha agenda”.</p>
+      <p className="suave" style={{ marginTop: 8 }}>Ao conectar a conta Google, cada aula marcada aqui vai para a agenda já com o link do Meet. Por enquanto, use “Salvar na agenda”, no alto da Agenda.</p>
       <button type="button" className="btn cheio" disabled style={{ marginTop: 14 }}>Conectar conta Google</button>
     </div>
   );
@@ -228,6 +228,7 @@ export function Agenda() {
   return (
     <>
       <Topo titulo="Agenda">
+        <SalvarTodas turmas={e.turmas} professor className="btn" />
         <button type="button" className="btn" onClick={() => modo !== 'folga' && agenda.abrir({ modo: 'folga', escolhida: null, folgaId: null })}>Dia sem aula</button>
         <button type="button" className="btn forte" onClick={() => modo !== 'nova' && agenda.abrir({ modo: 'nova', escolhida: null, folgaId: null, tocado: null })}>Nova aula</button>
       </Topo>

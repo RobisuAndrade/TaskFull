@@ -151,7 +151,13 @@ Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o ca
 
 ### Salvar a aula na agenda
 
-"Salvar na minha agenda" aparece em cada aula, para o professor e para o aluno: Google Agenda, iPhone, Samsung ou outra. Não precisa conectar conta. Quando há aulas iguais nas semanas seguintes, dá para salvar todas de uma vez. É uma cópia: se a aula mudar, a pessoa precisa salvar de novo.
+"Salvar na minha agenda" aparece em cada aula, para o professor e para o aluno: Google Agenda, iPhone, Samsung ou outra. Não precisa conectar conta. É uma cópia: se a aula mudar, a pessoa precisa apagar e salvar de novo.
+
+"Salvar na agenda", no alto da Agenda e na página de cada aluno ou turma, salva todas as próximas aulas. As canceladas ficam de fora. O site guarda no navegador (`src/lib/salvas.js`) o que a pessoa já salvou por ali, para não repetir e para avisar o que apagar quando uma aula muda. Ele não enxerga a agenda da pessoa nem o que foi salvo em outro aparelho.
+
+- **Google no computador:** baixa um arquivo e importa. O Google não repete uma aula já importada.
+- **Google no telefone:** o aplicativo não importa arquivo, então há um botão para cada sequência semanal. Abrir o mesmo link duas vezes cria duas aulas.
+- **iPhone e Samsung:** um arquivo com todas.
 
 O arquivo para iPhone e Samsung sai de `api/agenda.js` (na Vercel) ou do próprio Vite (no computador).
 
