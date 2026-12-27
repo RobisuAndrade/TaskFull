@@ -1,12 +1,12 @@
-import { NavLink, Link, Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BookOpen, CalendarDays, ChartNoAxesColumn, House, LayoutDashboard, Pencil, UserPlus, Users } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { paraCorrigir } from '../lib/consultas.js';
-import { Avatar } from './Pecas.jsx';
+import { Avatar, useTelefone } from './Pecas.jsx';
 
 const MENU = {
   admin: [['', 'Painel', LayoutDashboard], ['contas', 'Contas novas', UserPlus], ['professores', 'Professores', Users]],
-  professor: [['', 'Início', House], ['turmas', 'Turmas', Users], ['corrigir', 'Corrigir', Pencil], ['agenda', 'Agenda', CalendarDays], ['materiais', 'Materiais', BookOpen]],
+  professor: [['', 'Início', House], ['alunos', 'Turmas e alunos', Users, 'Alunos'], ['corrigir', 'Corrigir', Pencil], ['agenda', 'Agenda', CalendarDays], ['materiais', 'Materiais', BookOpen]],
   aluno: [['', 'Início', House], ['materiais', 'Materiais', BookOpen], ['agenda', 'Agenda', CalendarDays], ['notas', 'Notas', ChartNoAxesColumn]],
 };
 
@@ -24,6 +24,8 @@ function FaixaDemo({ papel }) {
 
 export function Casca({ papel }) {
   const { e, demo, conectado, falha, admin, usuario } = useDados();
+  const telefone = useTelefone();
+  const { pathname } = useLocation();
   const aluno = e.alunos.find((a) => a.id === e.alunoAtual);
   if (papel === 'aluno' && !aluno) return <Navigate to="/" replace />;
   const fila = papel === 'professor' ? paraCorrigir(e).length : 0;
@@ -37,9 +39,9 @@ export function Casca({ papel }) {
       <div className="lateral">
         <Link className="logo" to={`/${papel}`}>{e.ajustes.espaco}</Link>
         <nav aria-label="Menu">
-          {MENU[papel].map(([para, rotulo, Icone]) => (
-            <NavLink key={para} to={para ? `/${papel}/${para}` : `/${papel}`} end={!para}>
-              <Icone size={20} aria-hidden="true" />{rotulo}
+          {MENU[papel].map(([para, rotulo, Icone, curto]) => (
+            <NavLink key={para} to={para ? `/${papel}/${para}` : `/${papel}`} end={!para} className={({ isActive }) => (isActive || (para === 'alunos' && pathname.startsWith('/professor/turmas')) ? 'active' : '')}>
+              <Icone size={20} aria-hidden="true" />{(telefone && curto) || rotulo}
               {para === 'corrigir' && fila > 0 && <span className="contador" aria-label={`${fila} para corrigir`}>{fila}</span>}
               {para === 'contas' && pedidos > 0 && <span className="contador" aria-label={`${pedidos} esperando liberação`}>{pedidos}</span>}
             </NavLink>

@@ -6,7 +6,7 @@ import { deCampos, diaLongo, diaMes, hora, inicioDaSemana, inicioDoDia, mesmoDia
 import { linkMeet } from '../lib/links.js';
 import { aindaVai } from '../lib/consultas.js';
 import { CopiarLink } from '../ui/CopiarLink.jsx';
-import { BotaoChamada, Campo, Confirmar, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
+import { BotaoChamada, Campo, Confirmar, OpcoesTurma, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 import { SalvarAgenda } from '../ui/SalvarAgenda.jsx';
 
 // No telefone: os sete dias em uma faixa e, embaixo, só o que há no dia tocado.
@@ -91,13 +91,14 @@ export function NavegarSemana({ inicio, aoMudar }) {
   );
 }
 
-function FormAula({ aula, aoFechar, aoSalvar }) {
+// turmaFixa: na página de um aluno, a aula já é dele.
+export function FormAula({ aula, turmaFixa, aoFechar, aoSalvar }) {
   const { e, acoes, avisar } = useDados();
   const [enviando, enviar] = useEnvio();
-  const t0 = e.turmas[0];
+  const t0 = e.turmas.find((t) => t.id === turmaFixa) ?? e.turmas[0];
   const [f, setF] = useState(() => aula
     ? { turmaId: aula.turmaId, data: paraCampoData(aula.inicio), horario: hora(aula.inicio), minutos: String(aula.minutos), assunto: aula.assunto, meet: aula.meet === 'exemplo' ? '' : aula.meet, repetir: false }
-    : { turmaId: t0.id, data: paraCampoData(somaDias(Date.now(), 1)), horario: t0.horario, minutos: '60', assunto: '', meet: '', repetir: false });
+    : { turmaId: t0.id, data: paraCampoData(somaDias(Date.now(), 1)), horario: t0.horario ?? '19:00', minutos: '60', assunto: '', meet: '', repetir: false });
   const [erros, setErros] = useState({});
   const poe = (d) => { setF((x) => ({ ...x, ...d })); setErros({}); };
   const muda = (k) => (ev) => poe({ [k]: ev.target.value });
@@ -122,7 +123,7 @@ function FormAula({ aula, aoFechar, aoSalvar }) {
   return (
     <form className="form" noValidate onSubmit={salvar}>
       <h2>{aula ? 'Editar aula' : 'Nova aula'}</h2>
-      <Campo rotulo="Turma" filho="select" value={f.turmaId} onChange={(ev) => poe({ turmaId: ev.target.value, ...(aula ? {} : { horario: e.turmas.find((t) => t.id === ev.target.value).horario }) })}>{e.turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</Campo>
+      {!turmaFixa && <Campo rotulo="Com quem" filho="select" value={f.turmaId} onChange={(ev) => poe({ turmaId: ev.target.value, ...(aula ? {} : { horario: e.turmas.find((t) => t.id === ev.target.value).horario ?? f.horario }) })}><OpcoesTurma turmas={e.turmas} /></Campo>}
       <Campo rotulo="Dia" type="date" value={f.data} erro={erros.data} onChange={muda('data')} />
       <Campo rotulo="Horário" type="time" value={f.horario} erro={erros.horario} onChange={muda('horario')} />
       <Campo rotulo="Duração" filho="select" value={f.minutos} onChange={muda('minutos')}>{[30, 45, 60, 90, 120].map((m) => <option key={m} value={m}>{m} minutos</option>)}</Campo>
@@ -163,7 +164,7 @@ export function Agenda() {
     const a = recem && e.aulas.findLast((x) => x.inicio === recem.inicio && x.turmaId === recem.turmaId);
     if (a) { setEscolhida(a.id); setRecem(null); }
   }, [recem, e.aulas]);
-  if (!e.turmas.length) return <><Topo titulo="Agenda" /><Vazio titulo="Crie uma turma primeiro"><Link className="btn" to="/professor/turmas">Criar turma</Link></Vazio></>;
+  if (!e.turmas.length) return <><Topo titulo="Agenda" /><Vazio titulo="Cadastre um aluno ou crie uma turma primeiro"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link></Vazio></>;
   return (
     <>
       <Topo titulo="Agenda"><button type="button" className="btn forte" onClick={() => { setModo('nova'); setEscolhida(null); }}>Nova aula</button></Topo>
@@ -182,7 +183,8 @@ export function Agenda() {
               <p className="suave">{aula.minutos} minutos{aula.assunto && ` · ${aula.assunto}`}</p>
               <div className="form" style={{ gap: 8, marginTop: 14 }}>
                 {aula.meet ? <BotaoChamada aula={aula} texto="Abrir chamada" /> : <button type="button" className="btn sol cheio" onClick={() => setModo('editar')}>Adicionar link do Meet</button>}
-                {aindaVai(aula) && <CopiarLink key={aula.id} caminho={`/entrar/${turma.codigo}/${aula.id}`} antes={() => acoes.convidarParaAula(aula.id)} rotulo="Copiar convite desta aula" copiado="Convite copiado. O aluno abre já vendo seu nome e esta aula." className="btn cheio" />}
+                {turma.individual && <CopiarLink key={aula.id} caminho={`/acesso/${turma.codigo}`} rotulo="Copiar link do aluno" copiado={`Link de ${turma.nome} copiado. Mande só para essa pessoa.`} className="btn cheio" />}
+                {!turma.individual && aindaVai(aula) && <CopiarLink key={aula.id} caminho={`/entrar/${turma.codigo}/${aula.id}`} antes={() => acoes.convidarParaAula(aula.id)} rotulo="Copiar convite desta aula" copiado="Convite copiado. O aluno abre já vendo seu nome e esta aula." className="btn cheio" />}
                 <SalvarAgenda aula={aula} turma={turma} professor className="btn cheio" />
                 <button type="button" className="btn claro" onClick={() => setModo('editar')}>Editar</button>
                 <Confirmar key={`desmarcar-${aula.id}`} rotulo="Desmarcar" pergunta="Desmarcar esta aula? Ela some também para os alunos." sim="Desmarcar aula" aoConfirmar={async () => { setEscolhida(null); if (await acoes.excluirAula(aula.id) !== false) avisar('Aula desmarcada.'); }} />

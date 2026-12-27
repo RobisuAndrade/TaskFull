@@ -1,0 +1,128 @@
+// Aluno cadastrado pelo professor, que entra por um link só dele. Rodar com: npm run test:banco
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { deleteApp, initializeApp } from 'firebase/app';
+import { connectDatabaseEmulator, get, getDatabase, ref, serverTimestamp, set, update } from 'firebase/database';
+
+const NS = 'aluno-taskfull';
+const BANCO = 'http://127.0.0.1:9000';
+const DONO = { Authorization: 'Bearer owner' };
+const apps = [];
+const como = (sub, email = `${sub}@taskfull.local`) => {
+  const app = initializeApp({ projectId: 'demo-taskfull', databaseURL: `${BANCO}?ns=${NS}` }, sub ?? 'fora');
+  const db = getDatabase(app);
+  connectDatabaseEmulator(db, '127.0.0.1', 9000, sub ? { mockUserToken: { sub, email } } : {});
+  apps.push(app);
+  return { ler: (c) => get(ref(db, c)).then((s) => s.val()), por: (c, v) => set(ref(db, c), v), mudar: (m) => update(ref(db), m) };
+};
+const nega = (p) => assert.rejects(p, /permission/i);
+
+const F = '-FichaDaMarina000000';
+const G = '-FichaDoOutro0000000';
+const COD = 'a'.repeat(32);
+const NOVO = 'b'.repeat(32);
+const futuro = Date.now() + 86_400_000;
+const link = (x) => ({ alunoId: F, professorId: 'prof', nome: 'Marina', comoChamam: 'Profe', espaco: 'TaskFull', cor: 'azul', ...x });
+const turma = (professorId, codigo) => ({ professorId, nome: 'A2', dia: 2, horario: '19:00', codigo });
+const cadastro = (id, professorId, codigo, grupo) => ({
+  [`turmas/${id}`]: { professorId, nome: 'Marina', codigo, individual: true, ...(grupo ? { grupo } : {}) }, [`professorTurmas/${professorId}/${id}`]: true,
+  [`alunos/${id}/${id}`]: { nome: 'Marina' }, ...(grupo ? { [`alunos/${grupo}/${id}`]: { ficha: true } } : {}), [`convitesAluno/${codigo}`]: link({ alunoId: id, professorId }),
+});
+const entrar = (uid, codigo = COD, x = {}, id = F) => ({
+  [`acessos/${id}`]: uid, [`usuarios/${uid}`]: { alunoId: id, turmaId: id, professorId: 'prof', codigo }, [`alunos/${id}/${id}`]: { nome: 'Marina Silva', usuario: uid }, [`convitesAluno/${codigo}/usado`]: uid, ...x,
+});
+const pub = { tipo: 'atividade', titulo: 'Um', texto: 'x', respostas: ['texto'], prazo: futuro, criadaEm: 1 };
+const entrega = () => ({ texto: 'hola', enviadaEm: serverTimestamp() });
+let prof, outro, marina, intruso, ana, fora;
+
+before(async () => {
+  const r = await fetch(`${BANCO}/.settings/rules.json?ns=${NS}`, { method: 'PUT', headers: DONO, body: readFileSync('database.rules.json') });
+  assert.equal(r.status, 200, await r.text());
+  await fetch(`${BANCO}/.json?ns=${NS}`, { method: 'PUT', headers: DONO, body: JSON.stringify({
+    liberados: { prof: true, outro: true }, turmas: { t1: turma('prof', 'AAA-222'), t2: turma('outro', 'BBB-333') }, professorTurmas: { prof: { t1: true }, outro: { t2: true } },
+    alunos: { t1: { ana: { nome: 'Ana', email: 'ana@x.com', codigo: 'AAA-222' } } }, usuarios: { ana: { turmaId: 't1', professorId: 'prof' } },
+    entregas: { t1: { ana: { p1: { texto: 'secreto', enviadaEm: 1 } } } }, publicacoes: { t1: { p1: pub }, t2: { p2: pub } },
+  }) });
+  [prof, outro, marina, intruso, ana] = ['prof', 'outro', 'marina', 'intruso', 'ana'].map((x) => como(x));
+  fora = como(null);
+});
+after(async () => { await Promise.all(apps.map(deleteApp)); });
+
+test('só o professor cadastra, e só no que é dele', async () => {
+  for (const x of [marina, fora]) await nega(x.mudar(cadastro(F, 'prof', COD)));
+  await nega(prof.mudar(cadastro('contaDeAlguem', 'prof', COD))); // o código não pode imitar o de uma conta
+  await nega(prof.mudar(cadastro(F, 'prof', COD, 't2'))); // turma de outro professor
+  await nega(prof.mudar(cadastro(F, 'prof', 'curto')));
+  await prof.mudar(cadastro(F, 'prof', COD));
+  await nega(outro.mudar({ [`turmas/${F}/nome`]: 'X' }));
+  await nega(outro.mudar({ [`alunos/t2/${F}`]: { ficha: true } }));
+  await nega(outro.por(`convitesAluno/${'c'.repeat(32)}`, link({ professorId: 'outro' })));
+  await nega(outro.por(`convitesAluno/${COD}`, null));
+  await prof.mudar({ [`aulas/${F}/a1`]: { inicio: futuro, minutos: 60, assunto: '', meet: '' }, [`convitesAluno/${COD}/aulas`]: { a1: { inicio: futuro, minutos: 60 } } });
+});
+
+test('o link mostra só nome e horário; o resto continua fechado', async () => {
+  const c = await fora.ler(`convitesAluno/${COD}`);
+  assert.deepEqual([c.nome, c.aulas.a1.minutos], ['Marina', 60]);
+  for (const x of ['convitesAluno', `turmas/${F}`, `alunos/${F}`, `aulas/${F}`, `acessos/${F}`, 'acessos']) { await nega(fora.ler(x)); await nega(intruso.ler(x)); }
+});
+
+test('entra só com o código do link, na própria conta, e um link serve para uma conta', async () => {
+  await nega(intruso.mudar(entrar('intruso', NOVO)));
+  await nega(intruso.mudar(entrar('marina')));
+  await nega(intruso.por(`acessos/${F}`, 'intruso'));
+  await nega(intruso.mudar(entrar('intruso', COD, { [`alunos/${F}/${F}`]: { nome: 'X', usuario: 'outrapessoa' } })));
+  await marina.mudar(entrar('marina'));
+  await nega(intruso.mudar(entrar('intruso')));
+  await nega(intruso.por('usuarios/intruso', { alunoId: F, turmaId: F, professorId: 'prof', codigo: COD }));
+  for (const c of [`turmas/${F}`, `aulas/${F}`, `alunos/${F}/${F}`]) { assert.ok(await marina.ler(c)); await nega(intruso.ler(c)); }
+  assert.equal(await prof.ler(`acessos/${F}`), 'marina');
+});
+
+test('atividade só para ela: entrega e correção; colegas não veem', async () => {
+  await prof.por(`publicacoes/${F}/i1`, pub);
+  await nega(ana.ler(`publicacoes/${F}`));
+  await marina.por(`entregas/${F}/${F}/i1`, entrega());
+  await nega(ana.ler(`entregas/${F}/${F}`));
+  await prof.por(`correcoes/${F}/${F}/i1`, { entregaEm: 1, devolvidaEm: 1, vista: false, nota: 9 });
+  await marina.por(`correcoes/${F}/${F}/i1/vista`, true);
+  await nega(marina.por(`correcoes/${F}/${F}/i1/nota`, 10));
+});
+
+test('entra na turma quando o professor põe, e sai quando ele tira', async () => {
+  await nega(marina.ler('publicacoes/t1'));
+  await nega(marina.por(`alunos/t1/${F}`, { ficha: true }));
+  await prof.mudar({ [`turmas/${F}/grupo`]: 't1', [`alunos/t1/${F}`]: { ficha: true } });
+  assert.ok(await marina.ler('publicacoes/t1'));
+  await marina.por(`entregas/t1/${F}/p1`, entrega());
+  await marina.por(`vistos/t1/${F}/p1`, true);
+  for (const c of ['alunos/t1', 'entregas/t1', 'entregas/t1/ana', 'publicacoes/t2']) await nega(marina.ler(c));
+  await nega(marina.por('entregas/t1/ana/p1', entrega()));
+  await prof.mudar({ [`turmas/${F}/grupo`]: null, [`alunos/t1/${F}`]: null });
+  await nega(marina.ler('publicacoes/t1'));
+});
+
+test('senha nova: a conta e o link antigos param, e a conta nova recebe tudo', async () => {
+  const troca = { [`acessos/${F}`]: null, [`turmas/${F}/codigo`]: NOVO, [`alunos/${F}/${F}`]: { nome: 'Marina Silva' }, [`convitesAluno/${COD}`]: null, [`convitesAluno/${NOVO}`]: link() };
+  for (const x of [outro, marina, intruso]) await nega(x.mudar(troca));
+  await nega(outro.por(`acessos/${F}`, null));
+  await prof.mudar(troca);
+  for (const c of [`turmas/${F}`, `entregas/${F}/${F}`, `aulas/${F}`]) await nega(marina.ler(c));
+  await nega(marina.mudar(entrar('marina'))); // com o link antigo
+  const nova = como('marina2');
+  await nova.mudar(entrar('marina2', NOVO));
+  assert.equal((await nova.ler(`entregas/${F}/${F}/i1`)).texto, 'hola');
+  await nega(marina.ler(`entregas/${F}/${F}`));
+});
+
+test('excluir fecha o link e guarda tudo; ninguém toma o cadastro de outro', async () => {
+  await prof.mudar(cadastro(G, 'prof', 'd'.repeat(32)));
+  await prof.mudar({ [`turmas/${G}/excluidaEm`]: serverTimestamp(), [`convitesAluno/${'d'.repeat(32)}/fechado`]: true });
+  await nega(intruso.mudar(entrar('intruso', 'd'.repeat(32), {}, G)));
+  await prof.mudar({ [`turmas/${G}/excluidaEm`]: null, [`convitesAluno/${'d'.repeat(32)}/fechado`]: null });
+  await nega(outro.mudar(cadastro(G, 'outro', 'e'.repeat(32))));
+  await nega(outro.mudar(cadastro('ana', 'outro', 'e'.repeat(32)))); // não abre as respostas da Ana
+  await intruso.mudar(entrar('intruso', 'd'.repeat(32), {}, G));
+  await nega(intruso.ler(`entregas/${F}/${F}`));
+});

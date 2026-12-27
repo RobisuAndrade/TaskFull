@@ -2,10 +2,10 @@ import { useEffect, useId, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { FileText, Paperclip, X } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
-import { alunosDa } from '../lib/consultas.js';
+import { alunosDa, casaDaTurma } from '../lib/consultas.js';
 import { deCampos, paraCampoData, prazo, somaDias } from '../lib/datas.js';
 import { linkSeguro } from '../lib/links.js';
-import { Campo, Ficha, NaoAchei, Selo, Topo, Vazio, focarErro, useEnvio, useTelefone } from '../ui/Pecas.jsx';
+import { Campo, Ficha, NaoAchei, OpcoesTurma, Selo, Topo, Vazio, focarErro, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 
 // O que foi escrito e ainda não foi salvo. Vale enquanto a página estiver aberta, para voltar sem perder nada.
 const semSalvar = new Map();
@@ -16,7 +16,7 @@ export function Publicar() {
   const [busca] = useSearchParams();
   const base = e.publicacoes.find((p) => p.id === (id ?? busca.get('copiar')));
   if (id && !base) return <NaoAchei para="/professor" />;
-  if (!e.turmas.length) return <><Topo titulo="Nova publicação" /><Vazio titulo="Crie uma turma primeiro"><Link className="btn" to="/professor/turmas">Criar turma</Link></Vazio></>;
+  if (!e.turmas.length) return <><Topo titulo="Nova publicação" /><Vazio titulo="Cadastre um aluno ou crie uma turma primeiro"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link></Vazio></>;
   return <Formulario key={id ?? busca.toString()} base={base} editando={Boolean(id)} turmaInicial={busca.get('turma')} />;
 }
 
@@ -51,6 +51,7 @@ function Formulario({ base, editando, turmaInicial }) {
   const muda = (k) => (ev) => poe({ [k]: ev.target.value });
   const atividade = f.tipo === 'atividade';
   const total = alunosDa(e, f.turmaId).length;
+  const casa = (id) => casaDaTurma(e.turmas.find((t) => t.id === id));
   const publicada = editando && base.status === 'publicada';
   const fimDoPrazo = f.data ? deCampos(f.data, '23:59') : null;
   const temas = [...new Set(e.publicacoes.filter((p) => p.turmaId === f.turmaId).map((p) => p.tema).filter(Boolean))];
@@ -79,7 +80,7 @@ function Formulario({ base, editando, turmaInicial }) {
     if (ok === false) return;
     esquecer();
     avisar(status === 'rascunho' ? 'Rascunho salvo. Só você vê.' : publicada ? 'Mudanças salvas.' : 'Publicado. Os alunos já podem ver.');
-    navegar(`/professor/turmas/${f.turmaId}`);
+    navegar(casa(f.turmaId));
     });
   };
 
@@ -87,7 +88,7 @@ function Formulario({ base, editando, turmaInicial }) {
 
   return (
     <>
-      <Topo titulo={editando ? 'Editar publicação' : telefone ? 'Publicar' : 'Nova publicação'} voltar={editando ? `/professor/turmas/${base.turmaId}` : turmaInicial ? `/professor/turmas/${turmaInicial}` : '/professor'}>
+      <Topo titulo={editando ? 'Editar publicação' : telefone ? 'Publicar' : 'Nova publicação'} voltar={editando ? casa(base.turmaId) : e.turmas.some((t) => t.id === turmaInicial) ? casa(turmaInicial) : '/professor'}>
         {!publicada && (
           <div className="alternar" role="radiogroup" aria-label="Tipo de publicação">
             {[['material', 'Material'], ['atividade', 'Atividade']].map(([v, r]) => <Ficha key={v} tipo="radio" name="tipo" checked={f.tipo === v} onChange={() => poe({ tipo: v })}>{r}</Ficha>)}
@@ -100,7 +101,7 @@ function Formulario({ base, editando, turmaInicial }) {
           <Campo rotulo="Título" maxLength={100} value={f.titulo} erro={erros.titulo} onChange={muda('titulo')} />
           <Campo rotulo={atividade ? 'O que o aluno deve fazer' : 'Texto do material'} filho="textarea" maxLength={5000} value={f.texto} erro={erros.texto} onChange={muda('texto')} />
           <div className="duplo">
-            <Campo rotulo="Turma" filho="select" disabled={publicada} value={f.turmaId} onChange={muda('turmaId')}>{e.turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</Campo>
+            <Campo rotulo="Para quem" filho="select" disabled={publicada} value={f.turmaId} onChange={muda('turmaId')}><OpcoesTurma turmas={e.turmas} /></Campo>
             <div>
               <Campo rotulo="Tema da aula" list={idTemas} maxLength={60} placeholder="Ex.: Tema 4: El futuro" value={f.tema} onChange={muda('tema')} />
               <datalist id={idTemas}>{temas.map((t) => <option key={t} value={t} />)}</datalist>
@@ -141,7 +142,7 @@ function Formulario({ base, editando, turmaInicial }) {
               <b>Excluir “{base.titulo}”?</b>
               <p className="suave">{base.tipo === 'atividade' ? 'As respostas e correções dos alunos também são apagadas.' : 'Os alunos deixam de ver este material.'} Não dá para desfazer.</p>
               <div className="fichas" style={{ marginTop: 12 }}>
-                <button type="button" className="btn perigo" disabled={enviando} onClick={() => enviar(async () => { esquecer(); navegar(`/professor/turmas/${base.turmaId}`); if (await acoes.excluirPublicacao(base.id) !== false) avisar('Publicação excluída.'); })}>Excluir de vez</button>
+                <button type="button" className="btn perigo" disabled={enviando} onClick={() => enviar(async () => { esquecer(); navegar(casa(base.turmaId)); if (await acoes.excluirPublicacao(base.id) !== false) avisar('Publicação excluída.'); })}>Excluir de vez</button>
                 <button type="button" className="btn" onClick={() => setConfirmar(false)}>Manter</button>
               </div>
             </div>

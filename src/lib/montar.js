@@ -1,11 +1,30 @@
 // Transforma o que vem do banco no formato que as telas usam. Sem Firebase, para dar para testar.
+import { aindaVai, semExcluidas } from './consultas.js';
 import { PARTES_ADMIN } from './admin.js';
-import { semExcluidas } from './consultas.js';
 
 export const AJUSTES_PADRAO = { nome: 'Professor', comoChamam: 'Professor', email: '', espaco: 'TaskFull', idioma: 'es-ES', cor: 'azul' };
 export const VAZIO = { ajustes: AJUSTES_PADRAO, alunoAtual: null, turmas: [], turmasExcluidas: [], alunos: [], publicacoes: [], entregas: [], correcoes: {}, aulas: [], rascunhos: {}, lembretes: [] };
 
 const lista = (o) => Object.entries(o ?? {});
+
+// Quem o professor cadastrou tem um código próprio (alunoId), que continua o mesmo quando a senha é refeita.
+// Quem entrou pelo link da turma usa o código da conta.
+export const alunoIdDe = (raw, uid) => raw[`usuarios/${uid}`]?.alunoId ?? uid;
+const temAcesso = (raw, uid) => { const id = alunoIdDe(raw, uid); return id === uid || raw[`acessos/${id}`] === uid; };
+// A conta é de aluno, mas o professor liberou uma senha nova e ela deixou de valer.
+export const acessoTrocado = (raw, uid) => Boolean(raw[`usuarios/${uid}`]) && !temAcesso(raw, uid);
+// O aluno pode estar no espaço individual dele e, ao mesmo tempo, em uma turma.
+const turmasDoAluno = (raw, uid) => {
+  const t = raw[`usuarios/${uid}`].turmaId;
+  const x = raw[`turmas/${t}`];
+  return x?.grupo && !x.excluidaEm ? [t, x.grupo] : [t];
+};
+
+// Os próximos horários vão copiados no link do aluno, para ele ver antes de ter conta.
+export const aulasDoConvite = (aulas, agora = Date.now()) => {
+  const proximas = aulas.filter((a) => aindaVai(a, agora)).sort((a, b) => a.inicio - b.inicio).slice(0, 10);
+  return proximas.length ? Object.fromEntries(proximas.map((a) => [a.id, { inicio: a.inicio, minutos: a.minutos }])) : null;
+};
 
 // Quais pedaços do banco esta pessoa precisa ouvir. A lista cresce conforme as respostas chegam.
 export function caminhos(raw, uid) {
@@ -16,19 +35,25 @@ export function caminhos(raw, uid) {
     for (const [t] of lista(raw[`professorTurmas/${uid}`])) {
       c.push(`turmas/${t}`);
       if (raw[`turmas/${t}`]?.excluidaEm) continue;
+      if (raw[`turmas/${t}`]?.individual) c.push(`acessos/${t}`);
       for (const no of ['alunos', 'publicacoes', 'vistos', 'entregas', 'correcoes', 'correcoesAbertas', 'aulas', 'lembretes', 'convitesAula']) c.push(`${no}/${t}`);
     }
   } else if (raw[`liberados/${uid}`] !== undefined && raw[`usuarios/${uid}`]) {
-    const { turmaId: t, professorId } = raw[`usuarios/${uid}`];
-    c.push(`perfis/${professorId}`, `turmas/${t}`, `publicacoes/${t}`, `aulas/${t}`);
-    for (const no of ['alunos', 'vistos', 'entregas', 'correcoes', 'lembretes']) c.push(`${no}/${t}/${uid}`);
+    const id = alunoIdDe(raw, uid);
+    if (id !== uid) c.push(`acessos/${id}`);
+    if (!temAcesso(raw, uid)) return c;
+    c.push(`perfis/${raw[`usuarios/${uid}`].professorId}`);
+    for (const t of turmasDoAluno(raw, uid)) {
+      c.push(`turmas/${t}`, `publicacoes/${t}`, `aulas/${t}`);
+      for (const no of ['alunos', 'vistos', 'entregas', 'correcoes', 'lembretes']) c.push(`${no}/${t}/${id}`);
+    }
   } else if (c.every((x) => raw[x] !== undefined)) c.push(`pedidos/${uid}`);
   return c;
 }
 
 // O aluno de uma turma excluída fica sem turma, e assim pode entrar em outra.
 export const turmaEncerrada = (raw, uid) => Boolean(raw[`turmas/${raw[`usuarios/${uid}`]?.turmaId}`]?.excluidaEm);
-export const papelDe = (raw, uid) => (raw[`admins/${uid}`] === true ? 'admin' : raw[`liberados/${uid}`] === true ? 'professor' : raw[`usuarios/${uid}`] && !turmaEncerrada(raw, uid) ? 'aluno' : 'semTurma');
+export const papelDe = (raw, uid) => (raw[`admins/${uid}`] === true ? 'admin' : raw[`liberados/${uid}`] === true ? 'professor' : raw[`usuarios/${uid}`] && temAcesso(raw, uid) && !turmaEncerrada(raw, uid) ? 'aluno' : 'semTurma');
 
 const arrumarCorrecao = (c) => ({
   marcas: Object.values(c.marcas ?? {}).map((m) => ({ novo: '', ...m })), notasAudio: [], comentarioAudio: null,
@@ -42,19 +67,25 @@ export function montarEstado(raw, uid, email = '') {
   const papel = papelDe(raw, uid);
   if (papel === 'semTurma' || papel === 'admin') return VAZIO;
   const prof = papel === 'professor';
-  const turmasIds = prof ? lista(raw[`professorTurmas/${uid}`]).map(([t]) => t) : [raw[`usuarios/${uid}`].turmaId];
+  const eu = prof ? uid : alunoIdDe(raw, uid);
+  const turmasIds = prof ? lista(raw[`professorTurmas/${uid}`]).map(([t]) => t) : turmasDoAluno(raw, uid);
+  // O nome de quem foi cadastrado fica em um lugar só: no espaço individual dele.
+  const ficha = (id) => (prof ? raw[`alunos/${id}`]?.[id] : raw[`alunos/${id}/${id}`]);
   // O professor ouve a turma inteira; o aluno, só a parte dele.
-  const porAluno = (no, t) => (prof ? lista(raw[`${no}/${t}`]) : raw[`${no}/${t}/${uid}`] ? [[uid, raw[`${no}/${t}/${uid}`]]] : []);
+  const porAluno = (no, t) => (prof ? lista(raw[`${no}/${t}`]) : raw[`${no}/${t}/${eu}`] ? [[eu, raw[`${no}/${t}/${eu}`]]] : []);
   const e = structuredClone(VAZIO);
   e.ajustes = { ...AJUSTES_PADRAO, ...raw[`perfis/${prof ? uid : raw[`usuarios/${uid}`].professorId}`], email: prof ? email : '' };
-  e.alunoAtual = prof ? null : uid;
+  e.alunoAtual = prof ? null : eu;
 
   for (const t of turmasIds) {
     const turma = raw[`turmas/${t}`];
     if (!turma) continue;
-    e.turmas.push({ id: t, ...turma });
+    e.turmas.push({ id: t, ...turma, ...(turma.individual ? { nome: ficha(t)?.nome ?? turma.nome, entrou: prof && Boolean(raw[`acessos/${t}`]) } : {}) });
     const vistos = porAluno('vistos', t);
-    for (const [id, a] of porAluno('alunos', t)) e.alunos.push({ id, turmaId: t, nome: a.nome, email: a.email });
+    for (const [id, a] of porAluno('alunos', t)) {
+      const f = a.ficha ? ficha(id) : a;
+      e.alunos.push({ id, turmaId: t, nome: f?.nome ?? 'Aluno', email: f?.email ?? '', usuario: f?.usuario ?? '' });
+    }
     for (const [id, p] of lista(raw[`publicacoes/${t}`])) e.publicacoes.push(arrumarPub(id, t, p, 'publicada', vistos.filter(([, v]) => v[id]).map(([a]) => a)));
     for (const [id, a] of lista(raw[`aulas/${t}`])) e.aulas.push({ id, turmaId: t, assunto: '', meet: '', ...a });
     for (const [alunoId, ps] of porAluno('lembretes', t)) for (const [pubId, em] of lista(ps)) e.lembretes.push({ pubId, alunoId, em });
@@ -62,7 +93,7 @@ export function montarEstado(raw, uid, email = '') {
     const abertas = Object.fromEntries(prof ? porAluno('correcoesAbertas', t) : []);
     const devolvidas = Object.fromEntries(porAluno('correcoes', t));
     for (const [alunoId, ps] of porAluno('entregas', t)) {
-      if (!e.alunos.some((a) => a.id === alunoId)) continue;
+      if (!e.alunos.some((a) => a.id === alunoId && a.turmaId === t)) continue;
       for (const [pubId, x] of lista(ps)) {
         if (!existe.has(pubId)) continue;
         const id = `${pubId}_${alunoId}`;
