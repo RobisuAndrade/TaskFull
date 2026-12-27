@@ -113,9 +113,9 @@ Cada dia da semana tem uma cor fixa (`--dia-0`, domingo, a `--dia-6`, em `estilo
 
 ### Atividades predefinidas
 
-Em "Materiais", aba "Atividades predefinidas". A professora escreve as frases, toca na palavra que o aluno vai completar e escolhe: o aluno escreve, o aluno escolhe entre opções, ou a palavra só fica destacada. "Enviar" manda uma cópia para uma turma ou para alguns alunos; o original não muda.
+Em "Materiais", aba "Atividades predefinidas". A professora escolhe o tipo de questão (completar a frase, escolher a correta, traduzir ou dizer o sentido), pode misturar tipos e vê ao lado como fica para o aluno. Para completar, basta tocar na palavra. "Enviar" manda uma cópia para uma turma ou para alguns alunos; o original não muda.
 
-Enquanto o aluno preenche, a professora vê ao vivo e já pode comentar cada resposta. O site confere sozinho e sugere a nota; ela decide. O aluno só vê comentários e respostas certas depois da devolução.
+Enquanto o aluno preenche, a professora vê ao vivo e já pode comentar cada resposta. O site confere sozinho e sugere a nota; ela decide. Tradução e sentido escritos de um jeito diferente do esperado ficam para ela marcar como certo ou errado. O aluno só vê comentários e respostas certas depois da devolução.
 
 ### Financeiro
 

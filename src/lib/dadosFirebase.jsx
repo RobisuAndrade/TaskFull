@@ -10,7 +10,7 @@ import { DIA } from './datas.js';
 import { config, usarEmulador } from './config.js';
 import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
 import { alunosDaPub } from './consultas.js';
-import { separar } from './lacunas.js';
+import { copiaDoAluno } from './lacunas.js';
 import { FINAL_USUARIO, montarAdmin, usuarioPara } from './admin.js';
 import { semUso, tipoArquivo } from './arquivos.js';
 import { baixar, emBase64 } from './imagem.js';
@@ -367,12 +367,13 @@ export default function ProvedorFirebase({ children }) {
       },
       marcarPagamento: (alunoId, situacao) => gravar({ [`financeiro/${atual.current.uid}/${alunoId}/situacao`]: situacao, [`financeiro/${atual.current.uid}/${alunoId}/em`]: serverTimestamp() }, REGRAS_ANTIGAS),
       observarPagamento: (alunoId, obs) => gravar({ [`financeiro/${atual.current.uid}/${alunoId}/obs`]: obs || null }, REGRAS_ANTIGAS),
-      salvarModelo: async ({ id = novoId(), titulo, texto, conteudo, lacunas }) =>
-        await gravar({ [`modelos/${atual.current.uid}/${id}`]: { titulo, texto, conteudo, lacunas, mudadoEm: Date.now() } }, REGRAS_ANTIGAS) && id,
+      salvarModelo: async ({ id = novoId(), titulo, texto, conteudo, lacunas, questoes }) =>
+        await gravar({ [`modelos/${atual.current.uid}/${id}`]: { titulo, texto, conteudo, lacunas, questoes, mudadoEm: Date.now() } }, REGRAS_ANTIGAS) && id,
       excluirModelo: (id) => gravar({ [`modelos/${atual.current.uid}/${id}`]: null }),
       // Cada destino ganha uma cópia sem as respostas; o gabarito fica onde só a professora lê.
-      enviarModelo: async ({ id: modeloId, titulo, texto, conteudo, lacunas }, destinos, prazo) => {
-        const { partes, gabarito } = separar(conteudo, lacunas);
+      enviarModelo: async (modelo, destinos, prazo) => {
+        const { id: modeloId, titulo, texto } = modelo;
+        const { partes, gabarito } = copiaDoAluno(modelo);
         const m = {};
         const ids = destinos.map(({ turmaId, alunoId }) => {
           const id = novoId();

@@ -204,20 +204,85 @@
                 ".validate": "newData.isNumber() && newData.val() >= 0"
               },
               "fim": {
-                ".validate": "newData.isNumber() && newData.val() > newData.parent().child('ini').val()"
+                ".validate": "newData.isNumber() && newData.val() >= newData.parent().child('ini').val()"
               },
               "tipo": {
-                ".validate": "newData.val() === 'escrever' || newData.val() === 'escolher' || newData.val() === 'destaque'"
+                ".validate": "newData.isString() && newData.val().matches(/^(escrever|escolher|livre|destaque)$/)"
               },
               "resposta": {
-                ".validate": "newData.isString() && newData.val().length <= 300"
+                ".validate": "newData.isString() && newData.val().length <= 1000"
               },
               "porque": {
                 ".validate": "newData.isString() && newData.val().length <= 500"
               },
               "opcoes": {
                 "$j": {
-                  ".validate": "newData.isString() && newData.val().length <= 100"
+                  ".validate": "newData.isString() && newData.val().length <= 300"
+                }
+              },
+              "fora": {
+                ".validate": "newData.val() === true"
+              },
+              "$outro": {
+                ".validate": false
+              }
+            }
+          },
+          "questoes": {
+            "$i": {
+              ".validate": "newData.hasChildren(['tipo', 'frase'])",
+              "tipo": {
+                ".validate": "newData.isString() && newData.val().matches(/^(completar|escolher|traduzir|sentido)$/)"
+              },
+              "frase": {
+                ".validate": "newData.isString() && newData.val().length <= 2000"
+              },
+              "modo": {
+                ".validate": "newData.val() === 'escolher' || newData.val() === 'escrever'"
+              },
+              "resposta": {
+                ".validate": "newData.isString() && newData.val().length <= 1000"
+              },
+              "porque": {
+                ".validate": "newData.isString() && newData.val().length <= 500"
+              },
+              "opcoes": {
+                "$j": {
+                  ".validate": "newData.isString() && newData.val().length <= 300"
+                }
+              },
+              "lacunas": {
+                "$i": {
+                  ".validate": "newData.hasChildren(['k', 'ini', 'fim', 'tipo'])",
+                  "k": {
+                    ".validate": "newData.isString() && newData.val().matches(/^l[0-9]+$/)"
+                  },
+                  "ini": {
+                    ".validate": "newData.isNumber() && newData.val() >= 0"
+                  },
+                  "fim": {
+                    ".validate": "newData.isNumber() && newData.val() >= newData.parent().child('ini').val()"
+                  },
+                  "tipo": {
+                    ".validate": "newData.isString() && newData.val().matches(/^(escrever|escolher|livre|destaque)$/)"
+                  },
+                  "resposta": {
+                    ".validate": "newData.isString() && newData.val().length <= 1000"
+                  },
+                  "porque": {
+                    ".validate": "newData.isString() && newData.val().length <= 500"
+                  },
+                  "opcoes": {
+                    "$j": {
+                      ".validate": "newData.isString() && newData.val().length <= 300"
+                    }
+                  },
+                  "fora": {
+                    ".validate": "newData.val() === true"
+                  },
+                  "$outro": {
+                    ".validate": false
+                  }
                 }
               },
               "$outro": {
@@ -525,12 +590,15 @@
                 ".validate": "newData.isString() && newData.val().matches(/^l[0-9]+$/)"
               },
               "tipo": {
-                ".validate": "newData.val() === 'escrever' || newData.val() === 'escolher' || newData.val() === 'destaque'"
+                ".validate": "newData.isString() && newData.val().matches(/^(escrever|escolher|livre|destaque|titulo)$/)"
               },
               "opcoes": {
                 "$j": {
                   ".validate": "newData.isString() && newData.val().length <= 300"
                 }
+              },
+              "fora": {
+                ".validate": "newData.val() === true"
               },
               "$outro": {
                 ".validate": false
@@ -590,12 +658,15 @@
                   ".validate": "newData.isString() && newData.val().matches(/^l[0-9]+$/)"
                 },
                 "tipo": {
-                  ".validate": "newData.val() === 'escrever' || newData.val() === 'escolher' || newData.val() === 'destaque'"
+                  ".validate": "newData.isString() && newData.val().matches(/^(escrever|escolher|livre|destaque|titulo)$/)"
                 },
                 "opcoes": {
                   "$j": {
                     ".validate": "newData.isString() && newData.val().length <= 300"
                   }
+                },
+                "fora": {
+                  ".validate": "newData.val() === true"
                 },
                 "$outro": {
                   ".validate": false
@@ -645,7 +716,7 @@
             },
             "respostas": {
               "$k": {
-                ".validate": "newData.isString() && newData.val().length <= 300 && $k.matches(/^l[0-9]+$/)"
+                ".validate": "newData.isString() && newData.val().length <= 2000 && $k.matches(/^l[0-9]+$/)"
               }
             },
             "$outro": {
@@ -683,7 +754,7 @@
             },
             "respostas": {
               "$k": {
-                ".validate": "newData.isString() && newData.val().length <= 300 && $k.matches(/^l[0-9]+$/)"
+                ".validate": "newData.isString() && newData.val().length <= 2000 && $k.matches(/^l[0-9]+$/)"
               }
             },
             "$outro": {
@@ -733,7 +804,7 @@
                   ".validate": "newData.isBoolean()"
                 },
                 "sobre": {
-                  ".validate": "newData.isString() && newData.val().length <= 300"
+                  ".validate": "newData.isString() && newData.val().length <= 2000"
                 },
                 "certa": {
                   ".validate": "newData.isString() && newData.val().length <= 1000"
@@ -804,7 +875,7 @@
                   ".validate": "newData.isBoolean()"
                 },
                 "sobre": {
-                  ".validate": "newData.isString() && newData.val().length <= 300"
+                  ".validate": "newData.isString() && newData.val().length <= 2000"
                 },
                 "certa": {
                   ".validate": "newData.isString() && newData.val().length <= 1000"

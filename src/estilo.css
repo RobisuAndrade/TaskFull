@@ -597,7 +597,6 @@ input.espaco:focus { outline: 2px solid var(--marca); outline-offset: 1px; }
 .destacar .caneta { margin: 6px 0 12px; font-size: 1rem; line-height: 1.5; white-space: normal; }
 .destacar .caneta .ficha { background: #fff; }
 .destacar .caneta .ficha:has(:checked) { background: var(--marca); color: #fff; }
-.opcao-errada { display: flex; gap: 8px; }
 
 /* Página inicial, para quem chega sem link e sem conta aberta */
 .inicial .largura { width: 100%; max-width: 1120px; margin-inline: auto; padding-inline: 20px; }
@@ -641,6 +640,49 @@ input.espaco:focus { outline: 2px solid var(--marca); outline-offset: 1px; }
   .do-aluno .largura { grid-template-columns: 1fr 1fr; gap: 64px; }
   .comecar { grid-template-columns: 1fr auto; align-items: center; }
 }
+
+/* Criar atividade por questões, com a visão do aluno ao lado */
+.criar-atividade { display: grid; gap: 32px; }
+@media (min-width: 900px) {
+  .criar-atividade { grid-template-columns: minmax(0, 1fr) minmax(280px, 38%); }
+  .criar-atividade > aside { position: sticky; top: 24px; align-self: start; }
+  .criar-atividade > aside h2 { margin-bottom: 10px; }
+  .previa-atividade { max-height: calc(100dvh - 110px); overflow-y: auto; }
+}
+.previa-atividade { display: grid; gap: 14px; }
+.tipos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tipos button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--campo); border-radius: var(--raio); background: var(--fundo); text-align: left; transition: background-color .15s ease, border-color .15s ease; }
+.tipos svg { flex: none; color: var(--marca); }
+.tipos.grandes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; margin-top: 16px; }
+.tipos.grandes button { gap: 14px; padding: 16px; border-radius: 12px; }
+.tipos.grandes b, .tipos.grandes b + span { display: block; }
+@media (hover: hover) { .tipos button:hover { border-color: var(--marca); background: var(--marca-suave); } }
+.questoes { display: grid; gap: 14px; padding: 0; }
+.questao { display: grid; gap: 14px; scroll-margin-block: 80px; }
+.questao > .linha-titulo { margin: -4px -6px -4px 0; }
+.questao h3 { display: flex; align-items: center; gap: 8px; }
+.questao h3 svg { flex: none; color: var(--marca); }
+.questao .linha-titulo .btn { border-color: transparent; color: var(--tinta-2); }
+.questao .link { justify-self: start; }
+.espaco.rever { min-width: 0; border-color: var(--sol); background: var(--sol-suave); }
+.questao .campo textarea { min-height: 46px; field-sizing: content; }
+@media (max-width: 899px) { .tipos:not(.grandes) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.campo textarea.frase { min-height: 46px; field-sizing: content; font-size: 1.125rem; }
+.opcoes { display: grid; gap: 8px; }
+.opcao { display: flex; align-items: center; gap: 10px; }
+.opcao > span { flex: none; width: 56px; font-size: .875rem; font-weight: 600; color: var(--vermelho); }
+.opcao.certa > span { color: var(--verde); }
+.opcao input { flex: 1; min-height: 46px; padding: 10px 14px; border: 1px solid var(--campo); border-radius: var(--raio); background: #fff; }
+.opcao.certa input { border-color: var(--verde); }
+.opcao input:focus { outline: 2px solid var(--marca); outline-offset: -1px; }
+.frases .enunciado { margin-bottom: 2px; font-size: .9375rem; line-height: 1.6; font-weight: 600; color: var(--tinta-2); }
+.embaixo { margin-top: 6px; }
+.embaixo:empty { display: none; }
+.embaixo textarea { display: block; width: 100%; min-height: 72px; padding: 10px 14px; border: 1px solid var(--campo); border-radius: var(--raio); background: #fff; line-height: 1.55; resize: vertical; field-sizing: content; }
+.embaixo textarea:focus { outline: 2px solid var(--marca); outline-offset: -1px; }
+.embaixo .espaco { text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+.retorno.rever { background: var(--sol-suave); }
+.retorno.rever .btn { background: #fff; }
 
 /* Aulas experimentais */
 .experimentais { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }

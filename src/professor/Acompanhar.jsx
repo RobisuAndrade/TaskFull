@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { Check, X } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { useVoltar } from '../lib/voltar.jsx';
 import { alunosDaPub, casaDaTurma, correcaoDe, entregaDe, paraCorrigir } from '../lib/consultas.js';
@@ -25,13 +26,15 @@ export function Acompanhar() {
     const entrega = entregaDe(e, id, a.id);
     const respostas = entrega?.respostas ?? e.andamento[chave]?.respostas;
     const feitas = preenchidas(respostas);
-    const certas = avaliar(pub.partes, e.gabaritos[id], respostas, e.correcoes[chave]?.itens).filter((i) => i.certo).length;
+    const itens = avaliar(pub.partes, e.gabaritos[id], respostas, e.correcoes[chave]?.itens);
+    const certas = itens.filter((i) => i.certo).length;
+    const rever = itens.filter((i) => i.pendente).length;
     const devolvida = entrega && correcaoDe(e, entrega.id);
     const selo = devolvida ? <Selo cor="verde">{devolvida.nota === null ? 'Corrigida' : `Nota ${mostrarNota(devolvida.nota)}`}</Selo> : entrega ? <Selo cor="sol">Entregou</Selo> : feitas ? <Selo>Fazendo</Selo> : <Selo>Não começou</Selo>;
     return (
       <li key={a.id}>
         <Avatar nome={a.nome} foto={a.foto} />
-        <div className="meio"><Link to={`/professor/corrigir/${chave}`}>{a.nome}</Link><p className="suave menor numeros">{feitas ? `${feitas} de ${total} preenchidas, ${certas} ${certas === 1 ? 'certa' : 'certas'}` : 'Nada preenchido ainda'}</p></div>
+        <div className="meio"><Link to={`/professor/corrigir/${chave}`}>{a.nome}</Link><p className="suave menor numeros">{feitas ? `${feitas} de ${total} preenchidas, ${certas} ${certas === 1 ? 'certa' : 'certas'}${rever ? `, ${rever} para conferir` : ''}` : 'Nada preenchido ainda'}</p></div>
         {selo}
       </li>
     );
@@ -70,8 +73,9 @@ export function MesaExercicio({ pub, aluno }) {
   const itens = avaliar(pub.partes, e.gabaritos[pub.id], respostas, c.itens);
   const porK = new Map(itens.map((i) => [i.k, i]));
   const certas = itens.filter((i) => i.certo).length;
+  const pendentes = itens.filter((i) => i.pendente).length;
   const sugerida = notaSugerida(itens);
-  const notaNoCampo = nota ?? (entrega ? mostrarNota(sugerida) : '');
+  const notaNoCampo = nota ?? (entrega && !pendentes ? mostrarNota(sugerida) : '');
   const fila = paraCorrigir(e).filter((x) => x.id !== chave);
 
   const espera = useRef(null);
@@ -94,6 +98,10 @@ export function MesaExercicio({ pub, aluno }) {
 
   const devolver = (ev) => {
     ev.preventDefault();
+    if (pendentes) {
+      document.querySelector('main .retorno.rever')?.scrollIntoView({ block: 'center' });
+      return avisar(pendentes === 1 ? 'Falta conferir 1 resposta: diga se está certa ou errada.' : `Falta conferir ${pendentes} respostas: diga se estão certas ou erradas.`);
+    }
     const n = notaNoCampo.trim() ? lerNota(notaNoCampo) : null;
     if (notaNoCampo.trim() && n === null) { setErro('A nota vai de 0 a 10. Ex.: 8,5'); return focarErro(); }
     clearTimeout(espera.current?.id);
@@ -110,11 +118,20 @@ export function MesaExercicio({ pub, aluno }) {
   const comentar = (p) => {
     const i = porK.get(p.k);
     // Aberta quando errou; as certas abrem com um toque na resposta.
+    if (i.pendente) {
+      const decidir = (ok) => { setAbertas((x) => ({ ...x, [p.k]: true })); poeItem(p.k, { ok, sobre: i.resposta }); };
+      return (
+        <div className="retorno rever" key={p.k}>
+          <p>{i.certa ? <>Você esperava: <b>{ou(i.certa)}</b></> : 'Esta resposta é você quem confere.'}</p>
+          <div className="fichas"><button type="button" className="btn" onClick={() => decidir(true)}><Check size={18} aria-hidden="true" />Certa</button><button type="button" className="btn perigo" onClick={() => decidir(false)}><X size={18} aria-hidden="true" />Errada</button></div>
+        </div>
+      );
+    }
     if (!abertas[p.k] && !i.comentario && (i.certo || i.situacao === 'vazia')) return null;
     return (
       <div className={`retorno ${i.certo ? 'certa' : ''}`} key={p.k}>
         <div className="linha-titulo">
-          <p>{i.resposta && !i.certo && <><del>{i.resposta}</del> </>}<b>{ou(i.certa)}</b>{i.situacao === 'acento' && !i.certo && <span className="suave menor"> só o acento</span>}</p>
+          <p>{i.resposta && !i.certo && p.tipo !== 'livre' && <><del>{i.resposta}</del> </>}<b>{ou(i.certa)}</b>{i.situacao === 'acento' && !i.certo && <span className="suave menor"> só o acento</span>}</p>
           {i.resposta && <button type="button" className="link menor" onClick={() => poeItem(p.k, { ok: !i.certo, sobre: i.resposta })}>{i.certo ? 'Marcar como errada' : 'Aceitar como certa'}</button>}
         </div>
         {i.porque && <p className="suave menor">{i.porque}</p>}
@@ -133,7 +150,7 @@ export function MesaExercicio({ pub, aluno }) {
           {!entrega && <p className="recado" style={{ marginBottom: 18 }}><span>Você está vendo ao vivo: as respostas aparecem enquanto {aluno.nome} preenche. Já pode comentar.</span></p>}
           {pub.texto && <p className="texto-longo suave" style={{ marginBottom: 14 }}>{pub.texto}</p>}
           <Frases partes={pub.partes} idioma={e.ajustes.idioma}
-            lacuna={(p) => { const i = porK.get(p.k); return <button type="button" className="tocar" title="Comentar" onClick={() => setAbertas((x) => ({ ...x, [p.k]: !x[p.k] }))}><Conferida certo={i.certo} resposta={i.resposta} /></button>; }}
+            lacuna={(p) => { const i = porK.get(p.k); return <button type="button" className="tocar" title="Comentar" onClick={() => setAbertas((x) => ({ ...x, [p.k]: !x[p.k] }))}><Conferida certo={i.certo} pendente={i.pendente} resposta={i.resposta} /></button>; }}
             depois={(ps) => ps.map(comentar)} />
           <p className="suave menor" style={{ marginTop: 14 }}>O site compara com a resposta que você marcou. Toque em qualquer resposta para comentar ou mudar.</p>
         </div>
@@ -143,7 +160,7 @@ export function MesaExercicio({ pub, aluno }) {
           <div className="campo">
             <label htmlFor="nota">Nota</label>
             <div className="campo-nota numeros"><input id="nota" inputMode="decimal" autoComplete="off" maxLength={5} value={notaNoCampo} aria-invalid={Boolean(erro)} aria-describedby="nota-dica" onChange={(ev) => { setNota(ev.target.value); setErro(''); if (!c.devolvidaEm) salvar({ nota: lerNota(ev.target.value) }); }} /><span className="suave">de 10</span></div>
-            <p id="nota-dica" className={erro ? 'erro' : 'suave menor'}>{erro || (nota === null ? 'Calculada pelos acertos. Você pode mudar ou apagar.' : 'Pode deixar vazio se não quiser dar nota.')}</p>
+            <p id="nota-dica" className={erro ? 'erro' : 'suave menor'}>{erro || (pendentes ? 'Aparece quando você conferir todas as respostas.' : nota === null ? 'Calculada pelos acertos. Você pode mudar ou apagar.' : 'Pode deixar vazio se não quiser dar nota.')}</p>
           </div>
           <div className="barra-acao"><button className="btn forte cheio" disabled={enviando || !entrega}>{!entrega ? `Esperando ${aluno.nome} entregar` : c.devolvidaEm ? 'Devolver de novo' : `Devolver para ${aluno.nome}`}</button></div>
           <p className="suave menor">{c.devolvidaEm ? 'O aluno já vê as mudanças que você faz nos comentários.' : 'Seus comentários ficam salvos. O aluno só vê depois que você devolver.'}</p>
