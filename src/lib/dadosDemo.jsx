@@ -60,7 +60,7 @@ export function ProvedorDemo({ children }) {
       salvarFoto: (foto) => mudar((e) => { for (const x of /\/aluno(\/|$)/.test(window.location.href) ? e.alunos.filter((a) => a.id === e.alunoAtual) : [e.ajustes]) x.foto = foto; }),
       enviarArquivo: async (arquivo) => { const id = novoId(); arquivos.set(id, await emBase64(arquivo)); return id; },
       lerAnexo: async ({ id }) => arquivos.get(id) ?? (avisar('Na demonstração, este arquivo é só um exemplo.'), null),
-      baixarAnexo: async ({ id, nome }) => (arquivos.has(id) ? baixar(arquivos.get(id), nome, tipoArquivo(nome)) : avisar('Na demonstração, este arquivo é só um exemplo.')),
+      async baixarAnexo({ id, nome }) { const dados = await this.lerAnexo({ id }); if (dados) baixar(dados, nome, tipoArquivo(nome)); },
       criarTurma: (dados) => { const id = novoId(); mudar((e) => { e.turmas.push({ id, codigo: novoCodigo(), ...dados }); }); return id; },
       renomearTurma: (id, nome) => mudar((e) => { e.turmas.find((t) => t.id === id).nome = nome; }),
       excluirTurma: (id) => mudar((e) => { e.turmas.find((t) => t.id === id).excluidaEm = Date.now(); }),

@@ -6,8 +6,8 @@ import { linkMeet } from '../lib/links.js';
 import { alunosDa } from '../lib/consultas.js';
 import { useDados } from '../lib/contexto.jsx';
 import { useVoltar } from '../lib/voltar.jsx';
-import { rotuloArquivo } from '../lib/arquivos.js';
-import { Anexo } from './Anexos.jsx';
+import { leitorDe, rotuloArquivo } from '../lib/arquivos.js';
+import { Anexo, MarcaArquivo } from './Anexos.jsx';
 import { SalvarAgenda } from './SalvarAgenda.jsx';
 
 const CORES = ['#ffe08a', '#c4ecd6', '#ffd0c7', '#e2d6fb', '#c9ebf2', '#ffd9a8'];
@@ -157,13 +157,37 @@ export function CartaoAula({ aula, turma, texto, professor }) {
   );
 }
 
-export function ConteudoPub({ pub }) {
+export function ConteudoPub({ pub, folha }) {
+  const link = pub.link && <a className="link" href={pub.link} target="_blank" rel="noopener noreferrer"><Link2 size={18} aria-hidden="true" />{noDrive(pub.link) ? 'Abrir no Google Drive' : 'Abrir link'}</a>;
+  // Para ler: o texto em uma folha, e o primeiro arquivo já aberto. Os outros esperam um toque, para não gastar internet.
+  const primeiro = folha && pub.anexos.find((a) => leitorDe(a.nome));
   return (
     <>
-      {pub.texto && <p className="texto-longo">{pub.texto}</p>}
-      {pub.link && <p style={{ marginTop: 12 }}><a className="link" href={pub.link} target="_blank" rel="noopener noreferrer"><Link2 size={18} aria-hidden="true" />{noDrive(pub.link) ? 'Abrir no Google Drive' : 'Abrir link'}</a></p>}
-      {pub.anexos.length > 0 && <div className="anexos">{pub.anexos.map((a) => <Anexo key={a.id} anexo={a} />)}</div>}
+      {folha ? (pub.texto || link) && <article className="folha-texto">{pub.texto && <p className="texto-longo">{pub.texto}</p>}{link}</article>
+        : <>{pub.texto && <p className="texto-longo">{pub.texto}</p>}{link && <p style={{ marginTop: 12 }}>{link}</p>}</>}
+      {pub.anexos.length > 0 && <div className="anexos">{pub.anexos.map((a) => <Anexo key={a.id} anexo={a} abrirLogo={a === primeiro} />)}</div>}
     </>
+  );
+}
+
+// Um material na lista: a capa em cima e o texto embaixo. children: o que vem no pé do cartão.
+export function CartaoMaterial({ pub, para, detalhe, children }) {
+  const anexo = pub.anexos[0];
+  const formato = formatoDe(pub);
+  return (
+    <li className="cartao-material">
+      <div className="capa" data-tipo={formato} aria-hidden="true">
+        {anexo ? <><span className="capa-folha"><i /><i /><i /><i /><i /><i /></span><MarcaArquivo nome={anexo.nome} />{pub.anexos.length > 1 && <span className="capa-mais">+{pub.anexos.length - 1}</span>}</>
+          : pub.texto && formato === 'Texto' ? <span className="capa-folha escrita">{pub.texto.slice(0, 260)}</span>
+            : <IconePub pub={pub} />}
+      </div>
+      <div className="cartao-material-texto">
+        <h3><Link to={para}>{pub.titulo || 'Sem título'}</Link></h3>
+        {pub.texto && <p className="descricao">{pub.texto}</p>}
+        <p className="suave menor">{[formato, detalhe].filter(Boolean).join(' · ')}</p>
+      </div>
+      {children}
+    </li>
   );
 }
 

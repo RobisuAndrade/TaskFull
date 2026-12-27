@@ -1,15 +1,40 @@
-import { Link } from 'react-router-dom';
-import { Copy, Send } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { Copy, Pencil, Send } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { useGuardado } from '../lib/voltar.jsx';
 import { porTema } from '../lib/consultas.js';
 import { combina } from '../lib/busca.js';
 import { AbasMateriais } from './Predefinidas.jsx';
-import { Campo, IconePub, OpcoesTurma, Topo, Vazio, formatoDe, useTelefone } from '../ui/Pecas.jsx';
+import { Campo, CartaoMaterial, ConteudoPub, NaoAchei, OpcoesTurma, Topo, Vazio } from '../ui/Pecas.jsx';
+
+const paraQuem = (e, p) => (p.turmaId ? e.turmas.find((t) => t.id === p.turmaId)?.nome : 'Só para você');
+
+function Mandar({ pub }) {
+  const { e } = useDados();
+  if (!pub.turmaId && !e.turmas.length) return null;
+  const Icone = pub.turmaId ? Copy : Send;
+  return <Link className="btn" to={`/professor/publicar?copiar=${pub.id}`} aria-label={pub.turmaId ? `Usar ${pub.titulo} de novo` : `Enviar ${pub.titulo} para um aluno ou turma`}><Icone size={18} aria-hidden="true" />{pub.turmaId ? 'Usar de novo' : 'Enviar'}</Link>;
+}
+
+// O material aberto para leitura. Só muda alguma coisa quem tocar em Editar.
+export function VerMaterial() {
+  const { e } = useDados();
+  const { id } = useParams();
+  const pub = [...e.guardados, ...e.publicacoes].find((p) => p.id === id && p.tipo === 'material');
+  if (!pub) return <NaoAchei para="/professor/materiais" />;
+  return (
+    <div className="leitura">
+      <Topo titulo={pub.titulo || 'Sem título'} sub={[pub.tema, paraQuem(e, pub), pub.status === 'rascunho' && 'rascunho'].filter(Boolean).join(' · ')} voltar="/professor/materiais">
+        <Mandar pub={pub} />
+        <Link className="btn forte" to={`/professor/publicar/${pub.id}`}><Pencil size={18} aria-hidden="true" />Editar</Link>
+      </Topo>
+      <ConteudoPub key={pub.id} pub={pub} folha />
+    </div>
+  );
+}
 
 export function Materiais() {
   const { e } = useDados();
-  const telefone = useTelefone();
   const [busca, setBusca] = useGuardado('busca', '');
   const [turma, setTurma] = useGuardado('turma', '');
   const todos = [...e.guardados, ...e.publicacoes.filter((p) => p.tipo === 'material')];
@@ -26,13 +51,11 @@ export function Materiais() {
       {porTema(achados).map(([tema, itens]) => (
         <section className="bloco" key={tema}>
           <h2>{tema}</h2>
-          <ul className="lista">
+          <ul className="cartoes-material">
             {itens.map((p) => (
-              <li key={p.id}>
-                <IconePub pub={p} />
-                <div className="meio"><Link to={`/professor/publicar/${p.id}`}>{p.titulo}</Link><p className="suave menor">{formatoDe(p)} · {p.turmaId ? e.turmas.find((t) => t.id === p.turmaId)?.nome : 'Só para você'}{p.status === 'rascunho' && ' · rascunho'}</p></div>
-                {(p.turmaId || e.turmas.length > 0) && <Link className={`btn ${telefone ? 'quadrado' : ''}`} to={`/professor/publicar?copiar=${p.id}`} aria-label={p.turmaId ? `Usar ${p.titulo} de novo` : `Enviar ${p.titulo} para um aluno ou turma`}>{!telefone ? (p.turmaId ? 'Usar de novo' : 'Enviar') : p.turmaId ? <Copy size={18} aria-hidden="true" /> : <Send size={18} aria-hidden="true" />}</Link>}
-              </li>
+              <CartaoMaterial key={p.id} pub={p} para={`/professor/materiais/ver/${p.id}`} detalhe={`${paraQuem(e, p)}${p.status === 'rascunho' ? ' · rascunho' : ''}`}>
+                <Mandar pub={p} />
+              </CartaoMaterial>
             ))}
           </ul>
         </section>

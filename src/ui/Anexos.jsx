@@ -1,23 +1,40 @@
 import { useId, useState } from 'react';
 import { Download, FileText, Paperclip, X } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
-import { ACEITOS, MAX_ANEXOS, nomeCurto, recusaArquivo, rotuloArquivo, tamanhoArquivo } from '../lib/arquivos.js';
+import { ACEITOS, MAX_ANEXOS, formatoNovo, leitorDe, nomeCurto, recusaArquivo, rotuloArquivo, siglaDe, tamanhoArquivo, tipoArquivo } from '../lib/arquivos.js';
+import { baixar } from '../lib/imagem.js';
+import { Leitor, lerUmaVez } from './Leitor.jsx';
 
 const detalhe = (a) => [rotuloArquivo(a.nome), a.tamanho && tamanhoArquivo(a.tamanho)].filter(Boolean).join(' · ');
 
-// O que o aluno (e o professor) toca para baixar.
-export function Anexo({ anexo }) {
+// O arquivo de um material ou atividade: abre aqui mesmo, e também dá para baixar.
+export function Anexo({ anexo, abrirLogo }) {
   const { acoes } = useDados();
   const [baixando, setBaixando] = useState(false);
-  const abrir = async () => { setBaixando(true); try { await acoes.baixarAnexo(anexo); } finally { setBaixando(false); } };
+  const legivel = leitorDe(anexo.nome);
+  const [aberto, setAberto] = useState(Boolean(abrirLogo && legivel));
+  const id = useId();
+  const novo = formatoNovo(anexo.nome);
+  const baixarArquivo = async () => {
+    setBaixando(true);
+    try { const dados = await lerUmaVez(acoes, anexo); if (dados) baixar(dados, anexo.nome, tipoArquivo(anexo.nome)); } finally { setBaixando(false); }
+  };
   return (
-    <button type="button" className="anexo baixar" disabled={baixando} aria-label={`Baixar ${anexo.nome}`} onClick={abrir}>
-      <FileText size={20} aria-hidden="true" />
-      <span>{anexo.nome}<small className="suave">{baixando ? 'Baixando' : detalhe(anexo)}</small></span>
-      <Download size={18} aria-hidden="true" />
-    </button>
+    <section className={`arquivo ${aberto ? 'aberto' : ''}`} aria-label={anexo.nome}>
+      <div className="arquivo-topo">
+        <MarcaArquivo nome={anexo.nome} />
+        <span className="arquivo-nome">{anexo.nome}<small className="suave">{baixando ? 'Baixando' : detalhe(anexo)}</small></span>
+        {legivel && <button type="button" className="btn" aria-expanded={aberto} aria-controls={id} aria-label={`${aberto ? 'Fechar' : 'Ver'} ${anexo.nome}`} onClick={() => setAberto(!aberto)}>{aberto ? 'Fechar' : 'Ver'}</button>}
+        <button type="button" className="btn claro quadrado" disabled={baixando} aria-label={`Baixar ${anexo.nome}`} title="Baixar" onClick={baixarArquivo}><Download size={18} aria-hidden="true" /></button>
+      </div>
+      {!legivel && <p className="suave menor arquivo-nota">Este formato só abre baixando.{novo && ` Para ver aqui, salve o arquivo como ${novo} e envie de novo.`}</p>}
+      <div id={id}>{aberto && <Leitor anexo={anexo} />}</div>
+    </section>
   );
 }
+
+// Quadradinho com a cor do programa: azul Word, verde Excel, laranja PowerPoint.
+export const MarcaArquivo = ({ nome }) => <span className="marca-arquivo" data-tipo={rotuloArquivo(nome)} aria-hidden="true">{siglaDe(nome)}</span>;
 
 // No formulário: anexo já guardado tem id; o recém-escolhido tem "arquivo" e só sobe ao salvar.
 export function EscolherAnexos({ anexos, aoMudar }) {

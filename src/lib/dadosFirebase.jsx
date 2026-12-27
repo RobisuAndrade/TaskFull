@@ -223,22 +223,17 @@ export default function ProvedorFirebase({ children }) {
         try { dados = await emBase64(arquivo); } catch { avisar(`Não consegui ler “${arquivo.name}”. Escolha o arquivo de novo.`); return false; }
         return await gravar({ [`arquivos/${atual.current.uid}/${id}`]: dados }, REGRAS_ANTIGAS) && id;
       },
-      // Para pôr na lousa uma imagem que está nos materiais da professora.
+      // O conteúdo do arquivo, para mostrar no site ou pôr na lousa. Quem é aluno lê o que é do seu professor.
       lerAnexo: async ({ id }) => {
+        const { raw: r, uid: eu } = atual.current;
+        const dono = r[`usuarios/${eu}`]?.professorId && r[`liberados/${eu}`] !== true ? r[`usuarios/${eu}`].professorId : eu;
         try {
-          const dados = (await get(ref(db, `arquivos/${atual.current.uid}/${id}`))).val();
+          const dados = (await get(ref(db, `arquivos/${dono}/${id}`))).val();
           if (!dados) avisar('Este arquivo não existe mais.');
           return dados;
         } catch (x) { console.error(x); avisar('Não consegui abrir o arquivo. Confira a internet e tente de novo.'); return null; }
       },
-      baixarAnexo: async ({ id, nome }) => {
-        const { raw: r, uid: eu } = atual.current;
-        try {
-          const dados = (await get(ref(db, `arquivos/${r[`usuarios/${eu}`]?.professorId && r[`liberados/${eu}`] !== true ? r[`usuarios/${eu}`].professorId : eu}/${id}`))).val();
-          if (!dados) return avisar('Este arquivo não existe mais.');
-          baixar(dados, nome, tipoArquivo(nome));
-        } catch (x) { console.error(x); avisar('Não consegui baixar. Confira a internet e tente de novo.'); }
-      },
+      async baixarAnexo({ id, nome }) { const dados = await this.lerAnexo({ id }); if (dados) baixar(dados, nome, tipoArquivo(nome)); },
       criarTurma: async ({ nome, dia, horario }) => {
         const { uid: eu, e: ee } = atual.current;
         const t = { id: novoId(), nome, dia, horario, codigo: novoCodigo() };
