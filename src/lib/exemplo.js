@@ -104,5 +104,13 @@ export function criarExemplo(agora = Date.now()) {
     ],
     alunos, publicacoes, entregas, correcoes, aulas,
     rascunhos: {}, lembretes: [], modelos: [modelo], gabaritos: { 'artigos-a2': copia.gabarito }, andamento: { 'artigos-a2_carla': { respostas: { l1: 'un', l2: 'el' }, em: agora } },
+    lousas: { a2: { exemplo: {
+      titulo: 'Rotina e horários', criadaEm: somaDias(aulaA2, -7), mudadaEm: somaDias(aulaA2, -7),
+      textos: {
+        a: { x: 40, y: 40, texto: 'Me despierto a las siete.\nDesayuno a las ocho.', cor: 'tinta', tam: 'm' },
+        b: { x: 40, y: 180, texto: 'Disse: en las siete\nCerto: a las siete', cor: 'vermelho', tam: 'm' },
+        c: { x: 40, y: 320, texto: 'Para a próxima aula: contar o fim de semana', cor: 'azul', tam: 'm' },
+      },
+    } } },
   };
 }

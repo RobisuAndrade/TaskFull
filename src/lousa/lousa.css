@@ -1,0 +1,88 @@
+/* A lousa ocupa a tela inteira, sem o menu do site. */
+.lousa { display: flex; flex-direction: column; height: 100dvh; max-width: none; padding: 0; overflow: hidden; }
+.lousa-topo { display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
+.lousa-topo .quadrado { border-color: transparent; }
+.lousa-nome { flex: 1; display: flex; align-items: center; gap: 4px 14px; }
+.lousa-nome h1 { flex: none; max-width: 45%; font-size: 1.1875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lousa-nome input { flex: 1; max-width: 460px; min-height: 40px; padding: 6px 10px; border: 1px solid transparent; border-radius: 8px; background: none; text-overflow: ellipsis; }
+.lousa-nome input::placeholder { color: #65728f; opacity: 1; }
+.lousa-nome input:focus { outline: 2px solid var(--marca); outline-offset: -1px; }
+.lousa-barra { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 0 16px 8px; border-bottom: 1px solid var(--linha); }
+.lousa-grupo { display: flex; align-items: center; gap: 2px; flex: none; }
+.lousa-zoom { margin-left: auto; }
+.lousa-grupo button { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--raio); background: none; color: var(--tinta); font-weight: 600; font-size: .875rem; touch-action: manipulation; }
+.lousa-grupo button:disabled { opacity: .35; cursor: default; }
+.lousa-grupo button[aria-pressed='true'] { background: var(--marca-suave); color: var(--marca-forte); }
+.lousa-grupo .lousa-cor { min-width: 36px; }
+.lousa-grupo .lousa-cor[aria-pressed='true'] { background: none; }
+.lousa-cor::before { content: ''; width: 22px; height: 22px; border-radius: 50%; background: var(--c); }
+.lousa-cor[aria-pressed='true']::before { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c); }
+.lousa-meio { flex: 1; display: flex; min-height: 0; }
+
+.lousa-rolagem { flex: 1; overflow: auto; overscroll-behavior: contain; background: var(--fundo-2); }
+.lousa-espaco { position: relative; overflow: hidden; margin-inline: auto; }
+.lousa-folha-branca { position: relative; transform-origin: 0 0; background: #fff radial-gradient(circle, #d5ddec 1.4px, transparent 1.6px) 0 0 / 40px 40px; }
+.com-texto { cursor: text; }
+.com-mao { cursor: grab; }
+.com-mao:active { cursor: grabbing; }
+.lousa-dica { position: absolute; left: 40px; top: 40px; color: var(--tinta-2); pointer-events: none; }
+.lousa-desenho { position: absolute; inset: 0; pointer-events: none; cursor: crosshair; mix-blend-mode: multiply; }
+.lousa-desenho path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.lousa-desenho .marca { opacity: .6; }
+
+.peca { position: absolute; }
+.peca.ativa { z-index: 2; }
+.lousa-texto { width: max-content; min-width: 1.5em; padding: 2px 6px; border-radius: 6px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lousa-texto > span { visibility: hidden; }
+.lousa-texto textarea { position: absolute; inset: 0; width: 100%; height: 100%; padding: 2px 6px; border: 0; border-radius: 6px; outline: 0; background: none; line-height: inherit; resize: none; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lousa-texto.ativa { box-shadow: 0 0 0 2px var(--marca-borda); }
+.lousa-foto { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; }
+.lousa-foto img { display: block; width: 100%; height: 100%; border-radius: 6px; }
+.lousa-imagem.ativa .lousa-foto { outline: 3px solid var(--marca-borda); border-radius: 6px; }
+.peca-barra { position: absolute; left: 0; bottom: calc(100% + 8px); display: flex; transform-origin: 0 100%; border-radius: var(--raio); background: var(--tinta); }
+.peca-barra.embaixo { bottom: auto; top: calc(100% + 8px); transform-origin: 0 0; }
+.peca-barra button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #fff; }
+.peca-barra button:disabled { opacity: .4; }
+.peca-barra :focus-visible { outline-color: var(--sol); outline-offset: -3px; border-radius: var(--raio); }
+.peca-barra .alca { cursor: grab; touch-action: none; }
+
+/* Busca e guias */
+.lousa-lado { flex: none; display: flex; flex-direction: column; width: 216px; border-left: 1px solid var(--linha); background: var(--fundo); }
+.lousa-busca { display: grid; gap: 8px; padding: 12px; }
+.lousa-busca-botoes { display: flex; gap: 6px; }
+.lousa-busca-botoes .btn:first-child { flex: 1; padding-inline: 10px; }
+.lousa-guias { position: relative; flex: 1; min-height: 0; padding: 0 12px 12px; }
+.lousa-nomes { max-height: 100%; overflow-y: auto; }
+.lousa-busca-botoes svg { flex: none; }
+.lousa-guia { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 4px 10px; border: 0; border-radius: 8px; background: none; color: var(--tinta); font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.lousa-guia svg { flex: none; color: var(--marca); }
+.lousa-guia[aria-expanded='true'] { background: var(--marca-suave); color: var(--marca-forte); }
+.lousa-painel { position: absolute; z-index: 6; right: 100%; top: 0; max-height: calc(100% - 12px); width: min(380px, 50vw); display: flex; flex-direction: column; border: 1px solid var(--linha); border-right: 0; border-radius: 14px 0 0 14px; background: var(--fundo); box-shadow: -10px 10px 30px rgb(20 33 61 / .16); }
+.lousa-painel h2 { padding: 14px 18px 0; font-size: 1.125rem; }
+.lousa-painel .lousa-corpo { flex: 1; padding: 6px 18px 14px; overflow-y: auto; }
+.lousa-parte { padding: 12px 0 4px; }
+.lousa-parte + .lousa-parte { border-top: 1px solid var(--linha); }
+.lousa-parte p { overflow-wrap: anywhere; }
+.lousa-parte .fichas { gap: 4px 20px; }
+.lousa-corpo > .vazio { margin-top: 10px; }
+.lousa-resumo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+@media (max-width: 899px) {
+  .lousa { padding: 0; }
+  .lousa-topo { gap: 8px; padding: calc(6px + env(safe-area-inset-top)) 12px 6px 4px; border-bottom: 1px solid var(--linha); }
+  .lousa-nome { flex-direction: column; align-items: stretch; gap: 0; }
+  .lousa-nome h1 { max-width: none; font-size: 1.0625rem; }
+  .lousa-nome input { flex: none; width: 100%; min-height: 28px; padding: 0; }
+  .lousa-estado { max-width: 84px; line-height: 1.2; text-align: right; }
+  /* As ferramentas ficam embaixo, perto do dedo. As que não cabem aparecem arrastando para o lado. */
+  .lousa-barra { order: 1; flex-wrap: nowrap; gap: 14px; padding: 6px 12px var(--folga); border: 0; border-top: 1px solid var(--linha); overflow-x: auto; scrollbar-width: none; }
+  .lousa-zoom { margin-left: 0; }
+  .lousa-folha[open] { display: flex; flex-direction: column; gap: 10px; }
+  .lousa-folha .lousa-busca, .lousa-folha .lousa-guias { flex: none; padding-inline: 0; }
+  .lousa-guia { min-height: 48px; padding: 6px 4px; border-radius: 0; border-top: 1px solid var(--linha); }
+  .lousa-guia[aria-expanded='true'] { background: none; }
+  .lousa-corpo { padding-bottom: 14px; }
+}
+
+/* Na lista, a linha inteira é um link: a confirmação precisa ficar por cima dele. */
+.lista > li > .confirmar { position: relative; z-index: 1; flex: 1 1 100%; }

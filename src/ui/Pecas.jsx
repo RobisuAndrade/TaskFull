@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, Check, ChevronLeft, Eye, EyeOff, FileText, Link2, Pencil, Play, Video } from 'lucide-react';
+import { BookOpen, Check, ChevronLeft, Eye, EyeOff, FileText, Link2, Pencil, Play, Presentation, Video } from 'lucide-react';
 import { diaLongo, hora } from '../lib/datas.js';
 import { linkMeet } from '../lib/links.js';
 import { alunosDa } from '../lib/consultas.js';
@@ -139,6 +139,7 @@ export function CartaoAula({ aula, turma, texto, professor }) {
       <p>{turma.individual && professor ? <>Com <b>{turma.nome}</b></> : turma.nome}{aula.assunto && `: ${aula.assunto}`}</p>
       {professor && !turma.individual && alunos.length > 0 && <p>Com <b>{alunos.slice(0, 4).join(', ')}</b>{alunos.length > 4 && ` e mais ${alunos.length - 4}`}</p>}
       <BotaoChamada aula={aula} texto={texto} />
+      {professor && <Link className="btn cheio" to={`/professor/lousa/${turma.id}`}><Presentation size={18} aria-hidden="true" />Abrir lousa</Link>}
       <SalvarAgenda aula={aula} turma={turma} professor={professor} />
     </div>
   );
