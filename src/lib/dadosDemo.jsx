@@ -6,7 +6,6 @@ import { alunosDaPub, semExcluidas } from './consultas.js';
 import { tipoArquivo } from './arquivos.js';
 import { baixar, emBase64 } from './imagem.js';
 import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
-import { usuarioPara } from './admin.js';
 import { aulasDoConvite } from './montar.js';
 
 const CHAVE = 'taskfull-demo';
@@ -65,10 +64,10 @@ export function ProvedorDemo({ children }) {
       renomearTurma: (id, nome) => mudar((e) => { e.turmas.find((t) => t.id === id).nome = nome; }),
       excluirTurma: (id) => mudar((e) => { e.turmas.find((t) => t.id === id).excluidaEm = Date.now(); }),
       restaurarTurma: (id) => mudar((e) => { delete e.turmas.find((t) => t.id === id).excluidaEm; }),
-      cadastrarAluno: ({ nome, grupo, experimental }) => {
+      cadastrarAluno: ({ nome, grupo, experimental, email }) => {
         const id = novoId();
         mudar((e) => {
-          e.turmas.push({ id, nome, codigo: id, individual: true, grupo, experimental, entrou: false });
+          e.turmas.push({ id, nome, codigo: id, individual: true, grupo, experimental, entrou: false, emailNovo: email });
           for (const turmaId of [id, grupo].filter(Boolean)) e.alunos.push({ id, turmaId, nome, email: '', usuario: '' });
         });
         return id;
@@ -182,7 +181,7 @@ export function ProvedorDemo({ children }) {
       excluirFolga: (id) => mudar((e) => { e.folgas = e.folgas.filter((f) => f.id !== id); for (const a of e.aulas) if (a.semAula?.marca === id) delete a.semAula; }),
       voltarAula: (id) => mudar((e) => { delete e.aulas.find((a) => a.id === id).semAula; }),
       marcarAvisado: (folgaId, quem) => mudar((e) => { e.folgas.find((f) => f.id === folgaId).avisados[quem] = Date.now(); }),
-      salvarContato: (alunoId, dados) => mudar((e) => { e.contatos[alunoId] = dados; }),
+      salvarContato: (alunoId, dados) => mudar((e) => { e.contatos[alunoId] = dados; const t = e.turmas.find((x) => x.id === alunoId); if (t && !t.entrou) t.emailNovo = dados.email; }),
       excluirAula: (id) => mudar((e) => { e.aulas = e.aulas.filter((a) => a.id !== id); }),
     };
   }, [avisar]);
@@ -194,14 +193,8 @@ export function ProvedorDemo({ children }) {
         const t = e.turmas.find((x) => x.individual && x.codigo === codigo);
         return t ? { ...e.ajustes, alunoId: t.id, nome: t.nome, email: t.emailNovo, experimental: t.experimental, aulas: aulasDoConvite(e.aulas.filter((a) => a.turmaId === t.id)), ...(t.entrou ? { usado: e.alunos.find((a) => a.id === t.id).usuario } : {}) } : null;
       },
-      usuarioLivre: async (nome, sobrenome) => {
-        let vez = 0;
-        while (e.alunos.some((a) => a.usuario && a.usuario === usuarioPara(nome, sobrenome, vez))) vez += 1;
-        return usuarioPara(nome, sobrenome, vez);
-      },
       criarAluno: async ({ nome, sobrenome, email }, _, c) => {
-        const usuario = email ? '' : await conta.usuarioLivre(nome, sobrenome);
-        acoes.criarAcesso(c.alunoId, { nome: `${nome} ${sobrenome}`, email, usuario });
+        acoes.criarAcesso(c.alunoId, { nome: `${nome} ${sobrenome}`, email, usuario: '' });
         return null;
       },
     };

@@ -10,10 +10,6 @@ export const emailDoLogin = (t) => {
   return /^[a-z0-9._-]{3,30}$/i.test(x) ? `${x.toLowerCase()}${FINAL_USUARIO}` : '';
 };
 
-// Usuário de quem não deu e-mail: "María José", "Núñez Díaz" vira maria.nunez. Se já existir, ganha um número no fim.
-const letras = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().split(/\s+/)[0].replace(/[^a-z0-9]/g, '').slice(0, 12);
-export const usuarioPara = (nome, sobrenome, vez = 0) => `${letras(nome) || 'aluno'}.${letras(sobrenome) || 'aluno'}${vez ? vez + 1 : ''}`;
-
 // Os códigos criados pelo Firebase guardam, nas 8 primeiras letras, a hora em que nasceram.
 const LETRAS = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
 export const quandoDoId = (id) => {

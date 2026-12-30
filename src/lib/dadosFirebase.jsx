@@ -11,7 +11,7 @@ import { config, usarEmulador } from './config.js';
 import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
 import { alunosDaPub } from './consultas.js';
 import { copiaDoAluno } from './lacunas.js';
-import { FINAL_USUARIO, montarAdmin, usuarioPara } from './admin.js';
+import { FINAL_USUARIO, montarAdmin } from './admin.js';
 import { semUso, tipoArquivo } from './arquivos.js';
 import { baixar, emBase64 } from './imagem.js';
 import { acessoTrocado, AJUSTES_PADRAO, alunoIdDe, aulasDoConvite, caminhos, estaBloqueado, montarEstado, papelDe, turmaEncerrada, VAZIO } from './montar.js';
@@ -263,7 +263,7 @@ export default function ProvedorFirebase({ children }) {
       },
       // O aluno passa a existir antes de criar a senha: já dá para pôr em turma, marcar aula e mandar atividade.
       // experimental: ainda não é aluno, só vai fazer uma aula para conhecer.
-      cadastrarAluno: async ({ nome, grupo, experimental }) => {
+      cadastrarAluno: async ({ nome, grupo, experimental, email }) => {
         const { uid: eu, e: ee } = atual.current;
         const t = { id: novoId(), nome, codigo: codigoLongo(), ...(experimental ? { experimental: true } : {}) };
         const ok = await gravar({
@@ -271,7 +271,7 @@ export default function ProvedorFirebase({ children }) {
           [`professorTurmas/${eu}/${t.id}`]: true,
           [`alunos/${t.id}/${t.id}`]: { nome },
           ...(grupo ? { [`alunos/${grupo}/${t.id}`]: { ficha: true } } : {}),
-          [`convitesAluno/${t.codigo}`]: conviteAluno(t, [], ee.ajustes),
+          [`convitesAluno/${t.codigo}`]: { ...conviteAluno(t, [], ee.ajustes), ...(email ? { email } : {}) },
         }, REGRAS_ANTIGAS);
         return ok && t.id;
       },
@@ -419,7 +419,13 @@ export default function ProvedorFirebase({ children }) {
       excluirFolga: (id) => gravar({ [`diasFora/${atual.current.uid}/${id}`]: null, ...trocarSemAula((a) => (a.semAula?.marca === id ? null : undefined)) }),
       voltarAula: (id) => gravar(trocarSemAula((a) => (a.id === id ? null : undefined))),
       marcarAvisado: (folgaId, quem) => gravar({ [`diasFora/${atual.current.uid}/${folgaId}/avisados/${quem}`]: Date.now() }),
-      salvarContato: (alunoId, { telefone, email }) => gravar({ [`contatos/${atual.current.uid}/${alunoId}`]: telefone || email ? { telefone, email } : null }, REGRAS_ANTIGAS),
+      salvarContato: (alunoId, { telefone, email }) => {
+        const t = turmaDe(alunoId);
+        return gravar({
+          [`contatos/${atual.current.uid}/${alunoId}`]: telefone || email ? { telefone, email } : null,
+          ...(t?.individual && !t.entrou ? { [`convitesAluno/${t.codigo}/email`]: email || null } : {}), // vem sugerido no cadastro do aluno
+        }, REGRAS_ANTIGAS);
+      },
       // Deixa a aula visível para quem abrir o link, mesmo sem conta. O link do Meet fica de fora.
       convidarParaAula: async (id) => {
         const a = atual.current.e.aulas.find((x) => x.id === id);
@@ -452,28 +458,13 @@ export default function ProvedorFirebase({ children }) {
         ...(c.email ? { [`convitesAluno/${codigo}/email`]: null } : {}), // já serviu: o link não fica mostrando o e-mail
       });
     };
-    // Sem e-mail, o login é um usuário feito do nome. Se já houver outro igual, tenta o próximo número.
+    // O cadastro pede e-mail. Quem entrou antes disso, sem e-mail, continua com o usuário que recebeu.
     // `logins` só diz se um usuário já existe, um por vez. Ninguém consegue pedir a lista. O banco não aceita ponto no nome.
     const noLogins = (usuario) => `logins/${usuario.replace('.', ',')}`;
-    const vezLivre = async (nome, sobrenome) => {
-      let vez = 0;
-      while (vez < 20 && await get(ref(db, noLogins(usuarioPara(nome, sobrenome, vez)))).then((s) => s.exists(), () => false)) vez += 1;
-      return vez;
-    };
     const reservar = (u) => { if (usuarioDe(u).includes('.')) update(ref(db), { [noLogins(usuarioDe(u))]: true }).catch((x) => console.error(x)); };
-    const criarLogin = async ({ nome, sobrenome, email, senha }) => {
-      if (email) return createUserWithEmailAndPassword(auth, email, senha);
-      const livre = await vezLivre(nome, sobrenome);
-      for (let vez = 0; ; vez++) {
-        const n = vez < 4 ? livre + vez : 100 + crypto.getRandomValues(new Uint16Array(1))[0];
-        try { return await createUserWithEmailAndPassword(auth, `${usuarioPara(nome, sobrenome, n)}${FINAL_USUARIO}`, senha); }
-        catch (x) { if (x.code !== 'auth/email-already-in-use' || vez > 8) throw x; }
-      }
-    };
     const tentar = async (fn) => { try { await fn(); return null; } catch (x) { console.error(x); return explicarErro(x); } };
     return {
       entrar: (email, senha) => tentar(async () => reservar((await signInWithEmailAndPassword(auth, email, senha)).user)),
-      usuarioLivre: async (nome, sobrenome) => usuarioPara(nome, sobrenome, await vezLivre(nome, sobrenome)),
       criar: (nome, email, senha, professor) => tentar(async () => {
         const { user } = await createUserWithEmailAndPassword(auth, email, senha);
         await updateProfile(user, { displayName: nome });
@@ -483,14 +474,13 @@ export default function ProvedorFirebase({ children }) {
       lerConviteAluno: async (codigo) => (/^[a-f0-9]{32}$/.test(codigo) ? (await get(ref(db, `convitesAluno/${codigo}`))).val() : null),
       criarAluno: (f, codigo, c) => tentar(async () => {
         const nome = `${f.nome} ${f.sobrenome}`.slice(0, 60);
-        const { user } = await criarLogin(f);
+        const { user } = await createUserWithEmailAndPassword(auth, f.email, f.senha);
         setLigando(true);
         try {
-          reservar(user);
           await updateProfile(user, { displayName: nome });
           await ligar(codigo, c, nome);
           // O e-mail pronto e gratuito do Firebase. Sem ele a conta funciona igual, então uma falha aqui não atrapalha.
-          if (f.email) sendEmailVerification(user).then(() => avisar(`Mandamos um e-mail para ${f.email} sobre a sua conta nova. Olhe também no spam.`), (x) => console.error(x));
+          sendEmailVerification(user).then(() => avisar(`Mandamos um e-mail para ${f.email} sobre a sua conta nova. Olhe também no spam.`), (x) => console.error(x));
         } finally { setLigando(false); }
       }),
       ligarAluno: (codigo, c, nome) => tentar(async () => {

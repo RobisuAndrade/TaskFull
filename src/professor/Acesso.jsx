@@ -74,7 +74,7 @@ function LinkEEnvio({ ficha, aluno }) {
         <Campo rotulo="Link do aluno" readOnly value={link} onFocus={(ev) => ev.target.select()} />
         <button type="button" className="btn forte" onClick={copiar}><Copy size={18} aria-hidden="true" />Copiar</button>
       </div>
-      <p className="suave menor" style={{ marginTop: 6 }}>{ficha.entrou ? 'Serve para entrar de novo, também em outro aparelho.' : 'O aluno abre, confere o nome e cria a senha.'} É só desta pessoa.</p>
+      <p className="suave menor" style={{ marginTop: 6 }}>{ficha.entrou ? 'Serve para entrar de novo, também em outro aparelho.' : 'O aluno abre, confere o nome, informa o e-mail e cria a senha.'} É só desta pessoa.</p>
       <div className="envios">
         <div>
           <a className="btn whats cheio" href={linkWhats(telefone, texto)} target="_blank" rel="noopener noreferrer"><IconeWhats />Enviar por WhatsApp</a>
@@ -131,8 +131,8 @@ export function AcessoDoAluno({ aluno, ficha }) {
         {livre && ficha && <LinkEEnvio ficha={ficha} aluno={aluno} />}
         {!livre && <p className="suave">O acesso está bloqueado. Desbloqueie, logo abaixo, para voltar a usar o link, a senha e o e-mail.</p>}
         <dl className="dados formas">
-          {!aluno.email && <div><dt>Usuário</dt><dd>{aluno.usuario || <span className="suave">O site cria ao abrir o link</span>}</dd></div>}
-          <div><dt>E-mail</dt><dd>{aluno.email || <span className="suave">Não usa e-mail para entrar</span>}</dd></div>
+          {aluno.usuario && <div><dt>Usuário</dt><dd>{aluno.usuario}</dd></div>}
+          <div><dt>E-mail</dt><dd>{aluno.email || <span className="suave">{entrou ? 'Não usa e-mail para entrar' : 'O aluno informa ao abrir o link'}</span>}</dd></div>
           <div><dt>Senha</dt><dd><span className="suave">{entrou ? 'Só o aluno sabe' : 'O aluno cria ao abrir o link'}</span></dd></div>
         </dl>
       </section>

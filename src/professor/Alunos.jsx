@@ -9,7 +9,8 @@ import { Avatar, Campo, Ficha, Guias, NaoAchei, Selo, Topo, Vazio, useEnvio, use
 import { SeloDia } from '../ui/Dias.jsx';
 import { ListaLousas } from '../lousa/ListaLousas.jsx';
 import { CartaoContato, ERRO_TELEFONE } from './Contato.jsx';
-import { lerTelefone } from '../lib/folgas.js';
+import { FINAL_USUARIO } from '../lib/admin.js';
+import { emailValido, lerTelefone } from '../lib/folgas.js';
 import { AcessoDoAluno, LinkDoAluno, TurmaDoAluno } from './Acesso.jsx';
 import { DecidirExperimental } from './Experimentais.jsx';
 import { Aulas } from './Aulas.jsx';
@@ -31,7 +32,7 @@ function NovoAluno({ aoFechar }) {
   const navegar = useNavigate();
   const [enviando, enviar] = useEnvio();
   const [erros, setErros] = useState({});
-  const [f, setF] = useState({ nome: '', grupo: '', telefone: '', marcar: true, data: paraCampoData(somaDias(Date.now(), 1)), horario: '19:00', minutos: '60', ...SEM_REPETIR });
+  const [f, setF] = useState({ nome: '', grupo: '', telefone: '', email: '', marcar: true, data: paraCampoData(somaDias(Date.now(), 1)), horario: '19:00', minutos: '60', ...SEM_REPETIR });
   const plano = planejarAulas(f, e.folgas);
   const poe = (d) => { setF((x) => ({ ...x, ...d })); setErros({}); };
   const muda = (k) => (ev) => poe({ [k]: ev.target.value });
@@ -40,15 +41,17 @@ function NovoAluno({ aoFechar }) {
     const x = {};
     if (!f.nome.trim()) x.nome = 'Escreva o nome do aluno.';
     if (f.telefone.trim() && !lerTelefone(f.telefone)) x.telefone = ERRO_TELEFONE;
+    const email = f.email.trim().toLowerCase();
+    if (email && (!emailValido(email) || email.endsWith(FINAL_USUARIO))) x.email = 'Confira o e-mail. Ele precisa ter @ e o final, como .com';
     if (f.marcar && !f.data) x.data = 'Escolha o dia.';
     if (f.marcar && !f.horario) x.horario = 'Escolha o horário.';
     if (f.marcar && plano.erro) x.repetir = plano.erro;
     setErros(x);
     if (Object.keys(x).length) return;
     enviar(async () => {
-      const id = await acoes.cadastrarAluno({ nome: f.nome.trim(), grupo: f.grupo || null });
+      const id = await acoes.cadastrarAluno({ nome: f.nome.trim(), grupo: f.grupo || null, email });
       if (!id) return;
-      if (f.telefone.trim()) await acoes.salvarContato(id, { telefone: lerTelefone(f.telefone), email: '' });
+      if (f.telefone.trim() || email) await acoes.salvarContato(id, { telefone: lerTelefone(f.telefone) ?? '', email });
       const marcou = !f.marcar || await acoes.salvarAulas(plano.inicios.map((inicio) => ({ turmaId: id, inicio, minutos: Number(f.minutos), assunto: '', meet: '' })));
       avisar(marcou === false ? 'Aluno cadastrado, mas a aula não foi marcada. Marque de novo aqui.' : 'Aluno cadastrado. Agora copie o link e mande para ele.');
       navegar(`/professor/alunos/${id}/acesso`, { replace: true });
@@ -60,6 +63,7 @@ function NovoAluno({ aoFechar }) {
         <Campo rotulo="Nome do aluno" autoFocus maxLength={60} value={f.nome} erro={erros.nome} dica="O aluno confere nome e sobrenome quando abrir o link." onChange={muda('nome')} />
         <Campo rotulo="Turma (opcional)" filho="select" dica="Dá para escolher depois." value={f.grupo} onChange={muda('grupo')}><option value="">Sem turma por enquanto</option>{gruposDe(e).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</Campo>
         <Campo rotulo="WhatsApp (opcional)" type="tel" maxLength={24} dica="Com o DDD, para avisar quando não tiver aula. Só você vê." value={f.telefone} erro={erros.telefone} onChange={muda('telefone')} />
+        <Campo rotulo="E-mail (opcional)" type="email" maxLength={120} dica="Já aparece no cadastro do aluno. Se ele informar outro, vale o dele." value={f.email} erro={erros.email} onChange={muda('email')} />
       </div>
       <label className="marcar"><input type="checkbox" checked={f.marcar} onChange={(ev) => poe({ marcar: ev.target.checked })} />Já marcar a aula só com este aluno</label>
       {f.marcar && (

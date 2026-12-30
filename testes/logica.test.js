@@ -7,7 +7,7 @@ import { anotacoes, curva, encosta, escreverPontos, fundo, lerPontos, linkGoogle
 import { aparece, chaveAtividade, guiasCriadas, guiasProntas } from '../src/lib/guias.js';
 import { linkMeet, linkSeguro } from '../src/lib/links.js';
 import { deCampos, inicioDaSemana, lerHora, paraCampoData, proximoDiaSemana } from '../src/lib/datas.js';
-import { emailDoLogin, montarAdmin, quandoDoId, usuarioPara } from '../src/lib/admin.js';
+import { emailDoLogin, montarAdmin, quandoDoId } from '../src/lib/admin.js';
 import { LIMITE_ARQUIVO, nomeCurto, recusaArquivo, rotuloArquivo, semUso, tamanhoArquivo, tipoArquivo } from '../src/lib/arquivos.js';
 import { acessoTrocado, aulasDoConvite, caminhos, estaBloqueado, montarEstado, papelDe, semNomeProprio, sugerirEspaco } from '../src/lib/montar.js';
 import { aproximar, encaixar, ladoDo, mover, recorteInicial } from '../src/lib/recorte.js';
@@ -269,13 +269,6 @@ test('busca no Google leva acentos certos, e as guias de espanhol só aparecem p
   assert.match(linkGoogle('traduzir', 'hola', 'es-ES'), /tl=pt/);
   assert.ok(guiasProntas('es-ES').length > 5);
   assert.deepEqual(guiasProntas('fr-FR').map((g) => g.id), ['modelos']);
-});
-
-test('usuário feito do nome, sem acento e sempre válido', () => {
-  assert.equal(usuarioPara('María José', 'Núñez Díaz'), 'maria.nunez');
-  assert.equal(usuarioPara('Ana', 'Lima', 1), 'ana.lima2');
-  assert.equal(usuarioPara('美咲', '田中'), 'aluno.aluno');
-  for (const [n, s] of [['Bartholomeuzinho', 'Vasconcelosdeoliveira'], ["D'Ávila", 'O-Neil'], ['', '']]) assert.ok(emailDoLogin(usuarioPara(n, s, 70000)));
 });
 
 test('aluno cadastrado: espaço individual, turma opcional e senha refeita', () => {
