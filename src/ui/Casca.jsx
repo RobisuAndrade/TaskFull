@@ -2,7 +2,8 @@ import { NavLink, Link, Navigate, Outlet, useLocation, useNavigate } from 'react
 import { BookOpen, CalendarDays, ChartNoAxesColumn, House, LayoutDashboard, Pencil, UserPlus, Users, Wallet } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { paraCorrigir } from '../lib/consultas.js';
-import { Avatar, useTelefone } from './Pecas.jsx';
+import { MenuConta } from './MenuConta.jsx';
+import { useTelefone } from './Pecas.jsx';
 import { ProximaAula } from './ProximaAula.jsx';
 
 const MENU = {
@@ -53,9 +54,7 @@ export function Casca({ papel }) {
           ))}
         </nav>
         {!telefone && papel !== 'admin' && <ProximaAula papel={papel} />}
-        {papel === 'admin' ? <div className="quem"><Avatar nome={nome} cor="var(--sol)" /><span>{nome}</span></div> : <Link className="quem" to={papel === 'professor' ? '/professor/ajustes' : '/aluno/conta'} aria-label={papel === 'professor' ? `${nome}, abrir seu perfil` : `${nome}, sua conta`}>
-          <Avatar nome={e.ajustes.nome && papel === 'professor' ? e.ajustes.nome : nome} foto={papel === 'professor' ? e.ajustes.foto : aluno.foto} cor="var(--sol)" /><span>{nome}</span>
-        </Link>}
+        <MenuConta papel={papel} nome={nome} letra={papel === 'professor' ? e.ajustes.nome || nome : nome} foto={papel === 'professor' ? e.ajustes.foto : aluno?.foto} login={demo ? (papel === 'professor' ? e.ajustes.email : aluno.email || aluno.usuario) : usuario.email} />
       </div>
       <main key={papel}><Outlet /></main>
     </div>

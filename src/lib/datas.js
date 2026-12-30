@@ -37,6 +37,11 @@ export const deCampos = (data, horario) => {
   const [h, min] = horario.split(':').map(Number);
   return new Date(a, m - 1, d, h, min).getTime();
 };
+// O que a pessoa digita em um horário (19:30, 1930, 19h30, 7) vira "HH:MM". null: ainda não é um horário.
+export const lerHora = (texto) => {
+  const [, h, m = '00'] = /^(\d{1,2})(?:\s*[:h.,]\s*(\d{2})?)?$/i.exec(texto.trim()) ?? /^(\d{1,2})(\d{2})$/.exec(texto.trim()) ?? [];
+  return h && Number(h) < 24 && Number(m) < 60 ? `${dois(Number(h))}:${m}` : null;
+};
 export const horaCurta = (hhmm) => { const [h, m] = hhmm.split(':'); return `${Number(h)}h${m === '00' ? '' : m}`; };
 export const relogio = (s) => `${Math.floor(s / 60)}:${dois(Math.floor(s % 60))}`;
 

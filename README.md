@@ -84,7 +84,7 @@ Bloquear um professor não apaga nada.
 
 ### Primeira entrada do professor
 
-A conta nova abre em "Seu perfil", com o nome da página em destaque e uma sugestão pronta. O cartão logo abaixo mostra como o aluno vê. Enquanto a página se chamar "TaskFull", o início do professor lembra de dar um nome. Depois, o perfil abre tocando na foto do menu.
+A conta nova abre em "Seu perfil", com o nome da página em destaque e uma sugestão pronta. O cartão logo abaixo mostra como o aluno vê. Enquanto a página se chamar "TaskFull", o início do professor lembra de dar um nome. Depois, o perfil abre pelo menu da foto, em "Configurações". No mesmo menu ficam "Trocar de conta" e "Sair".
 
 Ao salvar, o início mostra "Por onde começar", com "Criar turma" e "Criar link para novo aluno". Depois do primeiro cadastro, os dois botões continuam em "Suas turmas".
 
@@ -135,7 +135,7 @@ Quem abre o link sem conta vê só isso. O link do Meet aparece depois de entrar
 
 ### Lousa da aula
 
-Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o cartão "Próxima aula" tem o botão "Abrir lousa". Só o professor vê a lousa; para mostrar ao aluno, compartilhe a tela na chamada.
+Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o cartão "Próxima aula" tem o botão "Abrir lousa". O aluno encontra em Materiais as lousas dele e da turma dele, uma por dia de aula, só para ler. O interruptor "O aluno vê" (campo `aluno`) esconde uma lousa; as que não têm o campo ficam escondidas.
 
 - Escrever, desenhar, marca-texto, borracha e imagem (também com Ctrl+V). Tudo é salvo sozinho.
 - A busca abre o Google em uma janela ao lado, porque ele não deixa abrir dentro de outro site.
@@ -152,6 +152,7 @@ Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o ca
 - **Arrastar:** a aula muda de dia e hora. Puxar a borda de baixo muda a duração. No telefone, segure um pouco antes de arrastar. Sem arrastar: "Editar" na aula. Antes de gravar, uma janela mostra como está e como vai ficar; "Não", Esc, voltar ou um toque fora deixam tudo como estava. Vale também para "Editar" e para o dia da aula, que é clicável na agenda e em Experimentais (`useConfirmarMudanca`, em `src/professor/Mudanca.jsx`). Depois de mudar, aparecem "Desfazer" e a mensagem pronta para os alunos. O aluno vê no início dele o horário novo e o antigo (`remarcadaDe`).
 - **Agenda do aluno:** o mesmo quadro, só para ver, com as horas em volta das aulas dele.
 - **Repetir a aula:** 4, 6 ou 8 semanas, ou até uma data (no máximo um ano). O formulário diz quantas aulas serão criadas. Dias de folga já marcados são pulados, a não ser que o professor peça para marcar neles também. As contas ficam em `src/lib/repetir.js` e os campos em `src/professor/Repetir.jsx`.
+- **Campos de horário:** clicar em qualquer parte abre o menu de horas, na cor do professor (`src/ui/Hora.jsx`). Todo `<Campo type="time">` já usa esse menu. No computador também dá para digitar (`1930`, `19h30`).
 - **Dia sem aula:** "Dia inteiro" ou "Só algumas horas" (`horaDe` e `horaAte`). Com horas, só as aulas desse horário são canceladas; em mais de um dia, vale o mesmo horário em cada um.
 
 ### Salvar a aula na agenda

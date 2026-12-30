@@ -4,11 +4,11 @@ import { ALargeSmall, Grip, Minus, Plus, Search, Trash2 } from 'lucide-react';
 import { ALTURA_MAX, CORES_LOUSA, curva, dentro, encosta, escreverPontos, fundo, LARGURA, lerPontos, MARCA_TEXTO, novoIdLousa, TAMANHOS } from '../lib/lousa.js';
 import { abrirGoogle } from './Apoio.jsx';
 
-const ESPESSURA = { caneta: 4, marca: 26 };
+export const ESPESSURA = { caneta: 4, marca: 26 };
 const PROXIMO = { p: 'm', m: 'g', g: 'p' };
 const MAX_PONTOS = 1500; // um traço enorme vira dois, para caber no limite do banco
 
-const Traco = memo(function Traco({ tipo, cor, pontos }) {
+export const Traco = memo(function Traco({ tipo, cor, pontos }) {
   return <path d={curva(typeof pontos === 'string' ? lerPontos(pontos) : pontos)} className={tipo} stroke={tipo === 'marca' ? MARCA_TEXTO : CORES_LOUSA[cor] ?? CORES_LOUSA.tinta} strokeWidth={ESPESSURA[tipo]} />;
 });
 

@@ -67,10 +67,10 @@ function Novidades({ itens, comProfessor }) {
 }
 
 export function PainelAdmin() {
-  const { admin, conta } = useDados();
+  const { admin } = useDados();
   return (
     <>
-      <Topo titulo="Painel"><button type="button" className="btn" onClick={conta.sair}>Sair</button></Topo>
+      <Topo titulo="Painel" />
       <Pedidos />
       <Numeros itens={[['Professores', admin.total.professores], ...contagens(admin.total)]} />
       <section className="bloco"><h2>Acrescentado há pouco</h2><Novidades itens={admin.novidades.slice(0, 10)} comProfessor /></section>

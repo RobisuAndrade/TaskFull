@@ -2,7 +2,7 @@
 import { acompanharTexto, compilar, novaQuestao, separar } from './lacunas.js';
 import { DIA, proximoDiaSemana, somaDias, deCampos, paraCampoData } from './datas.js';
 
-export const VERSAO = 20;
+export const VERSAO = 21;
 
 export function criarExemplo(agora = Date.now()) {
   const aulaA2 = proximoDiaSemana(agora, 2, '19:00', 2);
@@ -124,7 +124,7 @@ export function criarExemplo(agora = Date.now()) {
     lousaMostra: {},
     financeiro: Object.fromEntries([['ana', 'emDia'], ['bruno', 'emDia'], ['carla', 'pendente', 'Combinou de pagar no dia 10.'], ['gabi', 'emDia'], ['hugo', 'pendente']].map(([id, situacao, obs = '']) => [id, { situacao, em: agora - 4 * DIA, obs }])),
     lousas: { a2: { exemplo: {
-      titulo: 'Rotina e horários', criadaEm: somaDias(aulaA2, -7), mudadaEm: somaDias(aulaA2, -7),
+      titulo: 'Rotina e horários', criadaEm: somaDias(aulaA2, -7), mudadaEm: somaDias(aulaA2, -7), aluno: true,
       textos: {
         a: { x: 40, y: 40, texto: 'Me despierto a las siete.\nDesayuno a las ocho.', cor: 'tinta', tam: 'm' },
         b: { x: 40, y: 180, texto: 'Disse: en las siete\nCerto: a las siete', cor: 'vermelho', tam: 'm' },
