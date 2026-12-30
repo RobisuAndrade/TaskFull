@@ -508,3 +508,41 @@ test('atividade por questões: grava o original e a cópia com tradução e múl
   await ana.por('entregas/t1/ana/mista', { respostas: { l1: 'x'.repeat(2000) }, enviadaEm: serverTimestamp() });
   await nega(ana.por('entregas/t1/ana/mista', { respostas: { l1: 'x'.repeat(2001) }, enviadaEm: serverTimestamp() }));
 });
+
+test('horários livres: sem login vê e pede uma vaga, uma pessoa por vaga, e só a professora vê quem pediu', async () => {
+  const c = 'e'.repeat(32);
+  const [id1, id2] = ['1'.repeat(32), '2'.repeat(32)];
+  const oferta = { professorId: 'prof', comoChamam: 'Profe', espaco: 'TaskFull', cor: 'azul', minutos: 60, recado: '', criadoEm: 1, vagas: { [`v${futuro}`]: { inicio: futuro }, [`v${futuro + 1}`]: { inicio: futuro + 1, ocupada: true }, [`v${passado}`]: { inicio: passado } } };
+  await nega(ana.mudar({ [`horarios/${c}`]: oferta }));
+  await nega(outro.mudar({ [`horarios/${c}`]: oferta }));
+  await nega(prof.mudar({ [`horarios/${c}`]: { ...oferta, para: 't2', nome: 'X' } }));
+  await prof.mudar({ [`horarios/${c}`]: oferta, [`professorHorarios/prof/${c}`]: true });
+  assert.equal((await fora.ler(`horarios/${c}`)).minutos, 60);
+  for (const x of ['horarios', 'professorHorarios/prof', `pedidosHorario/${c}`]) await nega(fora.ler(x));
+
+  const pedir = (quem, v, id, resto) => quem.mudar({ [`horarios/${c}/vagas/${v}/tomada`]: id, [`pedidosHorario/${c}/${v}`]: { id, nome: 'Rui', telefone: '5511912345678', recado: '', em: serverTimestamp(), ...resto } });
+  const v = `v${futuro}`;
+  await nega(pedir(fora, `v${futuro + 1}`, id1)); // já ocupada
+  await nega(pedir(fora, `v${passado}`, id1));
+  await nega(pedir(fora, 'v123', id1)); // não foi oferecida
+  await nega(pedir(fora, v, id1, { nome: '' }));
+  await nega(pedir(fora, v, id1, { extra: 1 }));
+  await nega(fora.por(`horarios/${c}/vagas/${v}/tomada`, id1)); // sem o pedido
+  await nega(fora.por(`pedidosHorario/${c}/${v}`, { id: id1, nome: 'Rui', em: serverTimestamp() })); // sem a vaga
+  await nega(fora.por(`horarios/${c}/vagas/${v}/confirmada`, true));
+  await nega(fora.por(`horarios/${c}/vagas/${v}/inicio`, futuro + 5));
+  await pedir(fora, v, id1);
+  await nega(pedir(fora, v, id2));
+  await nega(pedir(ana, v, id2));
+  await nega(fora.por(`horarios/${c}/vagas/${v}/tomada`, null));
+  for (const quem of [fora, ana, outro]) { await nega(quem.ler(`pedidosHorario/${c}`)); await nega(quem.por(`pedidosHorario/${c}/${v}`, null)); }
+  assert.equal((await prof.ler(`pedidosHorario/${c}`))[v].nome, 'Rui');
+
+  await prof.mudar({ [`pedidosHorario/${c}/${v}`]: null, [`horarios/${c}/vagas/${v}/tomada`]: null }); // recusou: a vaga volta
+  await pedir(fora, v, id2);
+  await prof.mudar({ [`pedidosHorario/${c}/${v}`]: null, [`horarios/${c}/vagas/${v}`]: { inicio: futuro, tomada: id2, confirmada: true } });
+  await nega(pedir(fora, v, id1)); // confirmada não abre de novo
+  await nega(outro.por(`horarios/${c}`, null));
+  await prof.mudar({ [`horarios/${c}`]: null, [`pedidosHorario/${c}`]: null, [`professorHorarios/prof/${c}`]: null });
+  assert.equal(await fora.ler(`horarios/${c}`), null);
+});

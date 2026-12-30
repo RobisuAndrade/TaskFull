@@ -158,12 +158,13 @@ export function Agenda() {
     const a = recem && e.aulas.findLast((x) => x.inicio === recem.inicio && x.turmaId === recem.turmaId);
     if (a) { agenda.trocar({ ...noDia(recem), escolhida: a.id }); setRecem(null); }
   }, [recem, e.aulas]);
-  if (!e.turmas.length) return <><Topo titulo="Agenda" /><Vazio titulo="Cadastre um aluno ou crie uma turma primeiro"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link> <Link className="btn" to="/professor/experimentais">Marcar aula experimental</Link></Vazio></>;
+  if (!e.turmas.length) return <><Topo titulo="Agenda" /><Vazio titulo="Cadastre um aluno ou crie uma turma primeiro"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link> <Link className="btn" to="/professor/experimentais">Marcar aula experimental</Link> <Link className="btn" to="/professor/agenda/horarios">Compartilhar horários</Link></Vazio></>;
   return (
     <>
       {janela}
       <Topo titulo="Agenda">
         <SalvarTodas turmas={e.turmas} professor className="btn" />
+        <Link className="btn" to="/professor/agenda/horarios">Compartilhar horários</Link>
         <button type="button" className="btn" onClick={() => modo !== 'folga' && agenda.abrir({ modo: 'folga', escolhida: null, folgaId: null })}>Dia sem aula</button>
         <button type="button" className="btn forte" onClick={() => modo !== 'nova' && agenda.abrir({ modo: 'nova', escolhida: null, folgaId: null, tocado: null })}>Nova aula</button>
       </Topo>

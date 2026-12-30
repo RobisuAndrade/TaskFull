@@ -7,6 +7,7 @@ import { tipoArquivo } from './arquivos.js';
 import { baixar, emBase64 } from './imagem.js';
 import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
 import { aulasDoConvite } from './montar.js';
+import { acertosDeVagas, chaveVaga, inicioDaChave } from './horarios.js';
 
 const CHAVE = 'taskfull-demo';
 
@@ -169,6 +170,28 @@ export function ProvedorDemo({ children }) {
       salvarAulas: (aulas) => mudar((e) => { for (const a of aulas) e.aulas.push({ id: novoId(), ...a }); }),
       mudarAula: (id, dados) => mudar((e) => { Object.assign(e.aulas.find((a) => a.id === id), dados); }),
       convidarParaAula: () => true,
+      criarHorarios: ({ para, nome, minutos, recado, inicios }) => {
+        const codigo = novoId();
+        mudar((e) => { e.horarios.unshift({ codigo, minutos, recado, criadoEm: Date.now(), ...(para ? { para, nome } : {}), vagas: Object.fromEntries(inicios.map((inicio) => [chaveVaga(inicio), { inicio }])), pedidos: {} }); });
+        return codigo;
+      },
+      mudarHorarios: (codigo, { recado, por, tirar }) => mudar((e) => {
+        const h = e.horarios.find((x) => x.codigo === codigo);
+        h.recado = recado;
+        for (const t of tirar) delete h.vagas[chaveVaga(t)];
+        for (const inicio of por) h.vagas[chaveVaga(inicio)] = { inicio };
+      }),
+      encerrarHorarios: (codigo) => mudar((e) => { e.horarios = e.horarios.filter((h) => h.codigo !== codigo); }),
+      responderPedido: ({ codigo, vaga, id }, sim) => mudar((e) => {
+        const h = e.horarios.find((x) => x.codigo === codigo);
+        delete h.pedidos[vaga];
+        if (sim) h.vagas[vaga] = { inicio: inicioDaChave(vaga), tomada: id, confirmada: true }; else delete h.vagas[vaga]?.tomada;
+      }),
+      pedirHorario: (codigo, vaga, dados) => {
+        const id = novoId();
+        mudar((e) => { const h = e.horarios.find((x) => x.codigo === codigo); h.vagas[vaga].tomada = id; h.pedidos[vaga] = { ...dados, id, em: Date.now() }; });
+        return { id };
+      },
       salvarFolga: (folga, ids) => {
         const id = folga.id ?? novoId();
         const { tipo, recado } = folga;
@@ -188,7 +211,11 @@ export function ProvedorDemo({ children }) {
 
   const valor = useMemo(() => {
     const e = { ...semExcluidas(estado), lousaMostra: estado.lousaMostra?.demo ?? {} };
+    e.horarios = structuredClone(e.horarios);
+    for (const { codigo, vaga, ocupada } of acertosDeVagas(e)) e.horarios.find((h) => h.codigo === codigo).vagas[vaga].ocupada = ocupada;
     const conta = {
+      ouvirHorarios: (codigo, fn) => { const h = e.horarios.find((x) => x.codigo === codigo); const { comoChamam, espaco, cor } = e.ajustes; fn(h ? { comoChamam, espaco, cor, ...h } : null); return () => {}; },
+      pedirHorario: async (codigo, vaga, dados) => acoes.pedirHorario(codigo, vaga, dados),
       lerConviteAluno: async (codigo) => {
         const t = e.turmas.find((x) => x.individual && x.codigo === codigo);
         return t ? { ...e.ajustes, alunoId: t.id, nome: t.nome, email: t.emailNovo, experimental: t.experimental, aulas: aulasDoConvite(e.aulas.filter((a) => a.turmaId === t.id)), ...(t.entrou ? { usado: e.alunos.find((a) => a.id === t.id).usuario } : {}) } : null;

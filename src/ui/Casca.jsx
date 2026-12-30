@@ -2,6 +2,7 @@ import { NavLink, Link, Navigate, Outlet, useLocation, useNavigate } from 'react
 import { BookOpen, CalendarDays, ChartNoAxesColumn, House, LayoutDashboard, Pencil, UserPlus, Users, Wallet } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { paraCorrigir } from '../lib/consultas.js';
+import { pedidosDe } from '../lib/horarios.js';
 import { MenuConta } from './MenuConta.jsx';
 import { useTelefone } from './Pecas.jsx';
 import { ProximaAula } from './ProximaAula.jsx';
@@ -31,6 +32,7 @@ export function Casca({ papel }) {
   const aluno = e.alunos.find((a) => a.id === e.alunoAtual);
   if (papel === 'aluno' && !aluno) return <Navigate to="/" replace />;
   const fila = papel === 'professor' ? paraCorrigir(e).length : 0;
+  const escolhas = papel === 'professor' ? pedidosDe(e).length : 0;
   const pedidos = admin?.professores.filter((p) => p.situacao === 'esperando').length ?? 0;
   // No telefone, o Financeiro é uma guia dentro de Alunos: seis itens apertam o menu de baixo.
   const itens = MENU[papel].filter(([para]) => !telefone || para !== 'financeiro');
@@ -49,6 +51,7 @@ export function Casca({ papel }) {
             <NavLink key={para} to={para ? `/${papel}/${para}` : `/${papel}`} end={!para} className={({ isActive }) => (isActive || (para === 'alunos' && emAlunos) ? 'active' : '')}>
               <Icone size={20} aria-hidden="true" />{(telefone && curto) || rotulo}
               {para === 'corrigir' && fila > 0 && <span className="contador" aria-label={`${fila} para corrigir`}>{fila}</span>}
+              {para === 'agenda' && escolhas > 0 && <span className="contador" aria-label={`${escolhas} ${escolhas === 1 ? 'pedido' : 'pedidos'} de horário`}>{escolhas}</span>}
               {para === 'contas' && pedidos > 0 && <span className="contador" aria-label={`${pedidos} esperando liberação`}>{pedidos}</span>}
             </NavLink>
           ))}

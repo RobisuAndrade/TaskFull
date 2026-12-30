@@ -13,6 +13,7 @@ import { Aluno, Alunos } from './professor/Alunos.jsx';
 import { Publicar } from './professor/Publicar.jsx';
 import { Corrigir, FilaCorrigir } from './professor/Corrigir.jsx';
 import { Agenda } from './professor/Agenda.jsx';
+import { Horarios } from './professor/Horarios.jsx';
 import { Materiais, VerMaterial } from './professor/Materiais.jsx';
 import { FrasesDaLousa } from './lousa/FrasesDaLousa.jsx';
 import { EditarPredefinida } from './professor/CriarAtividade.jsx';
@@ -25,6 +26,7 @@ import { PainelAdmin, ProfessorAdmin, ProfessoresAdmin } from './admin/Admin.jsx
 import { ContasAdmin } from './admin/Contas.jsx';
 import { Lousa } from './lousa/Lousa.jsx';
 import { AcessoAluno } from './AcessoAluno.jsx';
+import { EscolherHorario } from './EscolherHorario.jsx';
 import { ConviteProfessor } from './ConviteProfessor.jsx';
 import { AgendaAluno, ContaAluno, InicioAluno, LousaAluno, MateriaisAluno, MaterialAluno, NotasAluno } from './aluno/Aluno.jsx';
 import { AtividadeAluno } from './aluno/Atividade.jsx';
@@ -36,7 +38,7 @@ export function App() {
   const { pathname } = useLocation();
   useEffect(() => { document.documentElement.style.setProperty('--marca', CORES[e.ajustes.cor] ?? CORES.azul); }, [e.ajustes.cor]);
   useTrilha(fase !== 'carregando');
-  const convite = pathname.startsWith('/entrar/') || pathname.startsWith('/convite/') || pathname.startsWith('/acesso/');
+  const convite = pathname.startsWith('/entrar/') || pathname.startsWith('/convite/') || pathname.startsWith('/acesso/') || pathname.startsWith('/horarios/');
   if (fase === 'carregando') return <Carregando />;
   // No modo real, cada um só abre o seu lado.
   if (!demo && !convite) {
@@ -56,6 +58,7 @@ export function App() {
         <Route path="/criar-conta" element={demo ? <Navigate to="/entrar" replace /> : <Porta novo />} />
         <Route path="/entrar/:codigo/:aulaId?" element={demo ? <Convite /> : <ConviteReal />} />
         <Route path="/acesso/:codigo" element={<AcessoAluno />} />
+        <Route path="/horarios/:codigo" element={<EscolherHorario />} />
         {!demo && <Route path="/convite/:codigo" element={<ConviteProfessor />} />}
         <Route path="/professor" element={<Casca papel="professor" />}>
           <Route index element={<Inicio />} />
@@ -68,6 +71,7 @@ export function App() {
           <Route path="corrigir" element={<FilaCorrigir />} />
           <Route path="corrigir/:id" element={<Corrigir />} />
           <Route path="agenda" element={<Agenda />} />
+          <Route path="agenda/horarios" element={<Horarios />} />
           <Route path="materiais" element={<Materiais />} />
           <Route path="materiais/ver/:id" element={<VerMaterial />} />
           <Route path="materiais/frases" element={<FrasesDaLousa />} />

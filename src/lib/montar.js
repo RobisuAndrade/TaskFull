@@ -9,7 +9,7 @@ export const sugerirEspaco = (nome) => {
   const s = `Espaço de ${nome.trim().split(/\s+/)[0]}`;
   return s.length <= 24 ? s : '';
 };
-export const VAZIO = { ajustes: AJUSTES_PADRAO, alunoAtual: null, turmas: [], turmasExcluidas: [], alunos: [], publicacoes: [], entregas: [], correcoes: {}, aulas: [], rascunhos: {}, lembretes: [], modelos: [], gabaritos: {}, andamento: {}, financeiro: {}, guardados: [], lousaMostra: {}, folgas: [], contatos: {} };
+export const VAZIO = { ajustes: AJUSTES_PADRAO, alunoAtual: null, turmas: [], turmasExcluidas: [], alunos: [], publicacoes: [], entregas: [], correcoes: {}, aulas: [], rascunhos: {}, lembretes: [], modelos: [], gabaritos: {}, andamento: {}, financeiro: {}, guardados: [], lousaMostra: {}, folgas: [], contatos: {}, horarios: [] };
 
 const lista = (o) => Object.entries(o ?? {});
 
@@ -40,7 +40,8 @@ export function caminhos(raw, uid) {
   const c = [`admins/${uid}`, `liberados/${uid}`, `usuarios/${uid}`];
   if (raw[`admins/${uid}`] === true) return [c[0], ...PARTES_ADMIN];
   if (raw[`liberados/${uid}`] === true) {
-    c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`, `modelos/${uid}`, `financeiro/${uid}`, `fotos/${uid}`, `materiais/${uid}`, `lousaMostra/${uid}`, `diasFora/${uid}`, `contatos/${uid}`);
+    c.push(`perfis/${uid}`, `professorTurmas/${uid}`, `rascunhosPub/${uid}`, `modelos/${uid}`, `financeiro/${uid}`, `fotos/${uid}`, `materiais/${uid}`, `lousaMostra/${uid}`, `diasFora/${uid}`, `contatos/${uid}`, `professorHorarios/${uid}`);
+    for (const [h] of lista(raw[`professorHorarios/${uid}`])) c.push(`horarios/${h}`, `pedidosHorario/${h}`);
     for (const [t] of lista(raw[`professorTurmas/${uid}`])) {
       c.push(`turmas/${t}`, `bloqueados/${t}`);
       if (raw[`turmas/${t}`]?.excluidaEm) continue;
@@ -134,6 +135,7 @@ export function montarEstado(raw, uid, email = '') {
   if (prof) {
     e.folgas = lista(raw[`diasFora/${uid}`]).map(([id, f]) => ({ id, recado: '', avisados: {}, ...f })).sort((a, b) => a.de.localeCompare(b.de));
     e.contatos = raw[`contatos/${uid}`] ?? {};
+    e.horarios = lista(raw[`professorHorarios/${uid}`]).filter(([c]) => raw[`horarios/${c}`]).map(([codigo]) => ({ recado: '', vagas: {}, ...raw[`horarios/${codigo}`], codigo, pedidos: raw[`pedidosHorario/${codigo}`] ?? {} })).sort((a, b) => b.criadoEm - a.criadoEm);
   }
   // Materiais que a professora guarda para ela, sem turma nem aluno.
   if (prof) e.guardados = lista(raw[`materiais/${uid}`]).map(([id, p]) => arrumarPub(id, null, p, 'guardado'));

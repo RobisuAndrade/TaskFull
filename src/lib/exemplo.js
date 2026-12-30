@@ -2,7 +2,7 @@
 import { acompanharTexto, compilar, novaQuestao, separar } from './lacunas.js';
 import { DIA, proximoDiaSemana, somaDias, deCampos, paraCampoData } from './datas.js';
 
-export const VERSAO = 21;
+export const VERSAO = 22;
 
 export function criarExemplo(agora = Date.now()) {
   const aulaA2 = proximoDiaSemana(agora, 2, '19:00', 2);
@@ -107,8 +107,17 @@ export function criarExemplo(agora = Date.now()) {
   aulas.push({ id: 'aula-rafael', turmaId: 'rafael', inicio: deCampos(paraCampoData(somaDias(agora, -1)), '17:00'), minutos: 30, assunto: '', meet: 'exemplo' });
   aulas.push({ id: 'aula-livia', turmaId: 'livia', inicio: deCampos(paraCampoData(somaDias(agora, 2)), '10:00'), minutos: 30, assunto: '', meet: 'exemplo' });
 
+  // Um link com horários livres: uma pessoa já escolheu um e espera a resposta.
+  const daquiA = (dias, h) => deCampos(paraCampoData(somaDias(agora, dias)), h);
+  const livres = [[3, '09:00'], [3, '10:00'], [4, '09:00'], [4, '15:00'], [5, '10:00']].map(([d, h]) => daquiA(d, h));
+  const horarios = [{
+    codigo: 'livres', minutos: 60, recado: 'As aulas são online, pelo Google Meet.', criadoEm: agora - DIA,
+    vagas: Object.fromEntries(livres.map((inicio, i) => [`v${inicio}`, { inicio, ...(i === 1 ? { tomada: 'pedido-otavio' } : {}) }])),
+    pedidos: { [`v${livres[1]}`]: { id: 'pedido-otavio', nome: 'Otávio Reis', telefone: '5541976543210', recado: 'Quero treinar conversação.', em: agora - 3_600_000 } },
+  }];
+
   return {
-    versao: VERSAO,
+    versao: VERSAO, horarios,
     ajustes: { nome: 'Lucía', comoChamam: 'Profe Lucía', email: 'lucia@exemplo.com', espaco: 'Español con Lucía', idioma: 'es-ES', cor: 'azul' },
     alunoAtual: 'elisa',
     turmas: [

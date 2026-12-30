@@ -829,3 +829,17 @@ input.espaco:focus { outline: 2px solid var(--marca); outline-offset: 1px; }
 .recado .decidir { flex: 0 1 320px; }
 @media (max-width: 899px) { .abas.de-alunos a { flex: 1 0 auto; padding-inline: 2px; font-size: .875rem; } }
 @media (max-width: 359px) { .abas.de-alunos a { font-size: .8125rem; } }
+
+/* Horários livres para compartilhar */
+.dias-livres { display: grid; gap: 14px; margin-top: 14px; }
+.dias-livres > li + li { padding-top: 14px; border-top: 1px solid var(--linha); }
+.dias-livres legend { margin-bottom: 8px; }
+.dias-livres .link { margin-left: 6px; }
+.porta .dias-livres { margin-top: 0; }
+.outro-horario { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 12px; }
+.outro-horario + .erro { margin-top: 8px; }
+.ofertas { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.pedido-horario, .oferta { align-content: start; }
+.oferta.recem { border-color: var(--marca); box-shadow: 0 0 0 1px var(--marca); }
+@media (min-width: 900px) { .oferecer { max-width: 860px; } .outro-horario { grid-template-columns: 200px 160px auto; justify-content: start; } }
+@media (max-width: 899px) { .outro-horario .btn { grid-column: 1 / -1; } }
