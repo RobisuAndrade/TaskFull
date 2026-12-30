@@ -1,20 +1,9 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarClock, ChevronRight } from 'lucide-react';
+import { useAgora } from '../lib/agora.js';
 import { useDados } from '../lib/contexto.jsx';
 import { proximasAulas, turmasDoAluno } from '../lib/consultas.js';
 import { diaEHora, inicioDaSemana } from '../lib/datas.js';
-
-function useAgora() {
-  const [agora, setAgora] = useState(Date.now);
-  useEffect(() => {
-    const olhar = () => setAgora(Date.now());
-    const id = setInterval(olhar, 20_000);
-    document.addEventListener('visibilitychange', olhar); // telefone que estava com a tela apagada
-    return () => { clearInterval(id); document.removeEventListener('visibilitychange', olhar); };
-  }, []);
-  return agora;
-}
 
 // Fica em todas as telas. Tocar abre a aula na agenda.
 export function ProximaAula({ papel }) {

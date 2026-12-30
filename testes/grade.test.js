@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { desfazerMudanca, dividirFaixas, esticar, limitesDaGrade, limitesEnxutos, noMesmoHorario, remarcar, soltarNaColuna, tempo } from '../src/lib/grade.js';
+import { desfazerMudanca, dividirFaixas, esticar, limitesDaGrade, limitesEnxutos, mudarPara, noMesmoHorario, pontoDeAgora, remarcar, soltarNaColuna, tempo } from '../src/lib/grade.js';
 import { aulasNoPeriodo, mensagemMudanca, pegaAula, periodoFolga } from '../src/lib/folgas.js';
 import { hora } from '../src/lib/datas.js';
 
@@ -72,4 +72,18 @@ test('o aluno vê só as horas em volta das aulas dele', () => {
   assert.deepEqual(limitesEnxutos([]), [9, 17]);
   assert.deepEqual(limitesEnxutos([aula('a', as(5, 8)), aula('b', as(6, 18, 30))]), [7, 21]);
   for (const h of [0, 12, 19, 23]) { const [a, b] = limitesEnxutos([aula('a', as(5, h))]); assert.ok(a >= 0 && b <= 24 && b - a >= 8 && a <= h && b >= h + 1); }
+});
+
+test('a linha de agora fica na altura da hora, ou na ponta fora do quadro', () => {
+  assert.equal(pontoDeAgora(as(4, 15), [7, 23]), 0.5);
+  assert.equal(pontoDeAgora(as(4, 2), [7, 23]), 0);
+  assert.equal(pontoDeAgora(as(4, 23, 30), [7, 23]), 1);
+});
+
+test('mudar dia, hora e duração de uma vez guarda de quando a aula era', () => {
+  const a = { ...aula('x', as(7, 14)), semAula: { marca: 'f' } };
+  const { inicio, minutos, remarcadaDe, semAula, id } = mudarPara(a, { inicio: as(7, 19), minutos: 90 });
+  assert.deepEqual([inicio, minutos, remarcadaDe, semAula, id], [as(7, 19), 90, as(7, 14), null, undefined]);
+  // Só a duração: o horário não conta como mudado.
+  assert.equal(mudarPara(aula('x', as(7, 14)), { inicio: as(7, 14), minutos: 90 }).remarcadaDe, undefined);
 });

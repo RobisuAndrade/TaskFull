@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, MessageCircle, X } from 'lucide-react';
+import { Check, MessageCircle, Pencil, X } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { useEtapa } from '../lib/voltar.jsx';
 import { arquivados, experimentais, mensagemExperimental } from '../lib/experimental.js';
 import { lerTelefone, linkWhats, mostrarTelefone, pegaAula } from '../lib/folgas.js';
-import { noMesmoHorario } from '../lib/grade.js';
+import { mudarPara, noMesmoHorario } from '../lib/grade.js';
 import { linkMeet } from '../lib/links.js';
 import { deCampos, diaLongo, hora, inicioDaSemana, paraCampoData, quando, somaDias } from '../lib/datas.js';
 import { Avatar, Campo, Selo, Topo, Vazio, useEnvio } from '../ui/Pecas.jsx';
@@ -13,6 +13,7 @@ import { enderecoDoSite } from '../ui/CopiarLink.jsx';
 import { LinkDoAluno } from './Acesso.jsx';
 import { AbasAlunos } from './Alunos.jsx';
 import { ERRO_TELEFONE } from './Contato.jsx';
+import { useConfirmarMudanca } from './Mudanca.jsx';
 
 // Um toque só em cada um: os dois têm volta.
 export function DecidirExperimental({ ficha, aoDecidir }) {
@@ -81,7 +82,7 @@ function NovaExperimental({ inicio, aoFechar }) {
 
 const SELOS = { decidir: ['sol', 'Falta decidir'], marcada: ['', 'Aula marcada'], semAula: ['', 'Sem aula marcada'] };
 
-function Pendente({ ficha, aula, fase, aoDecidir }) {
+function Pendente({ ficha, aula, fase, aoDecidir, aoMudar }) {
   const { e } = useDados();
   const telefone = e.contatos[ficha.id]?.telefone;
   const [cor, rotulo] = SELOS[fase];
@@ -90,9 +91,10 @@ function Pendente({ ficha, aula, fase, aoDecidir }) {
     <li className="cartao experimental">
       <div className="linha-titulo"><h3><Link to={`/professor/alunos/${ficha.id}`}>{ficha.nome}</Link></h3><Selo cor={cor}>{rotulo}</Selo></div>
       <div>
-        {aula ? <p>{fase === 'decidir' && 'A aula foi: '}<Link className="link" to="/professor/agenda" state={{ etapas: { agenda: { semana: inicioDaSemana(aula.inicio), escolhida: aula.id, modo: 'ver' } } }}>{diaLongo(aula.inicio)}, {hora(aula.inicio)}</Link></p>
+        {aula ? <p>{fase === 'decidir' && 'A aula foi: '}<button type="button" className="mudar-data" title="Mudar dia e horário" onClick={() => aoMudar(aula)}>{diaLongo(aula.inicio)}, {hora(aula.inicio)}<Pencil size={16} aria-hidden="true" /><span className="so-leitor">, mudar dia e horário</span></button></p>
           : <p>Abra o nome para marcar a aula.</p>}
         {telefone && <p className="suave menor numeros">{mostrarTelefone(telefone)}</p>}
+        {aula && <Link className="link menor" to="/professor/agenda" state={{ etapas: { agenda: { semana: inicioDaSemana(aula.inicio), escolhida: aula.id, modo: 'ver' } } }}>Ver na agenda</Link>}
       </div>
       {fase !== 'decidir' && (
         <div className="fichas">
@@ -126,10 +128,17 @@ export function Experimentais() {
   const [novo, etapa] = useEtapa('novo', false);
   const [feito, setFeito] = useState(null);
   const [enviando, enviar] = useEnvio();
+  const { janela, perguntar } = useConfirmarMudanca();
+  const mudar = async (aula) => {
+    const certo = await perguntar(aula);
+    if (!certo || await acoes.mudarAula(aula.id, mudarPara(aula, certo)) === false) return;
+    avisar(`Aula mudada para ${diaLongo(certo.inicio).toLowerCase()}, ${hora(certo.inicio)}. O convite no WhatsApp já vai com o horário novo.`);
+  };
   const lista = experimentais(e);
   const guardados = arquivados(e);
   return (
     <>
+      {janela}
       <Topo titulo="Aulas experimentais">{!novo && <button type="button" className="btn forte" onClick={() => etapa.abrir()}>Nova experimental</button>}</Topo>
       <AbasAlunos aba="experimentais" />
       {novo && <NovaExperimental inicio={typeof novo === 'number' ? novo : null} aoFechar={etapa.fechar} />}
@@ -137,7 +146,7 @@ export function Experimentais() {
       {lista.length ? (
         <section className="bloco">
           <h2>Pendentes</h2>
-          <ul className="grade experimentais">{lista.map((x) => <Pendente key={x.ficha.id} {...x} aoDecidir={(vai) => setFeito({ id: x.ficha.id, nome: x.ficha.nome, vai })} />)}</ul>
+          <ul className="grade experimentais">{lista.map((x) => <Pendente key={x.ficha.id} {...x} aoMudar={mudar} aoDecidir={(vai) => setFeito({ id: x.ficha.id, nome: x.ficha.nome, vai })} />)}</ul>
         </section>
       ) : !novo && <Vazio titulo="Nenhuma aula experimental pendente">Marque uma para quem quer conhecer a sua aula. Depois é só dizer se a pessoa vai ser aluno ou não.</Vazio>}
       {guardados.length > 0 && (

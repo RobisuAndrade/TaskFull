@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { deCampos, diaLongo, diaMes, hora, inicioDaSemana, inicioDoDia, paraCampoData, somaDias } from '../lib/datas.js';
 import { useEtapa } from '../lib/voltar.jsx';
@@ -8,13 +8,13 @@ import { linkMeet } from '../lib/links.js';
 import { vaiTer } from '../lib/consultas.js';
 import { CopiarLink } from '../ui/CopiarLink.jsx';
 import { BotaoChamada, Campo, Confirmar, OpcoesTurma, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
-import { fimDa, mudarDuracao, podeMudar, remarcar, tempo } from '../lib/grade.js';
+import { fimDa, mudarPara, podeMudar, remarcar, tempo } from '../lib/grade.js';
 import { useArraste } from '../lib/arraste.jsx';
 import { FormFolga, PainelFolga } from './Folgas.jsx';
 import { EtiquetaArraste, Grade } from './Grade.jsx';
 import { planejarAulas, SEM_REPETIR } from '../lib/repetir.js';
 import { Repetir } from './Repetir.jsx';
-import { PainelMudanca } from './Mudanca.jsx';
+import { duracoes, PainelMudanca, useConfirmarMudanca } from './Mudanca.jsx';
 import { DecidirExperimental } from './Experimentais.jsx';
 import { SalvarAgenda, SalvarTodas } from '../ui/SalvarAgenda.jsx';
 
@@ -44,10 +44,11 @@ export function FormAula({ aula, turmaFixa, inicio: tocado, aoFechar, aoSalvar }
     ? { turmaId: aula.turmaId, data: paraCampoData(aula.inicio), horario: hora(aula.inicio), minutos: String(aula.minutos), assunto: aula.assunto, meet: aula.meet === 'exemplo' ? '' : aula.meet, ...SEM_REPETIR }
     : { turmaId: t0.id, data: paraCampoData(tocado ?? somaDias(Date.now(), 1)), horario: tocado ? hora(tocado) : t0.horario ?? '19:00', minutos: '60', assunto: '', meet: '', ...SEM_REPETIR });
   const [erros, setErros] = useState({});
+  const { janela, perguntar } = useConfirmarMudanca();
   const poe = (d) => { setF((x) => ({ ...x, ...d })); setErros({}); };
   const muda = (k) => (ev) => poe({ [k]: ev.target.value });
   const plano = planejarAulas(f, e.folgas);
-  const salvar = (ev) => {
+  const salvar = async (ev) => {
     ev.preventDefault();
     const x = {};
     if (!f.data) x.data = 'Escolha o dia.';
@@ -61,6 +62,11 @@ export function FormAula({ aula, turmaFixa, inicio: tocado, aoFechar, aoSalvar }
     const dados = { turmaId: f.turmaId, inicio, minutos: Number(f.minutos), assunto: f.assunto.trim(), meet: meet ?? (aula?.meet === 'exemplo' ? 'exemplo' : ''),
       // Outra turma: para ela, a aula é nova.
       ...(aula ? (({ semAula = null, remarcadaDe = null }) => ({ semAula, remarcadaDe }))(aula.turmaId === f.turmaId ? remarcar(aula, inicio) : {}) : {}) };
+    if (aula && (inicio !== aula.inicio || dados.minutos !== aula.minutos) && !await perguntar(aula, { inicio, minutos: dados.minutos })) {
+      // O que foi escrito no assunto e no link continua no formulário.
+      poe({ data: paraCampoData(aula.inicio), horario: hora(aula.inicio), minutos: String(aula.minutos) });
+      return avisar('A aula continua no dia e no horário de antes.');
+    }
     enviar(async () => {
       const ok = await (aula ? acoes.mudarAula(aula.id, dados) : acoes.salvarAulas(plano.inicios.map((t) => ({ ...dados, inicio: t }))));
       if (ok === false) return;
@@ -70,12 +76,13 @@ export function FormAula({ aula, turmaFixa, inicio: tocado, aoFechar, aoSalvar }
   };
   return (
     <form className="form" noValidate onSubmit={salvar}>
+      {aula && janela}
       <h2>{aula ? 'Editar aula' : 'Nova aula'}</h2>
       {!turmaFixa && <Campo rotulo="Com quem" filho="select" value={f.turmaId} onChange={(ev) => poe({ turmaId: ev.target.value, ...(aula || tocado ? {} : { horario: e.turmas.find((t) => t.id === ev.target.value).horario ?? f.horario }) })}><OpcoesTurma turmas={e.turmas} /></Campo>}
       {!turmaFixa && !aula && <p className="menor">É uma pessoa nova? <Link className="link" to="/professor/experimentais" state={{ etapas: { novo: tocado ?? true } }}>Marcar aula experimental</Link></p>}
       <Campo rotulo="Dia" type="date" value={f.data} erro={erros.data} onChange={muda('data')} />
       <Campo rotulo="Horário" type="time" value={f.horario} erro={erros.horario} onChange={muda('horario')} />
-      <Campo rotulo="Duração" filho="select" value={f.minutos} onChange={muda('minutos')}>{[...new Set([30, 45, 60, 90, 120, ...(aula ? [aula.minutos] : [])])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m} minutos</option>)}</Campo>
+      <Campo rotulo="Duração" filho="select" value={f.minutos} onChange={muda('minutos')}>{duracoes(aula).map((m) => <option key={m} value={m}>{m} minutos</option>)}</Campo>
       <Campo rotulo="Assunto (opcional)" maxLength={80} value={f.assunto} onChange={muda('assunto')} />
       <Campo rotulo="Link do Meet (opcional)" inputMode="url" value={f.meet} erro={erros.meet} dica="Cole o link da chamada. Depois de conectar a conta Google, ele será criado sozinho." onChange={muda('meet')} />
       {!aula && <Repetir f={f} poe={poe} plano={plano} erro={erros.repetir} />}
@@ -128,12 +135,20 @@ export function Agenda() {
   const salvou = (dados) => { agenda.trocar(noDia(dados)); setRecem(dados); };
   const mudou = (era, inicio) => (modo === 'mudou' ? agenda.trocar : agenda.abrir)({ ...noDia({ inicio }), modo: 'mudou', escolhida: era.id, antes: era, folgaId: null });
   const [mudando, setMudando] = useState(false);
-  const [arraste, pegar] = useArraste(async (a, { inicio, minutos }) => {
-    if (inicio !== a.inicio && inicio < Date.now()) return avisar('Esse horário já passou. A aula ficou onde estava.');
+  const { janela, perguntar, pedido } = useConfirmarMudanca();
+  // Sem `novo`, a pessoa escolhe o dia e a hora na janela.
+  const mudarAula = async (a, novo) => {
     setMudando(true);
-    const ok = await acoes.mudarAula(a.id, inicio === a.inicio ? mudarDuracao(a, minutos) : remarcar(a, inicio));
+    const certo = await perguntar(a, novo);
+    const ok = certo && await acoes.mudarAula(a.id, mudarPara(a, certo));
     setMudando(false);
-    if (ok !== false) mudou(a, inicio);
+    if (!certo) return novo && avisar('A aula ficou onde estava.');
+    if (ok === false) return;
+    if (podeMudar({ ...a, ...certo, semAula: null })) mudou(a, certo.inicio); else agenda.trocar({ ...noDia(certo), escolhida: a.id });
+  };
+  const [arraste, pegar] = useArraste((a, novo) => {
+    if (novo.inicio !== a.inicio && novo.inicio < Date.now()) return avisar('Esse horário já passou. A aula ficou onde estava.');
+    mudarAula(a, novo);
   });
   // Com um formulário aberto, arrastar perderia o que está sendo escrito.
   const pegarAula = mudando || ['nova', 'editar', 'folga'].includes(modo) ? () => () => {} : pegar;
@@ -146,6 +161,7 @@ export function Agenda() {
   if (!e.turmas.length) return <><Topo titulo="Agenda" /><Vazio titulo="Cadastre um aluno ou crie uma turma primeiro"><Link className="btn" to="/professor/alunos">Cadastrar aluno</Link> <Link className="btn" to="/professor/experimentais">Marcar aula experimental</Link></Vazio></>;
   return (
     <>
+      {janela}
       <Topo titulo="Agenda">
         <SalvarTodas turmas={e.turmas} professor className="btn" />
         <button type="button" className="btn" onClick={() => modo !== 'folga' && agenda.abrir({ modo: 'folga', escolhida: null, folgaId: null })}>Dia sem aula</button>
@@ -156,7 +172,7 @@ export function Agenda() {
           <NavegarSemana inicio={semana} aoMudar={agenda.mudarSemana} />
           {telefone && <p className="suave menor" style={{ marginBottom: 8 }}>Segure a aula e arraste para mudar o horário. Segure a borda de baixo e puxe para mudar a duração.</p>}
           <Grade dias={diasDaSemana(semana)} aulas={e.aulas} turmas={e.turmas} entregas={entregas} linkEntrega={(p) => `/professor/publicar/${p.id}`} folgas={e.folgas} folgaAberta={modo === 'avisar' ? folgaId : null}
-            escolhida={escolhida} aoEscolher={agenda.escolher} aoAbrirFolga={abrirFolga} aoTocarVazio={abrirNova} pegar={pegarAula} arraste={arraste} />
+            escolhida={escolhida} aoEscolher={agenda.escolher} aoAbrirFolga={abrirFolga} aoTocarVazio={abrirNova} pegar={pegarAula} arraste={arraste ?? (pedido?.novo && { aula: pedido.aula, ...pedido.novo })} />
         </section>
         <div className="painel-agenda" ref={painel}>
           {modo === 'nova' && <FormAula key={`nova-${tocado}`} inicio={tocado} aoFechar={agenda.fechar} aoSalvar={salvou} />}
@@ -180,7 +196,7 @@ export function Agenda() {
           {modo === 'ver' && aula && !aula.semAula && (
             <section className="cartao" aria-label="Aula escolhida">
               <h2>{turma.nome}</h2>
-              <p>{diaLongo(aula.inicio)}, {hora(aula.inicio)} às {hora(fimDa(aula))}</p>
+              <button type="button" className="mudar-data" title="Mudar dia e horário" onClick={() => mudarAula(aula)}>{diaLongo(aula.inicio)}, {hora(aula.inicio)} às {hora(fimDa(aula))}<Pencil size={16} aria-hidden="true" /><span className="so-leitor">, mudar dia e horário</span></button>
               <p className="suave">{tempo(aula.minutos)}{aula.assunto && ` · ${aula.assunto}`}</p>
               {turma.experimental && <div className="form" style={{ gap: 10, marginTop: 12 }}><p><Selo cor="sol">Aula experimental</Selo></p><DecidirExperimental key={turma.id} ficha={turma} /></div>}
               <div className="form" style={{ gap: 8, marginTop: 14 }}>

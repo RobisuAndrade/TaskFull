@@ -1,8 +1,9 @@
 // O quadro da semana: horários do lado, dias em cima. O professor muda as aulas por aqui; o aluno só olha.
 import { Link } from 'react-router-dom';
+import { useAgora } from '../lib/agora.js';
 import { diaLongo, hora, mesmoDia, nomeDia } from '../lib/datas.js';
 import { folgasDoDia, horasFolga, TIPOS_FOLGA } from '../lib/folgas.js';
-import { dividirFaixas, doDia, fimDa, limitesDaGrade, limitesEnxutos, minutosDe, minutosDoDia, noMinuto, podeMudar, tempo } from '../lib/grade.js';
+import { dividirFaixas, doDia, fimDa, limitesDaGrade, limitesEnxutos, minutosDe, minutosDoDia, noMinuto, podeMudar, pontoDeAgora, tempo } from '../lib/grade.js';
 
 // A aula tem a altura da duração: importa em que ponto dela a pessoa segurou.
 const ondePegou = (a) => (ev) => { const r = ev.currentTarget.getBoundingClientRect(); return ((ev.clientY - r.top) / r.height) * a.minutos; };
@@ -10,7 +11,7 @@ const ondePegou = (a) => (ev) => { const r = ev.currentTarget.getBoundingClientR
 // pegar, arraste, folgas, aoTocarVazio e aoAbrirFolga só vêm na agenda do professor.
 // enxuto: mostra só as horas em volta das aulas da semana.
 export function Grade({ dias, aulas, turmas, entregas, linkEntrega, folgas = [], escolhida, folgaAberta, aoEscolher, aoAbrirFolga, aoTocarVazio, pegar, arraste, enxuto = false }) {
-  const agora = Date.now();
+  const agora = useAgora();
   const daSemana = dias.flatMap((d) => doDia(aulas, d));
   const [h0, h1] = enxuto ? limitesEnxutos(daSemana) : limitesDaGrade(daSemana, folgas.filter((f) => dias.some((d) => folgasDoDia([f], d).length)));
   const horas = Array.from({ length: h1 - h0 }, (_, i) => h0 + i);
@@ -25,6 +26,8 @@ export function Grade({ dias, aulas, turmas, entregas, linkEntrega, folgas = [],
     const h = Math.floor(h0 + ((ev.clientY - r.top) / r.height) * (h1 - h0));
     aoTocarVazio(noMinuto(d, Math.max(h0, Math.min(h, h1 - 1)) * 60));
   };
+  const temHoje = dias.some((d) => mesmoDia(d, agora));
+  const pontoAgora = { top: `${pontoDeAgora(agora, [h0, h1]) * 100}%` };
   const prazos = entregas.filter((p) => dias.some((d) => mesmoDia(p.prazo, d)));
   const experimental = (a) => pegar && turmas.find((t) => t.id === a.turmaId)?.experimental;
   const legenda = [daSemana.some(experimental) && ['experimental', 'Experimental'], daSemana.some((a) => a.semAula) && ['cancelada', 'Não vai ter aula'], pegar && ['fora', 'Folga ou ocupado']].filter(Boolean);
@@ -45,10 +48,11 @@ export function Grade({ dias, aulas, turmas, entregas, linkEntrega, folgas = [],
         </div>
       )}
       <div className="grade-corpo">
-        <div className="grade-horas numeros" aria-hidden="true">{horas.map((h) => <span key={h}>{h}h</span>)}</div>
+        <div className="grade-horas numeros" aria-hidden="true">{horas.map((h) => <span key={h}>{h}h</span>)}{temHoje && <b className="hora-agora" style={pontoAgora}>{hora(agora)}</b>}</div>
         {dias.map((d) => (
-          <div key={d} className={`grade-dia ${pegar ? 'livre' : ''}`} data-dia={new Date(d).getDay()} data-soltar-hora={pegar ? d : undefined} data-horas={`${h0}-${h1}`} onClick={aoTocarVazio && tocar(d)}>
-            {horas.map((h) => <i key={h} />)}
+          <div key={d} className={`grade-dia ${pegar ? 'livre' : ''} ${mesmoDia(d, agora) ? 'hoje' : ''}`} data-dia={new Date(d).getDay()} data-soltar-hora={pegar ? d : undefined} data-horas={`${h0}-${h1}`} onClick={aoTocarVazio && tocar(d)}>
+            {horas.map((h) => <i key={h} className={mesmoDia(d, agora) && new Date(agora).getHours() === h ? 'esta-hora' : undefined} />)}
+            {temHoje && <span className={`linha-agora ${mesmoDia(d, agora) ? 'aqui' : ''}`} style={pontoAgora} />}
             {folgasDoDia(folgas, d).map((f) => {
               const texto = [TIPOS_FOLGA[f.tipo].nome, horasFolga(f) || 'dia inteiro'].join(', ');
               return (

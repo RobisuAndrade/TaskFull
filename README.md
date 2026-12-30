@@ -148,7 +148,8 @@ Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o ca
 ### Agenda do professor
 
 - **Quadro da semana:** horários do lado e dias em cima, das 7h às 23h (cresce se houver algo fora disso). As entregas ficam embaixo do nome do dia. Clicar em um horário livre abre a aula nova já com o dia e a hora.
-- **Arrastar:** a aula muda de dia e hora. Puxar a borda de baixo muda a duração. No telefone, segure um pouco antes de arrastar. Sem arrastar: "Editar" na aula. Depois de mudar, aparecem "Desfazer" e a mensagem pronta para os alunos. O aluno vê no início dele o horário novo e o antigo (`remarcadaDe`).
+- **Hoje e agora:** a coluna de hoje fica destacada e uma linha marca a hora, que anda sozinha. Fora das horas do quadro, a linha fica na ponta.
+- **Arrastar:** a aula muda de dia e hora. Puxar a borda de baixo muda a duração. No telefone, segure um pouco antes de arrastar. Sem arrastar: "Editar" na aula. Antes de gravar, uma janela mostra como está e como vai ficar; "Não", Esc, voltar ou um toque fora deixam tudo como estava. Vale também para "Editar" e para o dia da aula, que é clicável na agenda e em Experimentais (`useConfirmarMudanca`, em `src/professor/Mudanca.jsx`). Depois de mudar, aparecem "Desfazer" e a mensagem pronta para os alunos. O aluno vê no início dele o horário novo e o antigo (`remarcadaDe`).
 - **Agenda do aluno:** o mesmo quadro, só para ver, com as horas em volta das aulas dele.
 - **Repetir a aula:** 4, 6 ou 8 semanas, ou até uma data (no máximo um ano). O formulário diz quantas aulas serão criadas. Dias de folga já marcados são pulados, a não ser que o professor peça para marcar neles também. As contas ficam em `src/lib/repetir.js` e os campos em `src/professor/Repetir.jsx`.
 - **Campos de horário:** clicar em qualquer parte abre o menu de horas, na cor do professor (`src/ui/Hora.jsx`). Todo `<Campo type="time">` já usa esse menu. No computador também dá para digitar (`1930`, `19h30`).

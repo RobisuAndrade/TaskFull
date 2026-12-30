@@ -17,6 +17,9 @@ export function limitesDaGrade(aulas, folgas = []) {
   return [Math.min(7, ...trechos.map(([de]) => Math.floor(de / 60))), Math.min(24, Math.max(23, ...trechos.map(([, ate]) => Math.ceil(ate / 60))))];
 }
 
+// Em que ponto do quadro está a hora de agora, de 0 (alto) a 1. Antes ou depois das horas mostradas, fica na ponta.
+export const pontoDeAgora = (agora, [h0, h1]) => Math.max(0, Math.min(1, (minutosDoDia(agora) - h0 * 60) / ((h1 - h0) * 60)));
+
 // Para o aluno: só as horas em volta das aulas da semana, com pelo menos oito à vista.
 export function limitesEnxutos(aulas) {
   if (!aulas.length) return [9, 17];
@@ -72,7 +75,8 @@ export function remarcar(aula, inicio) {
   const de = aula.remarcadaDe ?? aula.inicio;
   return { ...a, inicio, remarcadaDe: de === inicio ? null : de, semAula: null };
 }
-export const mudarDuracao = ({ id: _, ...a }, minutos) => ({ ...a, minutos });
+// O que gravar quando mudam dia, hora ou duração, por onde for.
+export const mudarPara = (aula, { inicio, minutos }) => ({ ...remarcar(aula, inicio), minutos });
 export const desfazerMudanca = ({ id: _, ...antes }) => ({ remarcadaDe: null, semAula: null, ...antes });
 
 // O que mais há no horário da aula: outras aulas que valem e folgas.
