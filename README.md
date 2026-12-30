@@ -151,6 +151,7 @@ Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o ca
 - **Arrastar:** a aula muda de dia e hora. Puxar a borda de baixo muda a duração. No telefone, segure um pouco antes de arrastar. Sem arrastar: "Editar" na aula. Depois de mudar, aparecem "Desfazer" e a mensagem pronta para os alunos. O aluno vê no início dele o horário novo e o antigo (`remarcadaDe`).
 - **Agenda do aluno:** o mesmo quadro, só para ver, com as horas em volta das aulas dele.
 - **Repetir a aula:** 4, 6 ou 8 semanas, ou até uma data (no máximo um ano). O formulário diz quantas aulas serão criadas. Dias de folga já marcados são pulados, a não ser que o professor peça para marcar neles também. As contas ficam em `src/lib/repetir.js` e os campos em `src/professor/Repetir.jsx`.
+- **Campos de horário:** clicar em qualquer parte abre o menu de horas, na cor do professor (`src/ui/Hora.jsx`). Todo `<Campo type="time">` já usa esse menu. No computador também dá para digitar (`1930`, `19h30`).
 - **Dia sem aula:** "Dia inteiro" ou "Só algumas horas" (`horaDe` e `horaAte`). Com horas, só as aulas desse horário são canceladas; em mais de um dia, vale o mesmo horário em cada um.
 
 ### Salvar a aula na agenda

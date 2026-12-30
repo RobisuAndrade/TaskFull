@@ -6,7 +6,7 @@ import { arquivoAgenda, conciliar, emSequencias, eventoDaAula, lerEventos, linkA
 import { anotacoes, curva, encosta, escreverPontos, fundo, lerPontos, linkGoogle, lousaDeHoje } from '../src/lib/lousa.js';
 import { aparece, chaveAtividade, guiasCriadas, guiasProntas } from '../src/lib/guias.js';
 import { linkMeet, linkSeguro } from '../src/lib/links.js';
-import { deCampos, inicioDaSemana, paraCampoData, proximoDiaSemana } from '../src/lib/datas.js';
+import { deCampos, inicioDaSemana, lerHora, paraCampoData, proximoDiaSemana } from '../src/lib/datas.js';
 import { emailDoLogin, montarAdmin, quandoDoId, usuarioPara } from '../src/lib/admin.js';
 import { LIMITE_ARQUIVO, nomeCurto, recusaArquivo, rotuloArquivo, semUso, tamanhoArquivo, tipoArquivo } from '../src/lib/arquivos.js';
 import { acessoTrocado, aulasDoConvite, caminhos, estaBloqueado, montarEstado, papelDe, semNomeProprio, sugerirEspaco } from '../src/lib/montar.js';
@@ -442,4 +442,9 @@ test('aluno bloqueado sai do lado do aluno e para de ouvir a turma; a professora
   const e = montarEstado({ 'liberados/p': true, 'professorTurmas/p': { [F]: true }, [`turmas/${F}`]: { nome: 'M', individual: true, professorId: 'p' }, [`alunos/${F}`]: { [F]: { nome: 'M' } }, [`bloqueados/${F}`]: { [F]: 'u' }, [`ultimosAcessos/${F}`]: { [F]: 7 } }, 'p');
   assert.equal(e.turmas[0].entrou, true);
   assert.deepEqual([e.alunos[0].bloqueado, e.alunos[0].ultimoAcesso], [true, 7]);
+});
+
+test('o horário digitado vira HH:MM, e o que está pela metade não vira nada', () => {
+  assert.deepEqual(['7', '19:30', '1930', '730', '19h30', '19h', ' 9.05 ', '00:00'].map(lerHora), ['07:00', '19:30', '19:30', '07:30', '19:30', '19:00', '09:05', '00:00']);
+  assert.deepEqual(['', '24', '19:60', '193', '19:3', 'abc', '19300'].map(lerHora), Array(7).fill(null));
 });
