@@ -78,6 +78,8 @@ export const mostrarTelefone = (n) => {
   const br = /^55(\d\d)(\d{4,5})(\d{4})$/.exec(n);
   return br ? `(${br[1]}) ${br[2]}-${br[3]}` : `+${n}`;
 };
+// O e-mail que o aluno informou vale mais do que o que o professor escreveu.
+export const contatoDe = (e, aluno) => { const c = e.contatos[aluno.id]; return { telefone: c?.telefone ?? '', email: aluno.email || c?.email || '' }; };
 export const emailValido = (t) => /^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(t);
 
 // Sem telefone, o próprio WhatsApp pergunta para quem mandar.

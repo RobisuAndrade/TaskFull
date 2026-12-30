@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { BellRing } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { correcaoDe, entregaDe, media, porTema, proximasAulas, publicadasDa, situacao, turmasDoAluno, vaiTer } from '../lib/consultas.js';
+import { useComoEntrar, useDestaque } from '../lib/chegada.js';
 import { mostrarNota } from '../lib/correcao.js';
 import { diaLongo, hora, prazo, quando } from '../lib/datas.js';
 import { BotaoChamada, CartaoAula, CartaoMaterial, ConteudoPub, IconePub, NaoAchei, Selo, Topo, Vazio, useTelefone } from '../ui/Pecas.jsx';
@@ -41,8 +42,21 @@ function ItemCorrigida({ pub }) {
   );
 }
 
+// Fica até a pessoa tocar em "Entendi". Depois, a mesma informação continua na conta dela.
+function ComoEntrar({ aluno }) {
+  const [mostra, fechar] = useComoEntrar(aluno.id);
+  if (!mostra) return null;
+  return (
+    <section className="recado como-entrar bloco" aria-label="Como entrar em outro aparelho">
+      <p>Cadastro pronto. Você entra com:<b>{aluno.email || aluno.usuario}</b>Em outro aparelho, abra o mesmo link ou o site e digite {aluno.email ? 'o e-mail' : 'o usuário'} e a senha.</p>
+      <button type="button" className="btn" onClick={fechar}>Entendi</button>
+    </section>
+  );
+}
+
 export function InicioAluno() {
   const { e } = useDados();
+  const destaque = useDestaque();
   const { aluno, turmas, lugar, pubs, aulas } = useAluno();
   const agora = Date.now();
   const atividades = pubs.filter((p) => p.tipo === 'atividade').map((p) => ({ p, s: situacao(e, p, aluno.id, agora) }));
@@ -59,7 +73,8 @@ export function InicioAluno() {
       <AvisoSemAula aulas={aulas} />
       <AvisoMudou aulas={aulas} />
       {lembrar.length > 0 && <p className="recado" style={{ marginBottom: 20 }}><BellRing size={20} aria-hidden="true" /><span>{e.ajustes.comoChamam} lembrou você de entregar “{lembrar[0].p.titulo}”.</span></p>}
-      {aula && <section className="bloco" aria-label="Próxima aula"><CartaoAula aula={aula} turma={turmaDe(aula)} texto="Entrar na chamada" /></section>}
+      {aula && <section className="bloco" aria-label="Próxima aula"><CartaoAula aula={aula} turma={turmaDe(aula)} texto="Entrar na chamada" destaque={destaque} /></section>}
+      <ComoEntrar aluno={aluno} />
       {outras.length > 0 && (
         <section className="bloco">
           <div className="linha-titulo"><h2>Depois</h2><Link className="link" to="/aluno/agenda">Ver agenda</Link></div>
@@ -100,6 +115,7 @@ export function ContaAluno() {
       <Topo titulo={aluno.nome} sub={aluno.usuario ? `Usuário: ${aluno.usuario}` : aluno.email} voltar="/aluno" />
       <TrocarFoto nome={aluno.nome} foto={aluno.foto} quemVe={`Só você e ${e.ajustes.comoChamam} veem a sua foto.`} />
       {grupo && <p style={{ marginTop: 24 }}>Você está na turma {grupo.nome}.</p>}
+      {!aluno.usuario && aluno.email && <p style={{ marginTop: 24 }}>Para entrar em outro aparelho, use o e-mail acima, com a sua senha. Se esquecer, toque em “Esqueci a senha”.</p>}
       {aluno.usuario && <p style={{ marginTop: 24 }}>Para entrar em outro aparelho, use o seu link ou o usuário acima, com a sua senha. Se esquecer a senha, peça uma nova para {e.ajustes.comoChamam}.</p>}
       {demo ? <Link className="btn" style={{ marginTop: 20 }} to="/">Sair</Link> : <button type="button" className="btn" style={{ marginTop: 20 }} onClick={conta.sair}>Sair</button>}
     </div>

@@ -96,9 +96,13 @@ Em "Turmas", cada turma tem os botões Renomear e Excluir. Excluir esconde a tur
 
 Em "Turmas e alunos", "Novo aluno" cria o aluno e um link só dele. A turma é opcional e pode mudar depois. Antes mesmo de ele entrar, já dá para marcar aula e publicar atividade só para ele.
 
-Pelo link, o aluno vê os horários marcados e preenche nome, sobrenome e senha. O e-mail é opcional: sem ele, o site cria um usuário a partir do nome (como `marina.silva`). O cadastro mostra esse usuário no alto, já com um número se o nome for repetido (`logins` diz só se um usuário existe, nunca a lista). Em outro aparelho, ele abre o mesmo link e digita a senha.
+O professor pode já colocar WhatsApp e e-mail, os dois opcionais. O e-mail aparece sugerido no cadastro do aluno. Se o aluno informar outro, vale o dele.
 
-Quem coloca e-mail entra por ele, não pelo usuário, e recebe o e-mail de confirmação do Firebase. O assunto pode ser trocado em Authentication, Templates; o texto, não.
+Pelo link, o aluno vê os horários marcados e preenche nome, sobrenome, e-mail e senha. Ele entra pelo e-mail e recebe a confirmação do Firebase. O assunto pode ser trocado em Authentication, Templates; o texto, não.
+
+Ao terminar, ele cai no início, com a próxima aula pulsando por 15 segundos (`src/lib/chegada.js`) e um recado de como entrar em outro aparelho, que fica até tocar em "Entendi".
+
+Quem se cadastrou antes, sem e-mail, continua entrando com o usuário que recebeu (como `marina.silva`): abre o mesmo link e digita a senha.
 
 Quem tem e-mail troca a senha por ele: em "Esqueci a senha", ou quando o professor toca em "Enviar e-mail para trocar a senha". Quem não tem depende do professor: "Esqueceu a senha", na página do aluno, desliga a conta e o link antigos e gera um link novo. As respostas e notas ficam no cadastro do aluno, não na conta, então continuam lá.
 

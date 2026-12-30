@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
-import { emailValido, lerTelefone, linkEmail, linkWhats, mostrarTelefone } from '../lib/folgas.js';
+import { contatoDe, emailValido, lerTelefone, linkEmail, linkWhats, mostrarTelefone } from '../lib/folgas.js';
 import { Campo, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 import { IconeWhats } from '../ui/IconeWhats.jsx';
 
-export const contatoDe = (e, aluno) => { const c = e.contatos[aluno.id]; return { telefone: c?.telefone ?? '', email: c?.email || aluno.email || '' }; };
+export { contatoDe };
+
 export const ERRO_TELEFONE = 'Escreva com o DDD, como (11) 91234-5678. De outro país, comece com +.';
 
 // Telefone e e-mail que só o professor vê, para avisar o aluno fora do site.
@@ -31,7 +32,8 @@ export function FormContato({ aluno, aoFechar }) {
   return (
     <form className="form" style={{ gap: 12, flexBasis: '100%' }} noValidate onSubmit={salvar}>
       <Campo rotulo="WhatsApp" type="tel" placeholder="(11) 91234-5678" autoFocus={Boolean(aoFechar)} maxLength={24} value={f.telefone} erro={erros.telefone} dica="Com o DDD." onChange={muda('telefone')} />
-      <Campo rotulo="E-mail de contato" type="email" placeholder="nome@exemplo.com" maxLength={120} value={f.email} erro={erros.email} onChange={muda('email')} />
+      {aluno.email ? <p className="menor" style={{ overflowWrap: 'anywhere' }}>E-mail que o aluno informou: <b>{aluno.email}</b></p>
+        : <Campo rotulo="E-mail de contato" type="email" placeholder="nome@exemplo.com" maxLength={120} value={f.email} erro={erros.email} onChange={muda('email')} />}
       <div className="fichas"><button className="btn forte" disabled={enviando}>Salvar contato</button>{aoFechar && <button type="button" className="btn claro" onClick={aoFechar}>Cancelar</button>}</div>
     </form>
   );
@@ -54,7 +56,7 @@ export function CartaoContato({ aluno, ficha }) {
         <h2>Contato</h2>
         <p className="suave menor" style={{ margin: '4px 0 14px' }}>Você pode colocar ou corrigir, mesmo que o aluno não tenha preenchido. Só você vê.</p>
         <FormContato aluno={aluno} />
-        <p className="suave menor" style={{ marginTop: 14 }}>Este e-mail é só para você falar com o aluno. {ficha && <>Para ele entrar no site por e-mail, use a guia <Link to={`/professor/alunos/${ficha.id}/acesso`}>Acesso</Link>.</>}</p>
+        <p className="suave menor" style={{ marginTop: 14 }}>{aluno.email ? 'Vale o e-mail que o aluno usa para entrar.' : ficha && !ficha.entrou ? 'O e-mail já aparece no cadastro do aluno. Se ele informar outro, vale o dele.' : 'Este e-mail é só para você falar com o aluno.'} {ficha?.entrou && <>Para mudar o e-mail de entrar, use a guia <Link to={`/professor/alunos/${ficha.id}/acesso`}>Acesso</Link>.</>}</p>
       </section>
     </>
   );

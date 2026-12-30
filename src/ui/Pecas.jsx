@@ -143,11 +143,11 @@ export function BotaoChamada({ aula, texto, className = 'btn sol cheio' }) {
   );
 }
 
-export function CartaoAula({ aula, turma, texto, professor }) {
+export function CartaoAula({ aula, turma, texto, professor, destaque }) {
   const { e } = useDados();
   const alunos = alunosDa(e, turma.id).map((a) => a.nome);
   return (
-    <div className="aula sobre-marca">
+    <div className={`aula sobre-marca ${destaque ? 'destaque' : ''}`}>
       <p>{diaLongo(aula.inicio)}</p>
       <p className="hora numeros">{hora(aula.inicio)}</p>
       <p>até as {hora(aula.inicio + aula.minutos * 60_000)}</p>

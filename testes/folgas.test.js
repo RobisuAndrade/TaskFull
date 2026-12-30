@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aulasNoPeriodo, emailValido, lerTelefone, linkEmail, linkWhats, mensagemFolga, mostrarTelefone, periodoFolga, quemAvisar, turmasAvisar } from '../src/lib/folgas.js';
+import { aulasNoPeriodo, contatoDe, emailValido, lerTelefone, linkEmail, linkWhats, mensagemFolga, mostrarTelefone, periodoFolga, quemAvisar, turmasAvisar } from '../src/lib/folgas.js';
 import { aulasDoConvite, caminhos, montarEstado } from '../src/lib/montar.js';
 import { proximasAulas } from '../src/lib/consultas.js';
 import { seguidas } from '../src/lib/agenda.js';
@@ -75,4 +75,11 @@ test('folgas e contatos chegam só para o professor', () => {
   assert.equal(e.contatos.ana.telefone, '55');
   assert.ok(caminhos(raw, 'p').includes('contatos/p'));
   assert.equal(caminhos({ 'admins/a': null, 'liberados/a': null, 'usuarios/a': { turmaId: 't', professorId: 'p' } }, 'a').some((c) => /diasFora|contatos/.test(c)), false);
+});
+
+test('o e-mail que o aluno informou vale mais do que o que o professor escreveu', () => {
+  const e = { contatos: { a: { telefone: '5511912345678', email: 'antigo@x.com' } } };
+  assert.deepEqual(contatoDe(e, { id: 'a', email: 'meu@x.com' }), { telefone: '5511912345678', email: 'meu@x.com' });
+  assert.equal(contatoDe(e, { id: 'a', email: '' }).email, 'antigo@x.com');
+  assert.deepEqual(contatoDe(e, { id: 'b' }), { telefone: '', email: '' });
 });
