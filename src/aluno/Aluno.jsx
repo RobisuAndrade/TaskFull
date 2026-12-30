@@ -95,7 +95,7 @@ export function InicioAluno() {
 }
 
 export function ContaAluno() {
-  const { e, conta, demo } = useDados();
+  const { e } = useDados();
   const { aluno, grupo } = useAluno();
   return (
     <div className="estreito">
@@ -103,7 +103,6 @@ export function ContaAluno() {
       <TrocarFoto nome={aluno.nome} foto={aluno.foto} quemVe={`Só você e ${e.ajustes.comoChamam} veem a sua foto.`} />
       {grupo && <p style={{ marginTop: 24 }}>Você está na turma {grupo.nome}.</p>}
       {aluno.usuario && <p style={{ marginTop: 24 }}>Para entrar em outro aparelho, use o seu link ou o usuário acima, com a sua senha. Se esquecer a senha, peça uma nova para {e.ajustes.comoChamam}.</p>}
-      {demo ? <Link className="btn" style={{ marginTop: 20 }} to="/">Sair</Link> : <button type="button" className="btn" style={{ marginTop: 20 }} onClick={conta.sair}>Sair</button>}
     </div>
   );
 }

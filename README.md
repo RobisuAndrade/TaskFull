@@ -84,7 +84,7 @@ Bloquear um professor não apaga nada.
 
 ### Primeira entrada do professor
 
-A conta nova abre em "Seu perfil", com o nome da página em destaque e uma sugestão pronta. O cartão logo abaixo mostra como o aluno vê. Enquanto a página se chamar "TaskFull", o início do professor lembra de dar um nome. Depois, o perfil abre tocando na foto do menu.
+A conta nova abre em "Seu perfil", com o nome da página em destaque e uma sugestão pronta. O cartão logo abaixo mostra como o aluno vê. Enquanto a página se chamar "TaskFull", o início do professor lembra de dar um nome. Depois, o perfil abre pelo menu da foto, em "Configurações". No mesmo menu ficam "Trocar de conta" e "Sair".
 
 Ao salvar, o início mostra "Por onde começar", com "Criar turma" e "Criar link para novo aluno". Depois do primeiro cadastro, os dois botões continuam em "Suas turmas".
 
