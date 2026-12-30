@@ -13,6 +13,8 @@ import { SalvarAgenda, SalvarTodas } from '../ui/SalvarAgenda.jsx';
 import { diasDaSemana, NavegarSemana, useAgenda } from '../professor/Agenda.jsx';
 import { Grade } from '../professor/Grade.jsx';
 import { doDia, fimDa, tempo } from '../lib/grade.js';
+import { LousaDoAluno, LousasDasAulas } from '../lousa/LousaDoAluno.jsx';
+import { useLousasDoAluno } from '../lousa/dados.js';
 
 export function useAluno() {
   const { e } = useDados();
@@ -107,12 +109,14 @@ export function ContaAluno() {
 }
 
 export function MateriaisAluno() {
-  const { aluno, pubs } = useAluno();
+  const { aluno, turmas, pubs } = useAluno();
+  const { lousas, carregando } = useLousasDoAluno(turmas);
   const materiais = pubs.filter((p) => p.tipo === 'material');
   return (
     <div>
       <Topo titulo="Materiais" />
-      {!materiais.length && <Vazio titulo="Nenhum material ainda">Quando houver algo para estudar, aparece aqui.</Vazio>}
+      <LousasDasAulas turmas={turmas} lousas={lousas} />
+      {!materiais.length && !lousas.length && !carregando && <Vazio titulo="Nenhum material ainda">Quando houver algo para estudar, ou a lousa de uma aula, aparece aqui.</Vazio>}
       {porTema(materiais).map(([tema, itens]) => (
         <section className="bloco" key={tema}>
           <h2>{tema}</h2>
@@ -122,6 +126,8 @@ export function MateriaisAluno() {
     </div>
   );
 }
+
+export const LousaAluno = () => <LousaDoAluno turmas={useAluno().turmas} />;
 
 export function MaterialAluno() {
   const { acoes } = useDados();

@@ -8,6 +8,15 @@ import { useNo } from './dados.js';
 
 export const SemRegras = () => <Vazio titulo="A lousa ainda não abre neste banco">Publique as regras novas no Firebase e recarregue a página.</Vazio>;
 
+const rotuloVer = (turma) => (turma.individual ? 'O aluno vê' : 'Os alunos veem');
+// Desligado, o banco não entrega a lousa ao aluno.
+export const AlunoVe = ({ turma, ligado, aoMudar, nome = 'esta lousa' }) => (
+  <label className="interruptor">
+    <input type="checkbox" role="switch" aria-label={`${rotuloVer(turma)}: ${nome}`} checked={ligado} onChange={() => aoMudar(!ligado)} />
+    <span>{rotuloVer(turma)}</span>
+  </label>
+);
+
 export function ListaLousas({ turma }) {
   const { acoes, avisar } = useDados();
   const { valor, erro } = useNo(`lousas/${turma.id}`);
@@ -24,6 +33,7 @@ export function ListaLousas({ turma }) {
         <Link className="btn forte" to={`/professor/lousa/${turma.id}`}><Presentation size={18} aria-hidden="true" />{hoje ? 'Continuar a lousa de hoje' : 'Abrir a lousa de hoje'}</Link>
         {hoje && <Link className="btn" to={`/professor/lousa/${turma.id}/nova`}>Outra lousa em branco</Link>}
       </div>
+      {lista.length > 0 && <p className="suave" style={{ marginBottom: 14 }}>{turma.individual ? 'O aluno encontra' : 'Os alunos encontram'} em Materiais as lousas que estão ligadas, só para ler.</p>}
       {lista.length ? (
         <ul className="lista">
           {lista.map((l) => (
@@ -33,6 +43,7 @@ export function ListaLousas({ turma }) {
                 {l.titulo && <p className="suave menor">{diaLongo(l.criadaEm)}</p>}
                 <p className="suave menor lousa-resumo">{anotacoes(l) || 'Só desenhos ou imagens'}</p>
               </div>
+              <AlunoVe turma={turma} ligado={l.aluno === true} nome={`lousa de ${diaLongo(l.criadaEm)}`} aoMudar={(v) => acoes.gravarNo({ [`lousas/${turma.id}/${l.id}/aluno`]: v })} />
               <Confirmar className="btn claro" rotulo="Excluir" aria-label={`Excluir a lousa de ${diaLongo(l.criadaEm)}`} pergunta="Excluir esta lousa? As anotações dela somem e não dá para desfazer." sim="Excluir lousa" aoConfirmar={() => excluir(l.id)} />
             </li>
           ))}

@@ -135,7 +135,7 @@ Quem abre o link sem conta vê só isso. O link do Meet aparece depois de entrar
 
 ### Lousa da aula
 
-Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o cartão "Próxima aula" tem o botão "Abrir lousa". Só o professor vê a lousa; para mostrar ao aluno, compartilhe a tela na chamada.
+Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o cartão "Próxima aula" tem o botão "Abrir lousa". O aluno encontra em Materiais as lousas dele e da turma dele, uma por dia de aula, só para ler. O interruptor "O aluno vê" (campo `aluno`) esconde uma lousa; as que não têm o campo ficam escondidas.
 
 - Escrever, desenhar, marca-texto, borracha e imagem (também com Ctrl+V). Tudo é salvo sozinho.
 - A busca abre o Google em uma janela ao lado, porque ele não deixa abrir dentro de outro site.
