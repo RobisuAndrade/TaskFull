@@ -3,8 +3,9 @@ import { ChevronRight, Link2, Users } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { alunosDa, entregaDe, faltamEntregar, gruposDe, paraCorrigir, proximasAulas, todosAlunos, ultimaAtividade } from '../lib/consultas.js';
 import { semNomeProprio } from '../lib/montar.js';
+import { pedidosDe } from '../lib/horarios.js';
 import { experimentais } from '../lib/experimental.js';
-import { horaCurta, quando } from '../lib/datas.js';
+import { diaEHora, horaCurta, quando } from '../lib/datas.js';
 import { Avatar, CartaoAula, Selo, Topo, Vazio, useTelefone } from '../ui/Pecas.jsx';
 import { SeloDia } from '../ui/Dias.jsx';
 
@@ -78,6 +79,7 @@ export function Inicio() {
   const telefone = useTelefone();
   const vazio = !gruposDe(e).length && !todosAlunos(e).length;
   const decidir = experimentais(e).filter((x) => x.fase === 'decidir').map((x) => x.ficha.nome);
+  const pedidos = pedidosDe(e);
   const pendentes = e.turmas.map((t) => ultimaAtividade(e, t.id)).filter(Boolean)
     .map((pub) => ({ pub, faltam: faltamEntregar(e, pub) })).filter((x) => x.faltam.length);
   const proxima = (
@@ -91,6 +93,7 @@ export function Inicio() {
     <>
       <Topo titulo={`Olá, ${e.ajustes.nome}`}><Link className="btn forte" to="/professor/publicar">Publicar</Link></Topo>
       {semNomeProprio(e.ajustes) && <div className="recado sem-nome"><p>Sua página ainda não tem um nome seu. É ele que os alunos veem.</p><Link className="btn claro" to="/professor/ajustes">Dar um nome</Link></div>}
+      {pedidos.length > 0 && <div className="recado sem-nome"><p>{pedidos.length === 1 ? <><b>{pedidos[0].nome}</b> escolheu um horário seu: {diaEHora(pedidos[0].inicio)}.</> : <><b>{pedidos.length} pessoas</b> escolheram horários seus e esperam a sua resposta.</>}</p><Link className="btn claro" to="/professor/agenda/horarios">Responder</Link></div>}
       {decidir.length > 0 && <div className="recado sem-nome"><p>{decidir.length === 1 ? <><b>{decidir[0]}</b> fez a aula experimental. Vai ser aluno?</> : <><b>{decidir.length} pessoas</b> fizeram a aula experimental e esperam a sua resposta.</>}</p><Link className="btn claro" to="/professor/experimentais">Decidir</Link></div>}
       <div className="colunas lado">
         <div>

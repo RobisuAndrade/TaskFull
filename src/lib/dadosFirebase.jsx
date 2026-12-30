@@ -13,6 +13,7 @@ import { alunosDaPub } from './consultas.js';
 import { copiaDoAluno } from './lacunas.js';
 import { FINAL_USUARIO, montarAdmin } from './admin.js';
 import { semUso, tipoArquivo } from './arquivos.js';
+import { acertosDeVagas, chaveVaga, inicioDaChave } from './horarios.js';
 import { baixar, emBase64 } from './imagem.js';
 import { acessoTrocado, AJUSTES_PADRAO, alunoIdDe, aulasDoConvite, caminhos, estaBloqueado, montarEstado, papelDe, turmaEncerrada, VAZIO } from './montar.js';
 
@@ -97,7 +98,7 @@ export default function ProvedorFirebase({ children }) {
         if (!ouvindo.current.has(c)) return;
         setRaw((r) => ({ ...r, [c]: null }));
         // Estes só faltam quando as regras novas ainda não foram publicadas; o resto do site segue igual.
-        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|financeiro\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/|materiais\/|lousaMostra\/|diasFora\/|contatos\/|bloqueados\/|ultimosAcessos\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
+        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|financeiro\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/|materiais\/|lousaMostra\/|diasFora\/|contatos\/|bloqueados\/|ultimosAcessos\/|professorHorarios\/|horarios\/|pedidosHorario\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
       }));
     }
     for (const [c, parar] of ouvindo.current) if (!quero.has(c)) { parar(); ouvindo.current.delete(c); }
@@ -126,6 +127,15 @@ export default function ProvedorFirebase({ children }) {
     update(ref(db), { [`perfis/${uid}`]: { ...padrao, nome, comoChamam: nome } }).catch(() => {});
     setPerfilNovo(true);
   }, [abriu, uid, papel, raw, usuario]);
+
+  // Marcou aula ou folga em cima de um horário que está em um link enviado: ele some do link. Desmarcou: ele volta.
+  const acertoRecusado = useRef(null);
+  useEffect(() => {
+    if (!completo || papel !== 'professor' || acertoRecusado.current === uid) return;
+    const m = Object.fromEntries(acertosDeVagas(e).map((x) => [`horarios/${x.codigo}/vagas/${x.vaga}/ocupada`, x.ocupada || null]));
+    // Se o banco recusar, não tenta de novo sem parar.
+    if (Object.keys(m).length) update(ref(db), m).catch((x) => { console.error(x); acertoRecusado.current = uid; });
+  }, [completo, papel, uid, e]);
 
   // Anota quando o aluno entrou, para o professor. No máximo uma vez a cada 10 minutos.
   useEffect(() => {
@@ -214,6 +224,7 @@ export default function ProvedorFirebase({ children }) {
           if (t.individual) for (const [k, v] of Object.entries({ comoChamam, espaco, cor })) m[`convitesAluno/${t.codigo}/${k}`] = v;
           else m[`convites/${t.codigo}`] = convite(t, { comoChamam, espaco, cor });
         }
+        for (const h of atual.current.e.horarios) for (const [k, v] of Object.entries({ comoChamam, espaco, cor })) m[`horarios/${h.codigo}/${k}`] = v;
         return gravar(m);
       },
       salvarFoto: (foto) => gravar({ [`fotos/${alunoIdDe(atual.current.raw, atual.current.uid)}`]: foto }, REGRAS_ANTIGAS),
@@ -426,6 +437,26 @@ export default function ProvedorFirebase({ children }) {
           ...(t?.individual && !t.entrou ? { [`convitesAluno/${t.codigo}/email`]: email || null } : {}), // vem sugerido no cadastro do aluno
         }, REGRAS_ANTIGAS);
       },
+      // Horários livres em um link. Quem abre só vê o que está em `horarios`; quem pediu cada um fica em `pedidosHorario`, que só o professor lê.
+      criarHorarios: async ({ para, nome, minutos, recado, inicios }) => {
+        const { uid: eu, e: { ajustes: { comoChamam, espaco, cor } } } = atual.current;
+        const codigo = codigoLongo();
+        return await gravar({
+          [`horarios/${codigo}`]: { professorId: eu, comoChamam, espaco, cor, minutos, recado, criadoEm: Date.now(), ...(para ? { para, nome } : {}), vagas: Object.fromEntries(inicios.map((inicio) => [chaveVaga(inicio), { inicio }])) },
+          [`professorHorarios/${eu}/${codigo}`]: true,
+        }, REGRAS_ANTIGAS) && codigo;
+      },
+      mudarHorarios: (codigo, { recado, por, tirar }) => gravar({
+        [`horarios/${codigo}/recado`]: recado,
+        ...Object.fromEntries(tirar.map((t) => [`horarios/${codigo}/vagas/${chaveVaga(t)}`, null])),
+        ...Object.fromEntries(por.map((inicio) => [`horarios/${codigo}/vagas/${chaveVaga(inicio)}`, { inicio }])),
+      }, REGRAS_ANTIGAS),
+      encerrarHorarios: (codigo) => gravar({ [`horarios/${codigo}`]: null, [`pedidosHorario/${codigo}`]: null, [`professorHorarios/${atual.current.uid}/${codigo}`]: null }),
+      responderPedido: ({ codigo, vaga, id }, sim) => {
+        const onde = `horarios/${codigo}/vagas/${vaga}`;
+        const existe = atual.current.e.horarios.find((h) => h.codigo === codigo)?.vagas[vaga];
+        return gravar({ [`pedidosHorario/${codigo}/${vaga}`]: null, ...(sim ? { [onde]: { inicio: inicioDaChave(vaga), tomada: id, confirmada: true } } : existe ? { [`${onde}/tomada`]: null } : {}) });
+      },
       // Deixa a aula visível para quem abrir o link, mesmo sem conta. O link do Meet fica de fora.
       convidarParaAula: async (id) => {
         const a = atual.current.e.aulas.find((x) => x.id === id);
@@ -495,6 +526,18 @@ export default function ProvedorFirebase({ children }) {
       recuperar: async (email) => {
         const erro = await tentar(() => sendPasswordResetEmail(auth, email));
         return erro;
+      },
+      ouvirHorarios: (codigo, fn) => {
+        if (!/^[a-f0-9]{32}$/.test(codigo)) { fn(null); return () => {}; }
+        return onValue(ref(db, `horarios/${codigo}`), (s) => fn(s.val()), (x) => { console.error(x); fn(null, true); });
+      },
+      // Pega a vaga e deixa o pedido na mesma gravação. Se outra pessoa chegou antes, o banco recusa.
+      pedirHorario: async (codigo, vaga, dados) => {
+        const id = codigoLongo();
+        try {
+          await update(ref(db), { [`horarios/${codigo}/vagas/${vaga}/tomada`]: id, [`pedidosHorario/${codigo}/${vaga}`]: { ...dados, id, em: serverTimestamp() } });
+          return { id };
+        } catch (x) { console.error(x); return { erro: recusou(x) ? 'Esse horário acabou de sair da lista. Escolha outro.' : explicarErro(x) }; }
       },
       sair: () => signOut(auth),
       perfilVisto: () => setPerfilNovo(false),

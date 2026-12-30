@@ -159,6 +159,17 @@ Cada turma tem a aba "Lousa", a página de cada aluno também tem a dela, e o ca
 - **Campos de horário:** clicar em qualquer parte abre o menu de horas, na cor do professor (`src/ui/Hora.jsx`). Todo `<Campo type="time">` já usa esse menu. No computador também dá para digitar (`1930`, `19h30`).
 - **Dia sem aula:** "Dia inteiro" ou "Só algumas horas" (`horaDe` e `horaAte`). Com horas, só as aulas desse horário são canceladas; em mais de um dia, vale o mesmo horário em cada um.
 
+### Compartilhar horários livres
+
+Na Agenda, "Compartilhar horários". A professora escolhe os horários que quer oferecer e o site cria um link (`/horarios/...`), para qualquer pessoa ou para um aluno. Quem abre não precisa de conta e vê só os horários livres: nada de nomes nem de outras aulas.
+
+- A pessoa escolhe um horário, e ele sai do link na hora. Duas pessoas não ficam com a mesma vaga: o banco recusa a segunda.
+- O pedido aparece no Início e em "Compartilhar horários". A professora confirma ou recusa. Ao confirmar, a aula entra na agenda (dá para repetir toda semana). Pessoa nova vira aula experimental ou aluno.
+- Marcar aula ou folga em cima de um horário oferecido tira ele do link. Isso é feito pelo site aberto na conta da professora (`acertosDeVagas`, em `src/lib/horarios.js`).
+- O site não avisa a pessoa sozinho: há uma mensagem pronta para o WhatsApp, e o próprio link passa a mostrar "Aula confirmada".
+
+No banco: `horarios/{codigo}` é o que o link mostra, `pedidosHorario/{codigo}` diz quem pediu (só a professora lê) e `professorHorarios/{professor}` lista os links dela.
+
 ### Salvar a aula na agenda
 
 "Salvar na minha agenda" aparece em cada aula, para o professor e para o aluno: Google Agenda, iPhone, Samsung ou outra. Não precisa conectar conta. É uma cópia: se a aula mudar, a pessoa precisa apagar e salvar de novo.
