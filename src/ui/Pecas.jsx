@@ -9,6 +9,7 @@ import { useVoltar } from '../lib/voltar.jsx';
 import { leitorDe, rotuloArquivo } from '../lib/arquivos.js';
 import { Anexo, MarcaArquivo } from './Anexos.jsx';
 import { SalvarAgenda } from './SalvarAgenda.jsx';
+import { CampoHora } from './Hora.jsx';
 
 const CORES = ['#ffe08a', '#c4ecd6', '#ffd0c7', '#e2d6fb', '#c9ebf2', '#ffd9a8'];
 export function Avatar({ nome, cor, foto }) {
@@ -88,7 +89,9 @@ export function Topo({ titulo, sub, voltar, children }) {
 }
 
 // Senha não recebe value: com ele, o React escreve o que foi digitado no HTML da página, e o F12 mostra.
-export function Campo({ rotulo, dica, erro, filho: Filho = 'input', children, ...resto }) {
+// type="time" abre o menu de horas do site (Hora.jsx), e não o do navegador.
+export function Campo({ rotulo, dica, erro, filho, children, ...resto }) {
+  const Filho = filho ?? (resto.type === 'time' ? CampoHora : 'input');
   const id = useId();
   const [mostrar, setMostrar] = useState(false);
   const extra = erro || dica ? `${id}-d` : undefined;

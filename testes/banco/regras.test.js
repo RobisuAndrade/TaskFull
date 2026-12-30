@@ -3,7 +3,7 @@ import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { deleteApp, initializeApp } from 'firebase/app';
-import { connectDatabaseEmulator, get, getDatabase, ref, serverTimestamp, set, update } from 'firebase/database';
+import { connectDatabaseEmulator, equalTo, get, getDatabase, orderByChild, query, ref, serverTimestamp, set, update } from 'firebase/database';
 
 const NS = 'regras-taskfull';
 const URL_BANCO = `http://127.0.0.1:9000`;
@@ -16,6 +16,7 @@ const como = (sub) => {
   apps.push(app);
   return {
     ler: (c) => get(ref(db, c)).then((s) => s.val()),
+    marcados: (c, v) => get(query(ref(db, c), orderByChild('aluno'), equalTo(v))).then((s) => s.val()),
     por: (c, v) => set(ref(db, c), v),
     mudar: (m) => update(ref(db), m),
   };
@@ -351,6 +352,28 @@ test('professor bloqueado não volta sozinho com um link', async () => {
   await chefe.por('liberados/c1', null);
   await nega(bloqueado.mudar(usar('c1', 'd'))); // link novo
   await chefe.por('liberados/c1', true);
+});
+
+test('lousa do aluno: lê só as que estão ligadas, da turma dele, e nunca grava', async () => {
+  const lousa = (x) => ({ criadaEm: 1, mudadaEm: 1, titulo: '', textos: { a: { x: 1, y: 1, texto: 'Hola' } }, ...x });
+  const risco = { r: { tipo: 'caneta', cor: 'tinta', pontos: '1,2 3,4' } };
+  await prof.mudar({ 'lousas/t1/sim': lousa({ aluno: true }), 'lousas/t1/nao': lousa({ aluno: false }), 'lousas/t1/antiga': lousa(), 'lousasDesenhos/t1/sim': risco, 'lousasDesenhos/t1/nao': risco, 'lousasDesenhos/t1/antiga': risco });
+  assert.deepEqual(Object.keys(await ana.marcados('lousas/t1', true)), ['sim']);
+  assert.ok((await ana.ler('lousasDesenhos/t1/sim')).r);
+  for (const l of ['nao', 'antiga']) for (const c of [`lousas/t1/${l}`, `lousasDesenhos/t1/${l}`]) await nega(ana.ler(c));
+  await nega(ana.marcados('lousas/t1', false));
+  await nega(ana.ler('lousas/t1'));
+  await nega(ana.por('lousas/t1/nao/aluno', true));
+  await nega(ana.por('lousasDesenhos/t1/sim/r', null));
+  await nega(prof.por('lousas/t1/sim/aluno', 'sim'));
+  for (const quem of [outro, chefe, fora]) { await nega(quem.marcados('lousas/t1', true)); await nega(quem.ler('lousasDesenhos/t1/sim')); }
+  await prof.por('bloqueados/t1/ana', true);
+  await nega(ana.marcados('lousas/t1', true));
+  await nega(ana.ler('lousasDesenhos/t1/sim'));
+  await prof.por('bloqueados/t1/ana', null);
+  await prof.por('lousas/t1/sim/aluno', false);
+  await nega(ana.ler('lousasDesenhos/t1/sim'));
+  for (const l of ['sim', 'nao', 'antiga']) await prof.mudar({ [`lousas/t1/${l}`]: null, [`lousasDesenhos/t1/${l}`]: null });
 });
 
 test('lousa e guias: só o professor da turma lê e grava', async () => {

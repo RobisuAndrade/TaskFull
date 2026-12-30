@@ -87,7 +87,18 @@ input, textarea { caret-color: var(--marca); }
 .contador { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--vermelho); color: #fff; font-size: .75rem; line-height: 20px; font-weight: 700; text-align: center; }
 .lateral nav .contador { position: absolute; top: 1px; left: calc(50% + 8px); }
 .quem { display: flex; align-items: center; gap: 10px; min-width: 44px; min-height: 44px; justify-content: flex-end; border-radius: var(--raio); color: var(--tinta); font-weight: 600; text-decoration: none; }
-.lateral .quem span:last-child { display: none; }
+.menu-conta { position: relative; flex: none; }
+.menu-conta .quem { padding: 0; border: 0; background: none; text-align: left; }
+.quem-nome, .quem-seta { display: none; }
+.menu-conta-lista { position: absolute; z-index: 10; top: calc(100% + 8px); right: 0; width: 256px; max-width: calc(100vw - 32px); padding: 6px; border: 1px solid var(--linha); border-radius: 14px; background: var(--fundo); box-shadow: 0 10px 30px rgb(20 33 61 / .18), 0 2px 6px rgb(20 33 61 / .08); transition: opacity .15s ease, transform .18s var(--sair); }
+@starting-style { .menu-conta-lista { opacity: 0; transform: translateY(-6px); } }
+.menu-conta-lista p { padding: 8px 12px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--linha); overflow-wrap: anywhere; }
+.menu-conta-lista p > * { display: block; }
+.menu-conta-lista :is(a, button) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--tinta); font-weight: 600; text-align: left; text-decoration: none; }
+.menu-conta-lista :is(a, button) svg { flex: none; color: var(--marca); }
+.menu-conta-lista .sair, .menu-conta-lista .sair svg { color: var(--vermelho); }
+.menu-conta-lista :is(a, button):active { background: var(--marca-suave); }
+@media (hover: hover) { .menu-conta-lista :is(a, button):hover { background: var(--marca-suave); } .menu-conta-lista .sair:hover { background: var(--vermelho-suave); } }
 main { padding: 20px 16px calc(var(--chao) + 28px); }
 main:focus { outline: none; }
 .topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 24px; }
@@ -103,7 +114,7 @@ main:focus { outline: none; }
 @media (min-width: 900px) {
   .app.com-lateral { display: grid; grid-template: auto 1fr / 232px minmax(0, 1fr); }
   .demo { grid-column: 1 / -1; }
-  .lateral { position: sticky; top: 0; align-self: start; height: 100dvh; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 24px; padding: 20px 14px 18px; }
+  .lateral { position: sticky; z-index: 6; top: 0; align-self: start; height: 100dvh; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 24px; padding: 20px 14px 18px; }
   .demo ~ .lateral { height: calc(100dvh - 44px); padding-top: 20px; }
   .lateral .logo { padding: 0 12px; }
   .lateral nav { position: static; flex-direction: column; gap: 4px; max-width: none; height: auto; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
@@ -111,9 +122,13 @@ main:focus { outline: none; }
   .lateral nav a:hover { background: var(--fundo-2); }
   .lateral nav a.active { background: var(--marca-suave); font-weight: 700; }
   .lateral nav .contador { position: static; margin-left: auto; }
-  .lateral .quem { justify-content: flex-start; margin-top: auto; padding: 6px 8px; }
-  .lateral .quem:hover { background: var(--fundo-2); }
-  .lateral .quem span:last-child { display: inline; }
+  .menu-conta { margin-top: auto; }
+  .menu-conta .quem { width: 100%; justify-content: flex-start; padding: 6px 8px; }
+  .menu-conta .quem:is(:hover, [aria-expanded='true']) { background: var(--fundo-2); }
+  .quem-nome { display: block; flex: 1; overflow-wrap: anywhere; }
+  .quem-seta { display: block; flex: none; color: var(--tinta-2); }
+  .menu-conta-lista { top: auto; bottom: calc(100% + 8px); left: 0; right: 0; width: auto; }
+  @starting-style { .menu-conta-lista { transform: translateY(6px); } }
   main { padding: 28px 36px 56px; max-width: 1180px; width: 100%; }
   .app.com-lateral > main { border-left: 1px solid var(--linha); }
 }
@@ -268,6 +283,27 @@ a.cartao:active { transform: scale(.985); }
 .campo textarea { min-height: 104px; resize: vertical; line-height: 1.55; }
 .campo input:focus, .campo textarea:focus, .campo select:focus { outline: 2px solid var(--marca); outline-offset: -1px; border-color: var(--marca); }
 .campo ::placeholder { color: #65728f; }
+
+/* Campo de horário e o menu de horas, na cor do professor */
+.hora-campo { position: relative; }
+.campo .hora-campo input { padding-right: 44px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.hora-campo > svg { position: absolute; top: 13px; right: 14px; color: var(--marca); pointer-events: none; }
+.menu-horas { --alto: 36px; position: fixed; inset: auto; width: min(348px, calc(100vw - 16px)); margin: 0; padding: 12px; overflow-y: auto; border: 1px solid var(--marca-borda); border-radius: 14px; background: var(--fundo); color: var(--tinta); box-shadow: 0 14px 36px rgb(20 33 61 / .2), 0 2px 6px rgb(20 33 61 / .08); transform-origin: top; }
+.menu-horas[data-lado='cima'] { transform-origin: bottom; }
+.menu-horas:popover-open { animation: abrir-horas .16s var(--sair); }
+@keyframes abrir-horas { from { opacity: 0; transform: scale(.97); } }
+.linha-horas { display: grid; grid-template-columns: 66px repeat(6, minmax(0, 1fr)); gap: 4px; align-items: center; }
+.linha-horas + .linha-horas { margin-top: 4px; }
+.linha-horas > span { color: var(--marca-forte); font-size: .75rem; font-weight: 700; }
+.linha-horas button { height: var(--alto); padding: 0; border: 0; border-radius: 8px; background: var(--marca-suave); color: var(--marca-forte); font-size: .9375rem; font-weight: 600; font-variant-numeric: tabular-nums; transition: background-color .12s ease; }
+.linha-horas button:disabled { cursor: default; opacity: .5; }
+.linha-horas + .minutos { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--linha); }
+.minutos > span { grid-row: span 2; }
+.minutos button { background: var(--fundo-2); color: var(--tinta); }
+.linha-horas button[aria-pressed='true'] { background: var(--marca); color: #fff; }
+@media (hover: hover) { .linha-horas button:not(:disabled, [aria-pressed='true']):hover { background: var(--marca-borda); color: var(--tinta); } }
+@media (pointer: coarse) { .menu-horas { --alto: 42px; } }
+@media (prefers-reduced-motion: reduce) { .menu-horas:popover-open { animation: none; } }
 .duplo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 18px; }
 fieldset { margin: 0; padding: 0; border: 0; }
 fieldset > legend { padding: 0; margin-bottom: 6px; }

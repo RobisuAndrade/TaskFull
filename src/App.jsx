@@ -26,7 +26,7 @@ import { ContasAdmin } from './admin/Contas.jsx';
 import { Lousa } from './lousa/Lousa.jsx';
 import { AcessoAluno } from './AcessoAluno.jsx';
 import { ConviteProfessor } from './ConviteProfessor.jsx';
-import { AgendaAluno, ContaAluno, InicioAluno, MateriaisAluno, MaterialAluno, NotasAluno } from './aluno/Aluno.jsx';
+import { AgendaAluno, ContaAluno, InicioAluno, LousaAluno, MateriaisAluno, MaterialAluno, NotasAluno } from './aluno/Aluno.jsx';
 import { AtividadeAluno } from './aluno/Atividade.jsx';
 
 export const CORES = { azul: '#1d4ed8', verde: '#0b6b50', vinho: '#9b1c4a', roxo: '#6233b8', petroleo: '#0b5f7a' };
@@ -93,6 +93,7 @@ export function App() {
           <Route index element={<InicioAluno />} />
           <Route path="materiais" element={<MateriaisAluno />} />
           <Route path="materiais/:id" element={<MaterialAluno />} />
+          <Route path="materiais/lousa/:turmaId/:lousaId" element={<LousaAluno />} />
           <Route path="agenda" element={<AgendaAluno />} />
           <Route path="notas" element={<NotasAluno />} />
           <Route path="conta" element={<ContaAluno />} />
