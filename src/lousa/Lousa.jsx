@@ -10,7 +10,7 @@ import { Carregando, NaoAchei, useTelefone } from '../ui/Pecas.jsx';
 import { ProximaAula } from '../ui/ProximaAula.jsx';
 import { Busca, Guias } from './Apoio.jsx';
 import { Quadro } from './Quadro.jsx';
-import { SemRegras } from './ListaLousas.jsx';
+import { AlunoVe, SemRegras } from './ListaLousas.jsx';
 import { useEscolha, useNo } from './dados.js';
 import { encolherImagem } from './imagem.js';
 import './lousa.css';
@@ -50,6 +50,8 @@ function Aberta({ turma, id, lousas }) {
   const [, repintar] = useReducer((n) => n + 1, 0);
   const aulaHoje = e.aulas.find((a) => a.turmaId === turma.id && a.assunto && mesmoDia(a.inicio, Date.now()));
   const [titulo, setTitulo] = useState(lousa?.titulo ?? aulaHoje?.assunto ?? '');
+  const [mostraNova, setMostraNova] = useState(true); // vale até a lousa existir no banco
+  const alunoVe = lousa ? lousa.aluno === true : mostraNova;
   const passos = useRef({ feitos: [], desfeitos: [] });
   const rolagem = useRef();
   const guias = useJanela('guias');
@@ -59,14 +61,14 @@ function Aberta({ turma, id, lousas }) {
   const [menuFixo, setMenuFixo] = useEscolha('menu-fixo', true);
 
   const atual = useRef();
-  atual.current = { existe: Boolean(lousa), titulo, textos: lousa?.textos ?? {}, desenhos: desenhos ?? {} };
+  atual.current = { existe: Boolean(lousa), titulo, mostraNova, textos: lousa?.textos ?? {}, desenhos: desenhos ?? {} };
 
   const gravar = useCallback(async (m) => {
     const agora = Date.now();
     const base = `lousas/${turma.id}/${id}`;
-    const { existe, titulo: t } = atual.current;
+    const { existe, titulo: t, mostraNova: aluno } = atual.current;
     setSalvando((n) => n + 1);
-    await acoes.gravarNo({ [`${base}/mudadaEm`]: agora, ...(existe ? {} : { [`${base}/criadaEm`]: agora, [`${base}/titulo`]: t.trim() }), ...m });
+    await acoes.gravarNo({ [`${base}/mudadaEm`]: agora, ...(existe ? {} : { [`${base}/criadaEm`]: agora, [`${base}/titulo`]: t.trim(), [`${base}/aluno`]: aluno }), ...m });
     setSalvando((n) => n - 1);
   }, [acoes, turma.id, id]);
 
@@ -167,6 +169,7 @@ function Aberta({ turma, id, lousas }) {
     avisar('Lousa limpa. Para trazer tudo de volta, toque em Desfazer.');
   };
   const salvarTitulo = () => { if (lousa ? titulo.trim() !== (lousa.titulo ?? '') : titulo.trim() && titulo !== aulaHoje?.assunto) gravar({ [`lousas/${turma.id}/${id}/titulo`]: titulo.trim() }); };
+  const mudarVer = (v) => { setMostraNova(v); if (lousa) gravar({ [`lousas/${turma.id}/${id}/aluno`]: v }); };
   const mudarZoom = (n) => setZoom(Math.min(2.4, Math.max(0.4, Math.round((z + n) * 10) / 10)));
   const apoio = <><Busca /><Guias telefone={telefone} turma={turma} lousas={lousas} atual={id} colocar={colocar} colocarImagem={colocarImagem} /></>;
   const estado = !demo && !conectado ? 'Sem internet. Não feche a página.' : salvando ? 'Salvando…' : lousa ? 'Salvo' : '';
@@ -181,6 +184,7 @@ function Aberta({ turma, id, lousas }) {
           <input aria-label="Assunto da aula" placeholder={lousa ? diaLongo(lousa.criadaEm) : 'Assunto da aula'} maxLength={80} value={titulo} onChange={(ev) => setTitulo(ev.target.value)} onBlur={salvarTitulo} onKeyDown={(ev) => { if (ev.key === 'Enter') ev.currentTarget.blur(); }} />
         </div>
         <p className="suave menor lousa-estado" role="status">{estado}</p>
+        {!telefone && <AlunoVe turma={turma} ligado={alunoVe} aoMudar={mudarVer} />}
         {!telefone && <ProximaAula papel="professor" />}
         {telefone && <button type="button" className="btn" onClick={() => guias.abrir()}><BookOpen size={18} aria-hidden="true" />Guias</button>}
       </header>
@@ -222,6 +226,7 @@ function Aberta({ turma, id, lousas }) {
       {telefone && (
         <dialog className="caixa lousa-folha" ref={guias.caixa} aria-label="Busca e guias" onClose={guias.fechar} onClick={(ev) => ev.target === guias.caixa.current && guias.fechar()}>
           <div className="linha-titulo"><h2>Busca e guias</h2><button type="button" className="btn claro quadrado" aria-label="Fechar" onClick={guias.fechar}><X size={20} /></button></div>
+          <AlunoVe turma={turma} ligado={alunoVe} aoMudar={mudarVer} />
           {apoio}
         </dialog>
       )}

@@ -5,7 +5,7 @@ import {
   browserLocalPersistence, connectAuthEmulator, createUserWithEmailAndPassword, initializeAuth, onAuthStateChanged,
   sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile,
 } from 'firebase/auth';
-import { connectDatabaseEmulator, get, getDatabase, onValue, push, ref, serverTimestamp, update } from 'firebase/database';
+import { connectDatabaseEmulator, equalTo, get, getDatabase, onValue, orderByChild, push, query, ref, serverTimestamp, update } from 'firebase/database';
 import { DIA } from './datas.js';
 import { config, usarEmulador } from './config.js';
 import { Contexto, novoCodigo, useAviso } from './contexto.jsx';
@@ -190,8 +190,8 @@ export default function ProvedorFirebase({ children }) {
       return r;
     });
     return {
-      // Usado pela lousa: ouve só enquanto a tela dela está aberta.
-      ouvirNo: (caminho, fn) => onValue(ref(db, caminho), (s) => fn(s.val()), (x) => { console.error(x); fn(null, true); }),
+      // Usado pela lousa: ouve só enquanto a tela dela está aberta. marcados: traz só os itens que têm esse campo ligado.
+      ouvirNo: (caminho, fn, marcados) => onValue(marcados ? query(ref(db, caminho), orderByChild(marcados), equalTo(true)) : ref(db, caminho), (s) => fn(s.val()), (x) => { console.error(x); fn(null, true); }),
       gravarNo: (mudancas) => gravar(mudancas, REGRAS_ANTIGAS),
       liberar: (id) => gravar({ [`liberados/${id}`]: true }),
       bloquear: (id) => gravar({ [`liberados/${id}`]: null }),
