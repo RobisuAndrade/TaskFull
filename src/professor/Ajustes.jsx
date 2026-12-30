@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { useVoltar } from '../lib/voltar.jsx';
@@ -14,7 +13,7 @@ const NOMES = { azul: 'Azul', verde: 'Verde', vinho: 'Vinho', roxo: 'Roxo', petr
 const IDIOMAS = [['es-ES', 'Espanhol'], ['en-US', 'Inglês'], ['fr-FR', 'Francês'], ['it-IT', 'Italiano'], ['de-DE', 'Alemão'], ['pt-BR', 'Português']];
 
 export function Ajustes() {
-  const { e, acoes, avisar, demo, conta } = useDados();
+  const { e, acoes, avisar, conta } = useDados();
   const [enviando, enviar] = useEnvio();
   const { concluir } = useVoltar();
   // Enquanto a página não tem nome próprio, a tela recebe o professor e já sugere um.
@@ -34,7 +33,7 @@ export function Ajustes() {
   };
   return (
     <>
-      <Topo titulo={primeira ? 'Boas-vindas! Este é o seu perfil' : 'Seu perfil'} sub={primeira ? 'Confira seu nome e escolha o nome da sua página.' : undefined}>{demo ? <Link className="btn" to="/">Sair</Link> : <button type="button" className="btn" onClick={conta.sair}>Sair</button>}</Topo>
+      <Topo titulo={primeira ? 'Boas-vindas! Este é o seu perfil' : 'Seu perfil'} sub={primeira ? 'Confira seu nome e escolha o nome da sua página.' : undefined} />
       <div className="colunas lado">
         <form className="form estreito" onSubmit={salvar}>
           <div className="nome-pagina">
