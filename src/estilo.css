@@ -676,6 +676,7 @@ input.espaco:focus { outline: 2px solid var(--marca); outline-offset: 1px; }
 .politica h1 { font-size: 2rem; line-height: 1.15; margin-bottom: 6px; }
 .politica h2 { font-size: 1.25rem; margin: 32px 0 8px; }
 .politica p + p { margin-top: 12px; }
+.politica ul .link, .politica p .link { display: inline; min-height: 0; padding: 0; overflow-wrap: anywhere; }
 .politica ul { margin: 12px 0; padding-left: 20px; list-style: disc; display: grid; gap: 8px; }
 .inicial header { padding-top: env(safe-area-inset-top); }
 .inicial header .largura { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }

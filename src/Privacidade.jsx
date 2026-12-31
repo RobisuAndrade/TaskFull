@@ -29,7 +29,7 @@ export function Privacidade() {
         <p>Conectar a conta Google é opcional e só existe para professores. Ao conectar:</p>
         <ul>
           <li><b>O que o site acessa:</b> o endereço de e-mail da conta e uma agenda separada, chamada TaskFull, que o próprio site cria. Ele não vê nem muda as outras agendas e os outros compromissos.</li>
-          <li><b>Para que usa:</b> criar, mudar e apagar nessa agenda as aulas marcadas no TaskFull e gerar o link do Google Meet. O evento leva o nome da turma ou do aluno, o assunto, o dia e a hora. O link da chamada aparece para os alunos daquela aula.</li>
+          <li><b>Para que usa:</b> criar, mudar e apagar nessa agenda as aulas marcadas no TaskFull e gerar o link do Google Meet. O evento leva o nome da turma, os nomes dos alunos, o assunto, o dia e a hora. O link da chamada aparece para os alunos daquela aula.</li>
           <li><b>O que guarda:</b> o e-mail da conta, a autorização do Google, criptografada, o código da agenda, os links do Meet e um registro das aulas já enviadas.</li>
           <li><b>Com quem compartilha:</b> com ninguém além dos alunos, que recebem o link da aula, e dos serviços que hospedam o site.</li>
           <li><b>Como parar:</b> toque em “Desconectar” na Agenda ou no perfil, ou retire o acesso em <a className="link" href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a>. Ao desconectar pelo site, a autorização é apagada. Os eventos já criados continuam na sua agenda, e você pode apagá-los por lá.</li>
