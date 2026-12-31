@@ -15,6 +15,7 @@ import { FormFolga, PainelFolga } from './Folgas.jsx';
 import { EtiquetaArraste, Grade } from './Grade.jsx';
 import { planejarAulas, SEM_REPETIR } from '../lib/repetir.js';
 import { Repetir } from './Repetir.jsx';
+import { CartaoGoogle } from './Google.jsx';
 import { duracoes, PainelMudanca, useConfirmarMudanca } from './Mudanca.jsx';
 import { DecidirExperimental } from './Experimentais.jsx';
 import { SalvarAgenda, SalvarTodas } from '../ui/SalvarAgenda.jsx';
@@ -38,7 +39,7 @@ export function NavegarSemana({ inicio, aoMudar }) {
 
 // turmaFixa: na página de um aluno, a aula já é dele. inicio: o horário tocado no quadro.
 export function FormAula({ aula, turmaFixa, inicio: tocado, aoFechar, aoSalvar }) {
-  const { e, acoes, avisar } = useDados();
+  const { e, acoes, avisar, google } = useDados();
   const [enviando, enviar] = useEnvio();
   const t0 = e.turmas.find((t) => t.id === turmaFixa) ?? e.turmas[0];
   const [f, setF] = useState(() => aula
@@ -85,21 +86,11 @@ export function FormAula({ aula, turmaFixa, inicio: tocado, aoFechar, aoSalvar }
       <Campo rotulo="Horário" type="time" value={f.horario} erro={erros.horario} onChange={muda('horario')} />
       <Campo rotulo="Duração" filho="select" value={f.minutos} onChange={muda('minutos')}>{duracoes(aula).map((m) => <option key={m} value={m}>{m} minutos</option>)}</Campo>
       <Campo rotulo="Assunto (opcional)" maxLength={80} value={f.assunto} onChange={muda('assunto')} />
-      <Campo rotulo="Link do Meet (opcional)" inputMode="url" arrumar={arrumarMeet} validar={conferirMeet} value={f.meet} erro={erros.meet} dica="Cole o link da chamada. Depois de conectar a conta Google, ele será criado sozinho." onChange={muda('meet')} />
+      <Campo rotulo="Link do Meet (opcional)" inputMode="url" arrumar={arrumarMeet} validar={conferirMeet} value={f.meet} erro={erros.meet} dica={google?.conectada ? 'Deixe vazio: o Google cria o link sozinho.' : 'Cole o link da chamada. Com a conta Google conectada, ele é criado sozinho.'} onChange={muda('meet')} />
       {!aula && <Repetir f={f} poe={poe} plano={plano} erro={erros.repetir} />}
       {aula && plano.emFolga.length > 0 && <p className="recado">Você marcou que não vai dar aula em {diaMes(plano.emFolga[0])}. Se salvar, a aula fica valendo mesmo assim.</p>}
       <div className="fichas"><button className="btn forte" disabled={enviando}>{aula ? 'Salvar' : 'Marcar aula'}</button><button type="button" className="btn" onClick={aoFechar}>Cancelar</button></div>
     </form>
-  );
-}
-
-export function CartaoGoogle() {
-  return (
-    <div className="cartao">
-      <div className="linha-titulo"><h2>Google Agenda e Meet</h2><Selo>Em breve</Selo></div>
-      <p className="suave" style={{ marginTop: 8 }}>Ao conectar a conta Google, cada aula marcada aqui vai para a agenda já com o link do Meet. Por enquanto, use “Salvar na agenda”, no alto da Agenda.</p>
-      <button type="button" className="btn cheio" disabled style={{ marginTop: 14 }}>Conectar conta Google</button>
-    </div>
   );
 }
 

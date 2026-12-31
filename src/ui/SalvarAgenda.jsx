@@ -45,12 +45,12 @@ function Janela({ janela: { caixa, aberta, fechar }, titulo, children }) {
 }
 
 export function SalvarAgenda({ aula, turma, professor = false, className = 'link' }) {
-  const { e } = useDados();
+  const { e, google } = useDados();
   const janela = useJanela(`agenda${useId()}`);
   const evento = useEventos(professor);
   const { salvas, marcar, esquecer } = useSalvas(professor);
   const [todas, setTodas] = useState(false);
-  if (!vaiTer(aula)) return null;
+  if (!vaiTer(aula) || (professor && google?.conectada)) return null; // com a conta ligada, salvar à mão repetiria a aula
   const serie = seguidas(e.aulas, aula);
   const lista = todas ? serie : [aula];
   const antes = salvas[aula.id];
@@ -196,10 +196,11 @@ function Todas({ turmas, professor }) {
 
 // Todas as próximas aulas destas turmas de uma vez, menos as que a pessoa já salvou e as canceladas.
 export function SalvarTodas({ turmas, professor = false, className = 'btn' }) {
-  const { e } = useDados();
+  const { e, google } = useDados();
   const janela = useJanela(`agenda-todas${useId()}`);
   const { salvas } = useSalvas(professor);
   const c = conciliar(e.aulas, salvas, turmas.map((t) => t.id));
+  if (professor && google?.conectada) return null;
   if (!c.novas.length && !c.salvas.length && !c.apagar.length) return null;
   const pronto = !c.novas.length && !c.apagar.length;
   return (

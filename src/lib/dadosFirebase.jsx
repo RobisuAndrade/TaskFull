@@ -14,6 +14,7 @@ import { copiaDoAluno } from './lacunas.js';
 import { FINAL_USUARIO, montarAdmin } from './admin.js';
 import { semUso, tipoArquivo } from './arquivos.js';
 import { acertosDeVagas, chaveVaga, inicioDaChave } from './horarios.js';
+import { useGoogle } from './useGoogle.js';
 import { criarEnvios } from './envios.js';
 import { guardarCasa, passosDaCarga } from './carga.js';
 import { baixar, emBase64 } from './imagem.js';
@@ -120,7 +121,7 @@ export default function ProvedorFirebase({ children }) {
         if (!ouvindo.current.has(c)) return;
         setRaw((r) => ({ ...r, [c]: null }));
         // Estes só faltam quando as regras novas ainda não foram publicadas; o resto do site segue igual.
-        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|financeiro\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/|materiais\/|lousaMostra\/|diasFora\/|contatos\/|bloqueados\/|ultimosAcessos\/|professorHorarios\/|horarios\/|pedidosHorario\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
+        if (!/^(admins\/|pedidos\/|convitesProfessor$|convitesAula\/|acessos\/|modelos\/|financeiro\/|publicacoesAluno\/|gabaritos\/|andamento\/|fotos\/|materiais\/|lousaMostra\/|diasFora\/|contatos\/|bloqueados\/|ultimosAcessos\/|professorHorarios\/|horarios\/|pedidosHorario\/|google\/)/.test(c)) setTimeout(() => ouvindo.current.has(c) && setFalha(true), 1500); // quem saiu de uma turma larga estes dados logo em seguida
       }));
     }
     for (const [c, parar] of ouvindo.current) if (!quero.has(c)) { parar(); ouvindo.current.delete(c); }
@@ -158,6 +159,9 @@ export default function ProvedorFirebase({ children }) {
     // Se o banco recusar, não tenta de novo sem parar.
     if (Object.keys(m).length) salvar(m).catch((x) => { console.error(x); acertoRecusado.current = uid; });
   }, [completo, papel, uid, e]);
+
+  // Só trabalha com tudo carregado e sem falha: dado faltando pareceria aula desmarcada.
+  const google = useGoogle({ uid, e, ligado: Boolean(completo && conectado && !falha && papel === 'professor'), lerLogin: () => auth.currentUser.getIdToken(), gravar: salvar });
 
   // Anota quando o aluno entrou, para o professor. No máximo uma vez a cada 10 minutos.
   useEffect(() => {
@@ -632,6 +636,6 @@ export default function ProvedorFirebase({ children }) {
   // As telas avisam por aqui: "salvo" só aparece quando estiver salvo mesmo.
   const avisarSalvo = useCallback((texto) => envios.avisar(texto, avisar), [envios, avisar]);
   const fila = useMemo(() => ({ salvando: naFila.salvando, falhas: naFila.falhas.map((f) => ({ motivo: f.seRecusar && recusou(f.erro) ? f.seRecusar : '' })), repetir: envios.repetir, descartar: envios.descartar }), [naFila, envios]);
-  const valor = useMemo(() => ({ demo: false, fase, perfilNovo, usuario, e, admin, pediu, encerrada, trocado, bloqueado, acoes, conta, aviso, avisar: avisarSalvo, envios: fila, conectado, falha }), [fase, perfilNovo, usuario, e, admin, pediu, encerrada, trocado, bloqueado, acoes, conta, aviso, avisarSalvo, fila, conectado, falha]);
+  const valor = useMemo(() => ({ demo: false, fase, perfilNovo, usuario, e, admin, pediu, encerrada, trocado, bloqueado, acoes, conta, aviso, avisar: avisarSalvo, envios: fila, conectado, falha, google }), [fase, perfilNovo, usuario, e, admin, pediu, encerrada, trocado, bloqueado, acoes, conta, aviso, avisarSalvo, fila, conectado, falha, google]);
   return <Contexto.Provider value={carga ? { ...valor, carga, casa: CASAS[papel] } : valor}>{children}</Contexto.Provider>;
 }
