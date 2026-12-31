@@ -7,7 +7,7 @@ O site abre de dois jeitos:
 - **Sem as variáveis do Firebase:** demonstração, com dados de exemplo guardados só no navegador.
 - **Com as variáveis:** login e banco de verdade.
 
-Ainda não estão ligados: áudio, arquivo na resposta do aluno e a conta Google (Agenda e Meet).
+Ainda não estão ligados: áudio e arquivo na resposta do aluno.
 
 ## Rodar em qualquer computador
 
@@ -187,6 +187,23 @@ No banco: `horarios/{codigo}` é o que o link mostra, `pedidosHorario/{codigo}` 
 - **iPhone e Samsung:** um arquivo com todas.
 
 O arquivo para iPhone e Samsung sai de `api/agenda.js` (na Vercel) ou do próprio Vite (no computador).
+
+### Conta Google do professor (Agenda e Meet)
+
+Em Configurações ou na Agenda, "Conectar conta Google". O site cria uma agenda separada, "TaskFull", e só enxerga essa. Cada próxima aula vira um evento com link do Meet, que aparece também para o aluno. Mudou, cancelou ou desmarcou: o evento acompanha. Um link do Meet colado pelo professor é mantido.
+
+- A cópia é feita pelo navegador do professor (`src/lib/useGoogle.js`). Se ele fechar o site antes, o resto vai na próxima vez que abrir.
+- O que mudar direto no Google não volta para o site.
+- `google/{professor}` guarda o que já foi enviado e a autorização, trancada com a chave secreta. Só `api/google.js` abre. Se a chave secreta mudar, cada professor conecta de novo.
+
+Para ligar, em cada projeto do Google Cloud (o mesmo do Firebase):
+
+1. Ative a Google Calendar API.
+2. Google Auth Platform: preencha o nome e o e-mail, público Externo. Em Data Access, inclua `.../auth/calendar.app.created`, `openid` e `.../auth/userinfo.email`.
+3. Enquanto estiver em Testing, cadastre em Audience os e-mails que vão testar. Nesse modo a autorização vence em 7 dias.
+4. Clients, novo cliente "Web application", com os endereços de volta `https://SEU-SITE/professor/google` e, no QA, `http://localhost:5173/professor/google`.
+5. Ponha `VITE_GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `.env.local` ou na Vercel. A chave secreta nunca leva `VITE_` no nome.
+6. Publique as regras do banco.
 
 ### Fotos e documentos
 

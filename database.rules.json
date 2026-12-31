@@ -1216,6 +1216,41 @@
         }
       }
     },
+    "google": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
+        ".write": "auth != null && auth.uid === $uid && root.child('liberados').child($uid).val() === true",
+        "cofre": {
+          ".validate": "newData.isString() && newData.val().length <= 2000 && newData.val().matches(/^[A-Za-z0-9_.-]+$/)"
+        },
+        "email": {
+          ".validate": "newData.isString() && newData.val().length <= 200 && !newData.val().matches(/[<>]/)"
+        },
+        "agendaId": {
+          ".validate": "newData.isString() && newData.val().length <= 300"
+        },
+        "aulas": {
+          "$a": {
+            ".validate": "newData.hasChildren(['s', 'fim', 'meet']) && $a.length <= 64",
+            "s": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "fim": {
+              ".validate": "newData.isNumber()"
+            },
+            "meet": {
+              ".validate": "newData.isString() && newData.val().length <= 200 && (newData.val() === '' || newData.val().beginsWith('https://meet.google.com/'))"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        },
+        "$outro": {
+          ".validate": false
+        }
+      }
+    },
     "professorHorarios": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

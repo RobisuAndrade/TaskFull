@@ -8,7 +8,7 @@ import { semNomeProprio, sugerirEspaco } from '../lib/montar.js';
 import { BoasVindas } from '../ui/BoasVindas.jsx';
 import { TrocarFoto } from '../ui/Foto.jsx';
 import { Campo, Topo, useEnvio } from '../ui/Pecas.jsx';
-import { CartaoGoogle } from './Agenda.jsx';
+import { CartaoGoogle } from './Google.jsx';
 
 const NOMES = { azul: 'Azul', verde: 'Verde', vinho: 'Vinho', roxo: 'Roxo', petroleo: 'Azul-petróleo' };
 const IDIOMAS = [['es-ES', 'Espanhol'], ['en-US', 'Inglês'], ['fr-FR', 'Francês'], ['it-IT', 'Italiano'], ['de-DE', 'Alemão'], ['pt-BR', 'Português']];
