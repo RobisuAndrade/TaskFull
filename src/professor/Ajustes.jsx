@@ -3,6 +3,7 @@ import { Check } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { useVoltar } from '../lib/voltar.jsx';
 import { CORES } from '../App.jsx';
+import { preciso } from '../lib/campos.js';
 import { semNomeProprio, sugerirEspaco } from '../lib/montar.js';
 import { BoasVindas } from '../ui/BoasVindas.jsx';
 import { TrocarFoto } from '../ui/Foto.jsx';
@@ -37,15 +38,15 @@ export function Ajustes() {
       <div className="colunas lado">
         <form className="form estreito" onSubmit={salvar}>
           <div className="nome-pagina">
-            <Campo rotulo="Nome da sua página" required maxLength={24} dica="Pode ser o seu nome ou o nome do seu curso. Aparece no menu e nos convites." value={f.espaco} onChange={muda('espaco')} />
+            <Campo rotulo="Nome da sua página" required maxLength={24} validar={preciso('Dê um nome para a sua página.')} dica="Pode ser o seu nome ou o nome do seu curso. Aparece no menu e nos convites." value={f.espaco} onChange={muda('espaco')} />
             <div>
               <p className="menor">Assim o aluno vê:</p>
               <BoasVindas ajustes={{ ...f, foto: e.ajustes.foto }} />
             </div>
           </div>
           <TrocarFoto nome={e.ajustes.nome} foto={e.ajustes.foto} quemVe="Seus alunos veem esta foto." />
-          <Campo rotulo="Seu nome" required maxLength={40} value={f.nome} onChange={muda('nome')} />
-          <Campo rotulo="Como os alunos veem você" required maxLength={40} dica="Ex.: Profe Lucía, Prof. Marcos, Teacher Ana" value={f.comoChamam} onChange={muda('comoChamam')} />
+          <Campo rotulo="Seu nome" required maxLength={40} validar={preciso('Escreva seu nome.')} value={f.nome} onChange={muda('nome')} />
+          <Campo rotulo="Como os alunos veem você" required maxLength={40} validar={preciso('Escreva como os alunos veem você.')} dica="Ex.: Profe Lucía, Prof. Marcos, Teacher Ana" value={f.comoChamam} onChange={muda('comoChamam')} />
           <Campo rotulo="Língua das respostas" filho="select" dica="Usada para ler os textos em voz alta com o sotaque certo." value={f.idioma} onChange={muda('idioma')}>{IDIOMAS.map(([v, r]) => <option key={v} value={v}>{r}</option>)}</Campo>
           <fieldset>
             <legend>Cor</legend>

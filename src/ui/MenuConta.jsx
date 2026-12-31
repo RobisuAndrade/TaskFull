@@ -31,7 +31,7 @@ export function MenuConta({ papel, nome, letra = nome, foto, login = '' }) {
 
   // Trocar de conta já para na tela de entrar; sair volta para a página inicial.
   const sairPara = async (para) => {
-    if (!demo) await conta.sair();
+    if (!demo && !await conta.sair()) return;
     navegar(para, { replace: !demo });
   };
   return (

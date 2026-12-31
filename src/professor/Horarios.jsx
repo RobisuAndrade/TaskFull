@@ -7,6 +7,7 @@ import { useAgora } from '../lib/agora.js';
 import { useEtapa } from '../lib/voltar.jsx';
 import { fichasDe } from '../lib/consultas.js';
 import { deCampos, diaLongo, diaMes, hora, inicioDaSemana, inicioDoDia, nomeDia, paraCampoData, quando, somaDias } from '../lib/datas.js';
+import { arrumarMeet, conferirMeet, ERRO_MEET } from '../lib/campos.js';
 import { linkWhats, mostrarTelefone } from '../lib/folgas.js';
 import { noMesmoHorario } from '../lib/grade.js';
 import { linkMeet } from '../lib/links.js';
@@ -145,7 +146,7 @@ function FormConfirmar({ pedido, aoFechar, aoConfirmar }) {
     ev.preventDefault();
     const meet = linkMeet(f.meet);
     const x = {};
-    if (f.meet.trim() && !meet) x.meet = 'O link precisa ser do Meet, como https://meet.google.com/abc-defg-hij';
+    if (f.meet.trim() && !meet) x.meet = ERRO_MEET;
     if (plano.erro) x.repetir = plano.erro;
     setErros(x);
     if (Object.keys(x).length) return;
@@ -153,7 +154,7 @@ function FormConfirmar({ pedido, aoFechar, aoConfirmar }) {
       const id = novo ? await acoes.cadastrarAluno({ nome: pedido.nome, grupo: null, experimental: quem === NOVA_EXPERIMENTAL }) : quem;
       if (!id) return;
       if (novo && pedido.telefone) await acoes.salvarContato(id, { telefone: pedido.telefone, email: '' });
-      const ok = await acoes.salvarAulas(plano.inicios.map((inicio) => ({ turmaId: id, inicio, minutos: pedido.minutos, assunto: '', meet: meet ?? '' })));
+      const ok = await acoes.salvarAulas(plano.inicios.map((inicio) => ({ turmaId: id, inicio, minutos: pedido.minutos, assunto: '', meet: meet ?? '' })), { confirmar: true });
       // A pessoa já entrou na lista: na segunda tentativa, não cria outra.
       if (ok === false) { setQuem(id); return; }
       if (await acoes.responderPedido(pedido, true) === false) avisar('A aula foi marcada, mas o pedido continua na lista. Recarregue a página.');
@@ -166,9 +167,9 @@ function FormConfirmar({ pedido, aoFechar, aoConfirmar }) {
         <optgroup label="Pessoa nova"><option value={NOVA_EXPERIMENTAL}>{pedido.nome}: aula experimental</option><option value={NOVO_ALUNO}>{pedido.nome}: já é aluno</option></optgroup>
         <OpcoesTurma turmas={e.turmas} />
       </Campo>
-      <Campo rotulo="Link do Meet (opcional)" inputMode="url" value={f.meet} erro={erros.meet} onChange={(ev) => poe({ meet: ev.target.value })} />
+      <Campo rotulo="Link do Meet (opcional)" inputMode="url" arrumar={arrumarMeet} validar={conferirMeet} value={f.meet} erro={erros.meet} onChange={(ev) => poe({ meet: ev.target.value })} />
       <Repetir f={f} poe={poe} plano={plano} erro={erros.repetir} />
-      <div className="fichas"><button className="btn forte" disabled={enviando}>Confirmar aula</button><button type="button" className="btn claro" onClick={aoFechar}>Cancelar</button></div>
+      <div className="fichas"><button className="btn forte" disabled={enviando}>{enviando ? 'Marcando a aula…' : 'Confirmar aula'}</button><button type="button" className="btn claro" onClick={aoFechar}>Cancelar</button></div>
     </form>
   );
 }

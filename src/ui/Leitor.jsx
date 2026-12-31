@@ -87,7 +87,7 @@ export function Leitor({ anexo }) {
           <button type="button" className="btn claro quadrado" aria-label="Aumentar" disabled={zoom === ZOOMS.at(-1)} onClick={() => passo(1)}><Plus size={18} /></button>
         </div>
       )}
-      {fase === 'abrindo' && <p className="leitor-recado" role="status">Abrindo o arquivo</p>}
+      {fase === 'abrindo' && <div className="leitor-abrindo" role="status"><p className="suave menor">Trazendo “{nome}” e montando as páginas…</p><i className="osso" /><i className="osso" /><i className="osso" /><i className="osso" /></div>}
       {fase === 'sem-arquivo' && <p className="leitor-recado" role="alert">{demo ? 'Na demonstração, este arquivo é só um exemplo, sem conteúdo.' : 'O arquivo não abriu.'} {!demo && <button type="button" className="link" onClick={() => setTentativa((n) => n + 1)}>Tentar de novo</button>}</p>}
       {fase === 'erro' && <p className="leitor-recado" role="alert">Não consegui mostrar este arquivo aqui. Ele pode ter senha ou estar com defeito. Use Baixar para abrir no seu aparelho.</p>}
       <div className="leitor-palco" ref={palco} hidden={fase !== 'aberto'} tabIndex={0} role="region" aria-label={`Conteúdo de ${nome}`} />

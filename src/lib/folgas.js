@@ -66,13 +66,18 @@ export function mensagemMudanca({ nome, professor, de, para, ate }) {
 }
 
 // Devolve só os números, com o código do país. Sem o +, entende que é do Brasil.
+// Aceita com ou sem parênteses, traço, espaço, ponto, 0 na frente, código da operadora, 00 no lugar do + e link do WhatsApp.
+const DDD = /^[1-9]{2}\d{8,9}$/;
 export function lerTelefone(texto) {
-  const t = String(texto ?? '').trim();
-  const n = t.replace(/\D/g, '');
-  if (t.startsWith('+')) return n.length >= 8 && n.length <= 15 ? n : null;
+  const t = String(texto ?? '').normalize('NFKC').trim();
+  let n = t.replace(/\D/g, '');
+  let fora = /^\D*\+/.test(t);
+  if (!fora && /^00[1-9]/.test(n)) { fora = true; n = n.slice(2); }
+  if (/^55/.test(n) && (fora || n.length > 11)) { const br = n.slice(2).replace(/^0/, ''); return DDD.test(br) ? `55${br}` : null; }
+  if (fora) return n.length >= 8 && n.length <= 15 ? n : null;
   const local = n.replace(/^0/, '');
-  if (local.length === 10 || local.length === 11) return `55${local}`;
-  return /^55\d{10,11}$/.test(n) ? n : null;
+  if (DDD.test(local)) return `55${local}`;
+  return /^0\d\d[1-9]{2}\d{8,9}$/.test(n) ? `55${n.slice(3)}` : null; // 0 15 11 91234-5678: 15 é a operadora
 }
 export const mostrarTelefone = (n) => {
   const br = /^55(\d\d)(\d{4,5})(\d{4})$/.exec(n);

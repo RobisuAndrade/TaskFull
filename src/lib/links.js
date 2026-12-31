@@ -9,6 +9,8 @@ export function linkSeguro(texto) {
 }
 
 export function linkMeet(texto) {
-  const l = linkSeguro(texto);
+  const t = String(texto ?? '').trim();
+  // Só o código da chamada também serve.
+  const l = linkSeguro(/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(t) ? `https://meet.google.com/${t.toLowerCase()}` : t);
   return l && new URL(l).protocol === 'https:' && new URL(l).hostname === 'meet.google.com' ? l : null;
 }

@@ -5,6 +5,7 @@ import { useDados } from '../lib/contexto.jsx';
 import { useVoltar } from '../lib/voltar.jsx';
 import { alunosDa, casaDaTurma } from '../lib/consultas.js';
 import { deCampos, paraCampoData, prazo, somaDias } from '../lib/datas.js';
+import { arrumarLink, conferirLink, ERRO_LINK, preciso } from '../lib/campos.js';
 import { linkSeguro } from '../lib/links.js';
 import { EscolherAnexos } from '../ui/Anexos.jsx';
 import { Campo, Ficha, NaoAchei, OpcoesTurma, Selo, Topo, Vazio, focarErro, useEnvio, useTelefone } from '../ui/Pecas.jsx';
@@ -65,7 +66,7 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
     const x = {};
     const link = linkSeguro(f.link);
     if (!f.titulo.trim()) x.titulo = 'Escreva um título.';
-    if (f.link.trim() && !link) x.link = 'Este link não parece certo. Copie o endereço inteiro, com https://';
+    if (f.link.trim() && !link) x.link = ERRO_LINK;
     if (status !== 'rascunho') {
       if (atividade && !f.texto.trim()) x.texto = 'Explique o que o aluno deve fazer.';
       if (atividade && !f.respostas.length) x.respostas = 'Escolha pelo menos um jeito de responder.';
@@ -111,7 +112,7 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
       <div className="colunas lado">
         <form className="form" noValidate onSubmit={(ev) => { ev.preventDefault(); salvar(soMeu ? 'guardado' : 'publicada'); }}>
           {recuperado && <div className="recado"><p style={{ flex: 1 }}>Recuperei o que você tinha escrito e não salvou. <button type="button" className="link" onClick={() => { setF(doInicio()); esquecer(); }}>Descartar</button></p></div>}
-          <Campo rotulo="Título" maxLength={100} value={f.titulo} erro={erros.titulo} onChange={muda('titulo')} />
+          <Campo rotulo="Título" maxLength={100} validar={preciso('Escreva um título.')} value={f.titulo} erro={erros.titulo} onChange={muda('titulo')} />
           <Campo rotulo={atividade ? 'O que o aluno deve fazer' : 'Texto do material'} filho="textarea" maxLength={5000} dica={atividade ? undefined : 'O começo aparece como descrição, para saber do que se trata sem abrir.'} value={f.texto} erro={erros.texto} onChange={muda('texto')} />
           <div className="duplo">
             <Campo rotulo="Para quem" filho="select" disabled={publicada || guardado} dica={guardado ? 'Para mandar a um aluno, use Enviar na lista de Materiais.' : undefined} value={f.turmaId} onChange={muda('turmaId')}>{!atividade && <option value="">Só para mim</option>}<OpcoesTurma turmas={e.turmas} /></Campo>
@@ -120,7 +121,7 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
               <datalist id={idTemas}>{temas.map((t) => <option key={t} value={t} />)}</datalist>
             </div>
           </div>
-          <Campo rotulo="Link (opcional)" inputMode="url" placeholder="YouTube, Google Drive ou outro site" value={f.link} erro={erros.link} onChange={muda('link')} />
+          <Campo rotulo="Link (opcional)" inputMode="url" placeholder="YouTube, Google Drive ou outro site" arrumar={arrumarLink} validar={conferirLink} value={f.link} erro={erros.link} onChange={muda('link')} />
           <EscolherAnexos anexos={f.anexos} aoMudar={(anexos) => poe({ anexos })} />
           {atividade && (
             <>
@@ -133,7 +134,7 @@ function Formulario({ base, editando, turmaInicial, tipoInicial }) {
                 </div>
                 {erros.respostas && <p className="erro">{erros.respostas}</p>}
               </fieldset>}
-              <div className="duplo"><Campo rotulo="Entregar até" type="date" value={f.data} erro={erros.data} dica="Vale até o fim do dia." onChange={muda('data')} /></div>
+              <div className="duplo"><Campo rotulo="Entregar até" type="date" validar={(v) => (!v ? 'Escolha até quando entregar.' : !publicada && deCampos(v, '23:59') < Date.now() ? 'Esta data já passou.' : '')} value={f.data} erro={erros.data} dica="Vale até o fim do dia." onChange={muda('data')} /></div>
             </>
           )}
           <div className="fichas barra-acao">

@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
-import { contatoDe, emailValido, lerTelefone, linkEmail, linkWhats, mostrarTelefone } from '../lib/folgas.js';
+import { arrumarEmail, arrumarTelefone, conferirEmail, conferirTelefone, sugerirEmail } from '../lib/campos.js';
+import { contatoDe, lerTelefone, linkEmail, linkWhats, mostrarTelefone } from '../lib/folgas.js';
 import { Campo, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 import { IconeWhats } from '../ui/IconeWhats.jsx';
 
 export { contatoDe };
-
-export const ERRO_TELEFONE = 'Escreva com o DDD, como (11) 91234-5678. De outro país, comece com +.';
 
 // Telefone e e-mail que só o professor vê, para avisar o aluno fora do site.
 export function FormContato({ aluno, aoFechar }) {
@@ -21,19 +20,17 @@ export function FormContato({ aluno, aoFechar }) {
   const salvar = (ev) => {
     ev.preventDefault();
     const telefone = lerTelefone(f.telefone);
-    const email = f.email.trim();
-    const x = {};
-    if (f.telefone.trim() && !telefone) x.telefone = ERRO_TELEFONE;
-    if (email && !emailValido(email)) x.email = 'Confira o e-mail. Ele precisa ter @ e o final, como .com';
+    const email = aluno.email ? f.email : arrumarEmail(f.email);
+    const x = { telefone: conferirTelefone(f.telefone), email: aluno.email ? '' : conferirEmail(email) };
     setErros(x);
-    if (Object.keys(x).length) return;
+    if (x.telefone || x.email) return;
     enviar(async () => { if (await acoes.salvarContato(aluno.id, { telefone: telefone ?? '', email }) !== false) { avisar('Contato salvo.'); aoFechar?.(); } });
   };
   return (
     <form className="form" style={{ gap: 12, flexBasis: '100%' }} noValidate onSubmit={salvar}>
-      <Campo rotulo="WhatsApp" type="tel" placeholder="(11) 91234-5678" autoFocus={Boolean(aoFechar)} maxLength={24} value={f.telefone} erro={erros.telefone} dica="Com o DDD." onChange={muda('telefone')} />
+      <Campo rotulo="WhatsApp" type="tel" placeholder="(11) 91234-5678" autoFocus={Boolean(aoFechar)} maxLength={60} arrumar={arrumarTelefone} validar={conferirTelefone} value={f.telefone} erro={erros.telefone} dica="Com o DDD." onChange={muda('telefone')} />
       {aluno.email ? <p className="menor" style={{ overflowWrap: 'anywhere' }}>E-mail que o aluno informou: <b>{aluno.email}</b></p>
-        : <Campo rotulo="E-mail de contato" type="email" placeholder="nome@exemplo.com" maxLength={120} value={f.email} erro={erros.email} onChange={muda('email')} />}
+        : <Campo rotulo="E-mail de contato" type="email" placeholder="nome@exemplo.com" maxLength={120} arrumar={arrumarEmail} validar={conferirEmail} sugerir={sugerirEmail} value={f.email} erro={erros.email} onChange={muda('email')} />}
       <div className="fichas"><button className="btn forte" disabled={enviando}>Salvar contato</button>{aoFechar && <button type="button" className="btn claro" onClick={aoFechar}>Cancelar</button>}</div>
     </form>
   );
