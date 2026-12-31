@@ -8,6 +8,15 @@ export function linkSeguro(texto) {
   } catch { return null; }
 }
 
+// Nome de pessoa, turma ou página nunca leva < ou >, que só servem para tentar pôr código no site. O banco também recusa.
+const NOMES = ['nome', 'comoChamam', 'espaco', 'para'];
+export const semTags = (t) => t.replace(/[<>]/g, '');
+export const limparNomes = (x, nome = '') => {
+  if (typeof x === 'string') return NOMES.includes(nome.split('/').pop()) ? semTags(x) : x;
+  if (Array.isArray(x)) return x.map((y) => limparNomes(y));
+  return x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, limparNomes(v, k)])) : x;
+};
+
 export function linkMeet(texto) {
   const l = linkSeguro(texto);
   return l && new URL(l).protocol === 'https:' && new URL(l).hostname === 'meet.google.com' ? l : null;
