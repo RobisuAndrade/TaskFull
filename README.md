@@ -192,3 +192,10 @@ Ficam no próprio Realtime Database, que funciona no plano grátis. O Cloud Stor
 O plano grátis tem 1 GB guardado e 10 GB baixados por mês, somando tudo. Um documento ocupa no banco um terço a mais do que no computador. Para arquivos maiores, cole um link do Google Drive.
 
 Nunca colocar senha, conta de serviço ou arquivo `.env.local` neste repositório.
+
+### Segurança
+
+- **Banco:** quem manda são as regras de `database.rules.json`, não as telas. Mudou as regras: rode `npm run test:banco` e publique nos dois projetos do Firebase. `testes/banco/seguranca.test.js` tenta os ataques direto no banco.
+- **Página:** `vercel.json` liga a CSP, que só deixa rodar código do próprio site. Serviço novo de fora precisa entrar nela, senão o navegador bloqueia.
+- **Chave do Firebase:** aparece no navegador, e é assim mesmo. Ela só diz qual é o projeto. O que protege são as regras do banco e a restrição da chave aos endereços do site.
+- **Nomes** não levam `<` nem `>`, e **arquivos** são conferidos pelo conteúdo, não só pelo final do nome.

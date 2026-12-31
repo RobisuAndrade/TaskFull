@@ -145,7 +145,7 @@ test('entra na turma quando o professor põe, e sai quando ele tira', async () =
   await nega(marina.ler('publicacoes/t1'));
 });
 
-const foto = 'data:image/jpeg;base64,AAAA';
+const foto = 'data:image/jpeg;base64,/9j/AAAA';
 test('foto fica no cadastro, não na conta; documentos do professor abrem para ela', async () => {
   await marina.por(`fotos/${F}`, foto);
   assert.equal(await prof.ler(`fotos/${F}`), foto);
