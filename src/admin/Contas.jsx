@@ -47,7 +47,7 @@ export function ContasAdmin() {
         <form className="cartao form" onSubmit={gerar}>
           <p>Quem abre o link cria a própria conta e já entra como professor, sem esperar liberação. Cada link serve para uma pessoa só e vale 7 dias.</p>
           <Campo rotulo="Para quem é? (opcional)" maxLength={40} dica="Não aparece para a pessoa. Ajuda você a lembrar para quem mandou." value={para} onChange={(ev) => setPara(ev.target.value)} />
-          <button className="btn forte" style={{ justifySelf: 'start' }} disabled={enviando}>Gerar link</button>
+          <button className="btn forte" style={{ justifySelf: 'start' }} disabled={enviando}>{enviando ? 'Gerando o link…' : 'Gerar link'}</button>
           {soNestePc && <p className="recado">Você está no localhost: os links daqui só abrem neste computador. Para mandar a um professor, gere pelo site publicado.</p>}
         </form>
       </section>

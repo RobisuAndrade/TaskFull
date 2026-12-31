@@ -3,7 +3,8 @@ import { Copy, Mail } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { useEtapa, useVoltar } from '../lib/voltar.jsx';
 import { alunosDa, fichasDe, gruposDe } from '../lib/consultas.js';
-import { emailValido, linkEmail, linkWhats, mostrarTelefone } from '../lib/folgas.js';
+import { arrumarEmail, conferirEmail, preciso, sugerirEmail } from '../lib/campos.js';
+import { linkEmail, linkWhats, mostrarTelefone } from '../lib/folgas.js';
 import { quando } from '../lib/datas.js';
 import { Avatar, Campo, Confirmar, Selo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 import { CopiarLink, enderecoDoSite } from '../ui/CopiarLink.jsx';
@@ -39,8 +40,8 @@ function TrocarEmail({ ficha, aluno }) {
   if (!aberto) return <button type="button" className="btn claro" onClick={() => etapa.abrir()}>{aluno.email ? 'Mudar e-mail' : 'Colocar e-mail'}</button>;
   const salvar = (ev) => {
     ev.preventDefault();
-    const novo = email.trim().toLowerCase();
-    if (!emailValido(novo) || novo.endsWith('@taskfull.local')) return setErro('Confira o e-mail. Ele precisa ter @ e o final, como .com');
+    const novo = arrumarEmail(email);
+    if (!novo || conferirEmail(novo)) return setErro(conferirEmail(novo) || 'Escreva o e-mail.');
     if (novo === aluno.email.toLowerCase()) return setErro('Este já é o e-mail de entrada.');
     enviar(async () => {
       if (await acoes.liberarSenha(ficha.id, novo) === false) return;
@@ -50,8 +51,8 @@ function TrocarEmail({ ficha, aluno }) {
   };
   return (
     <form className="form" noValidate onSubmit={salvar}>
-      <Campo rotulo="E-mail para entrar" type="email" autoFocus maxLength={120} value={email} erro={erro} dica={ficha.entrou ? 'O link muda e a entrada antiga para de funcionar.' : 'O link muda. O antigo para de funcionar.'} onChange={(ev) => { setEmail(ev.target.value); setErro(''); }} />
-      <div className="fichas"><button className="btn forte" disabled={enviando}>Salvar e gerar link</button><button type="button" className="btn claro" onClick={etapa.fechar}>Cancelar</button></div>
+      <Campo rotulo="E-mail para entrar" type="email" autoFocus maxLength={120} arrumar={arrumarEmail} validar={conferirEmail} sugerir={sugerirEmail} value={email} erro={erro} dica={ficha.entrou ? 'O link muda e a entrada antiga para de funcionar.' : 'O link muda. O antigo para de funcionar.'} onChange={(ev) => { setEmail(ev.target.value); setErro(''); }} />
+      <div className="fichas"><button className="btn forte" disabled={enviando}>{enviando ? 'Gerando o link novo…' : 'Salvar e gerar link'}</button><button type="button" className="btn claro" onClick={etapa.fechar}>Cancelar</button></div>
     </form>
   );
 }
@@ -97,7 +98,7 @@ function TrocarNome({ ficha }) {
   if (!aberto) return <button type="button" className="btn claro" onClick={() => { setNome(ficha.nome); etapa.abrir(); }}>Trocar nome</button>;
   return (
     <form className="form" onSubmit={(ev) => { ev.preventDefault(); if (nome.trim()) enviar(async () => { if (await acoes.renomearAluno(ficha.id, nome.trim()) !== false) { etapa.fechar(); avisar('Nome trocado.'); } }); }}>
-      <Campo rotulo="Nome do aluno" required autoFocus maxLength={60} value={nome} onChange={(ev) => setNome(ev.target.value)} />
+      <Campo rotulo="Nome do aluno" required autoFocus maxLength={60} validar={preciso('Escreva o nome do aluno.')} value={nome} onChange={(ev) => setNome(ev.target.value)} />
       <div className="fichas"><button className="btn forte" disabled={enviando}>Salvar</button><button type="button" className="btn claro" onClick={etapa.fechar}>Cancelar</button></div>
     </form>
   );

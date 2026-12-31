@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useDados } from './lib/contexto.jsx';
 import { useAgora } from './lib/agora.js';
 import { diaMes, hora, inicioDoDia } from './lib/datas.js';
+import { arrumarNome, arrumarTelefone, conferirTelefone, ERRO_TELEFONE, preciso } from './lib/campos.js';
 import { lerTelefone, quandoAula } from './lib/folgas.js';
 import { inicioDaChave, vagasDe, vagasLivres } from './lib/horarios.js';
 import { SeloDia } from './ui/Dias.jsx';
@@ -36,11 +37,11 @@ function Escolher({ codigo, oferta, livres, aoPedir }) {
     const telefone = lerTelefone(f.telefone);
     if (!escolhida) x.vaga = vaga ? 'Esse horário acabou de sair da lista. Escolha outro.' : 'Escolha um horário.';
     if (!f.nome.trim()) x.nome = 'Escreva seu nome.';
-    if (!oferta.para && !telefone) x.telefone = 'Escreva com o DDD, como (11) 91234-5678. De outro país, comece com +.';
+    if (!oferta.para && !telefone) x.telefone = conferirTelefone(f.telefone) || ERRO_TELEFONE;
     setErros(x);
     if (Object.keys(x).length) return;
     enviar(async () => {
-      const r = await conta.pedirHorario(codigo, vaga, { nome: f.nome.trim(), telefone: telefone ?? '', recado: f.recado.trim() });
+      const r = await conta.pedirHorario(codigo, vaga, { nome: arrumarNome(f.nome), telefone: telefone ?? '', recado: f.recado.trim() });
       if (r.erro) { setVaga(null); setErros({ vaga: r.erro }); } else aoPedir({ vaga, id: r.id });
     });
   };
@@ -58,15 +59,17 @@ function Escolher({ codigo, oferta, livres, aoPedir }) {
         </ul>
       )}
       <p className="suave menor">Aula de {oferta.minutos} minutos. As horas estão no horário deste aparelho.</p>
-      {!oferta.para && <Campo rotulo="Seu nome" autoComplete="name" maxLength={60} value={f.nome} erro={erros.nome} onChange={muda('nome')} />}
-      {!oferta.para && <Campo rotulo="Seu WhatsApp" type="tel" autoComplete="tel" maxLength={24} value={f.telefone} erro={erros.telefone} dica={`Só ${oferta.comoChamam} vê, para confirmar com você.`} onChange={muda('telefone')} />}
+      {!oferta.para && <Campo rotulo="Seu nome" autoComplete="name" maxLength={60} arrumar={arrumarNome} validar={preciso('Escreva seu nome.')} value={f.nome} erro={erros.nome} onChange={muda('nome')} />}
+      {!oferta.para && <Campo rotulo="Seu WhatsApp" type="tel" autoComplete="tel" maxLength={60} arrumar={arrumarTelefone} validar={conferirTelefone} value={f.telefone} erro={erros.telefone} dica={`Só ${oferta.comoChamam} vê, para confirmar com você.`} onChange={muda('telefone')} />}
       <Campo rotulo="Recado (opcional)" filho="textarea" maxLength={300} value={f.recado} onChange={muda('recado')} />
       {escolhida && <p role="status">Você escolheu <b>{quandoAula(escolhida)}</b>.</p>}
       {erros.vaga && <p className="erro" role="alert">{erros.vaga}</p>}
-      <button className="btn forte cheio" disabled={enviando}>{enviando ? 'Aguarde' : 'Pedir este horário'}</button>
+      <button className="btn forte cheio" disabled={enviando}>{enviando ? 'Reservando o horário…' : 'Pedir este horário'}</button>
     </form>
   );
 }
+
+const PASSOS = [{ nome: 'Abrindo o link', pronto: true }, { nome: 'Buscando os horários livres', pronto: false }];
 
 export function EscolherHorario() {
   const { fase, conta } = useDados();
@@ -80,7 +83,7 @@ export function EscolherHorario() {
   useEffect(() => conta.ouvirHorarios(codigo, (h, erro) => { setOferta(h); setFalhou(Boolean(erro)); }), [codigo, conta]);
 
   if (falhou) return <Moldura faixa={<h1>Não consegui abrir o link</h1>}><p>Confira a internet e recarregue a página.</p></Moldura>;
-  if (oferta === undefined) return <Carregando />;
+  if (oferta === undefined) return <Carregando passos={PASSOS} />;
   if (!oferta) return <Moldura faixa={<h1>Este link não vale mais</h1>}><p>Peça um link novo para quem dá a aula.</p></Moldura>;
 
   const livres = vagasLivres(oferta, agora);

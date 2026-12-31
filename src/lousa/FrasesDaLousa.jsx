@@ -6,6 +6,7 @@ import { useDados } from '../lib/contexto.jsx';
 import { aparece, chaveGuia, guiasCriadas, guiasProntas } from '../lib/guias.js';
 import { AbasMateriais } from '../professor/Predefinidas.jsx';
 import { Confirmar, Topo } from '../ui/Pecas.jsx';
+import { LinhasEsqueleto } from '../ui/Esqueleto.jsx';
 import { FormGuia } from './Apoio.jsx';
 import { useNo, useUid } from './dados.js';
 
@@ -16,7 +17,7 @@ export function NaLousa({ chaves, nome, rotulo = 'Aparece na lousa' }) {
   const ligado = chaves.every((c) => aparece(e.lousaMostra, c));
   return (
     <label className="interruptor">
-      <input type="checkbox" role="switch" aria-label={`${rotulo}: ${nome}`} checked={ligado} onChange={() => acoes.gravarNo(Object.fromEntries(chaves.map((c) => [`lousaMostra/${uid}/${c}`, !ligado])))} />
+      <input type="checkbox" role="switch" aria-label={`${rotulo}: ${nome}`} checked={ligado} onChange={() => acoes.gravarNo(Object.fromEntries(chaves.map((c) => [`lousaMostra/${uid}/${c}`, !ligado])), true)} />
       <span>{rotulo}</span>
     </label>
   );
@@ -43,8 +44,8 @@ export function FrasesDaLousa() {
   const { valor, erro } = useNo(`guias/${uid}`);
   const [form, etapa] = useEtapa('frase', null); // 'nova' ou o id da frase que está sendo editada
   const minhas = guiasCriadas(valor);
-  const excluir = async (g) => { if (await acoes.gravarNo({ [`guias/${uid}/${g.id}`]: null, [`lousaMostra/${uid}/${chaveGuia(g.id)}`]: null }) !== false) avisar('Frase excluída.'); };
-  const original = async (p) => { if (await acoes.gravarNo({ [`guias/${uid}/${p.chave}`]: null }) !== false) avisar('A frase original voltou.'); };
+  const excluir = async (g) => { if (await acoes.gravarNo({ [`guias/${uid}/${g.id}`]: null, [`lousaMostra/${uid}/${chaveGuia(g.id)}`]: null }, true) !== false) avisar('Frase excluída.'); };
+  const original = async (p) => { if (await acoes.gravarNo({ [`guias/${uid}/${p.chave}`]: null }, true) !== false) avisar('A frase original voltou.'); };
   const grupo = (id, nome, chaves, itens) => {
     const n = chaves.filter((c) => aparece(e.lousaMostra, c)).length;
     return (
@@ -60,7 +61,7 @@ export function FrasesDaLousa() {
       <Topo titulo="Materiais">{form !== 'nova' && <button type="button" className="btn forte" onClick={() => etapa.abrir('nova')}>Nova frase</button>}</Topo>
       <AbasMateriais aba="frases" />
       <p className="suave" style={{ marginBottom: 14 }}>São as frases que ficam ao lado da lousa durante a aula. Edite do seu jeito e desligue as que você não usa.</p>
-      {erro ? <p className="erro" role="alert">Não consegui abrir as suas frases. Recarregue a página.</p> : valor === undefined ? <p className="suave" role="status">Carregando…</p> : (
+      {erro ? <p className="erro" role="alert">Não consegui abrir as suas frases. Recarregue a página.</p> : valor === undefined ? <div role="status"><span className="so-leitor">Buscando as suas frases</span><LinhasEsqueleto n={4} /></div> : (
         <div className="form" style={{ gap: 10 }}>
           {form === 'nova' && <div className="cartao"><FormGuia aoFim={etapa.fechar} aoCancelar={etapa.fechar} /></div>}
           {minhas.length > 0 && grupo('minhas', 'Criadas por você', minhas.map((g) => chaveGuia(g.id)), minhas.map((g) => (

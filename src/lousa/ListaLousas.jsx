@@ -4,6 +4,7 @@ import { useDados } from '../lib/contexto.jsx';
 import { anotacoes, emOrdem, lousaDeHoje } from '../lib/lousa.js';
 import { diaLongo } from '../lib/datas.js';
 import { Confirmar, Vazio } from '../ui/Pecas.jsx';
+import { LinhasEsqueleto } from '../ui/Esqueleto.jsx';
 import { useNo } from './dados.js';
 
 export const SemRegras = () => <Vazio titulo="A lousa ainda não abre neste banco">Publique as regras novas no Firebase e recarregue a página.</Vazio>;
@@ -21,11 +22,11 @@ export function ListaLousas({ turma }) {
   const { acoes, avisar } = useDados();
   const { valor, erro } = useNo(`lousas/${turma.id}`);
   if (erro) return <SemRegras />;
-  if (valor === undefined) return <p className="suave" role="status">Carregando as lousas…</p>;
+  if (valor === undefined) return <div role="status"><span className="so-leitor">Carregando as lousas</span><LinhasEsqueleto n={3} /></div>;
   const lista = emOrdem(valor);
   const hoje = lousaDeHoje(valor);
   const excluir = async (id) => {
-    if (await acoes.gravarNo({ [`lousas/${turma.id}/${id}`]: null, [`lousasDesenhos/${turma.id}/${id}`]: null }) !== false) avisar('Lousa excluída.');
+    if (await acoes.gravarNo({ [`lousas/${turma.id}/${id}`]: null, [`lousasDesenhos/${turma.id}/${id}`]: null }, true) !== false) avisar('Lousa excluída.');
   };
   return (
     <>
@@ -43,7 +44,7 @@ export function ListaLousas({ turma }) {
                 {l.titulo && <p className="suave menor">{diaLongo(l.criadaEm)}</p>}
                 <p className="suave menor lousa-resumo">{anotacoes(l) || 'Só desenhos ou imagens'}</p>
               </div>
-              <AlunoVe turma={turma} ligado={l.aluno === true} nome={`lousa de ${diaLongo(l.criadaEm)}`} aoMudar={(v) => acoes.gravarNo({ [`lousas/${turma.id}/${l.id}/aluno`]: v })} />
+              <AlunoVe turma={turma} ligado={l.aluno === true} nome={`lousa de ${diaLongo(l.criadaEm)}`} aoMudar={(v) => acoes.gravarNo({ [`lousas/${turma.id}/${l.id}/aluno`]: v }, true)} />
               <Confirmar className="btn claro" rotulo="Excluir" aria-label={`Excluir a lousa de ${diaLongo(l.criadaEm)}`} pergunta="Excluir esta lousa? As anotações dela somem e não dá para desfazer." sim="Excluir lousa" aoConfirmar={() => excluir(l.id)} />
             </li>
           ))}

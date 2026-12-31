@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BellRing } from 'lucide-react';
+import { LinhasEsqueleto } from '../ui/Esqueleto.jsx';
 import { useDados } from '../lib/contexto.jsx';
 import { correcaoDe, entregaDe, media, porTema, proximasAulas, publicadasDa, situacao, turmasDoAluno, vaiTer } from '../lib/consultas.js';
 import { useComoEntrar, useDestaque } from '../lib/chegada.js';
@@ -131,6 +132,7 @@ export function MateriaisAluno() {
     <div>
       <Topo titulo="Materiais" />
       <LousasDasAulas turmas={turmas} lousas={lousas} />
+      {carregando && !lousas.length && <div role="status" style={{ marginBottom: 24 }}><span className="so-leitor">Buscando as lousas das aulas</span><LinhasEsqueleto n={2} /></div>}
       {!materiais.length && !lousas.length && !carregando && <Vazio titulo="Nenhum material ainda">Quando houver algo para estudar, ou a lousa de uma aula, aparece aqui.</Vazio>}
       {porTema(materiais).map(([tema, itens]) => (
         <section className="bloco" key={tema}>

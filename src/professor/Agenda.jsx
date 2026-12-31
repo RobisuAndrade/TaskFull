@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { deCampos, diaLongo, diaMes, hora, inicioDaSemana, inicioDoDia, paraCampoData, somaDias } from '../lib/datas.js';
 import { useEtapa } from '../lib/voltar.jsx';
+import { arrumarMeet, conferirMeet, ERRO_MEET } from '../lib/campos.js';
 import { linkMeet } from '../lib/links.js';
 import { vaiTer } from '../lib/consultas.js';
 import { CopiarLink } from '../ui/CopiarLink.jsx';
@@ -54,7 +55,7 @@ export function FormAula({ aula, turmaFixa, inicio: tocado, aoFechar, aoSalvar }
     if (!f.data) x.data = 'Escolha o dia.';
     if (!f.horario) x.horario = 'Escolha o horário.';
     const meet = linkMeet(f.meet);
-    if (f.meet.trim() && !meet) x.meet = 'O link precisa ser do Meet, como https://meet.google.com/abc-defg-hij';
+    if (f.meet.trim() && !meet) x.meet = ERRO_MEET;
     if (plano.erro) x.repetir = plano.erro;
     setErros(x);
     if (Object.keys(x).length) return;
@@ -84,7 +85,7 @@ export function FormAula({ aula, turmaFixa, inicio: tocado, aoFechar, aoSalvar }
       <Campo rotulo="Horário" type="time" value={f.horario} erro={erros.horario} onChange={muda('horario')} />
       <Campo rotulo="Duração" filho="select" value={f.minutos} onChange={muda('minutos')}>{duracoes(aula).map((m) => <option key={m} value={m}>{m} minutos</option>)}</Campo>
       <Campo rotulo="Assunto (opcional)" maxLength={80} value={f.assunto} onChange={muda('assunto')} />
-      <Campo rotulo="Link do Meet (opcional)" inputMode="url" value={f.meet} erro={erros.meet} dica="Cole o link da chamada. Depois de conectar a conta Google, ele será criado sozinho." onChange={muda('meet')} />
+      <Campo rotulo="Link do Meet (opcional)" inputMode="url" arrumar={arrumarMeet} validar={conferirMeet} value={f.meet} erro={erros.meet} dica="Cole o link da chamada. Depois de conectar a conta Google, ele será criado sozinho." onChange={muda('meet')} />
       {!aula && <Repetir f={f} poe={poe} plano={plano} erro={erros.repetir} />}
       {aula && plano.emFolga.length > 0 && <p className="recado">Você marcou que não vai dar aula em {diaMes(plano.emFolga[0])}. Se salvar, a aula fica valendo mesmo assim.</p>}
       <div className="fichas"><button className="btn forte" disabled={enviando}>{aula ? 'Salvar' : 'Marcar aula'}</button><button type="button" className="btn" onClick={aoFechar}>Cancelar</button></div>

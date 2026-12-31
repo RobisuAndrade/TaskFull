@@ -20,7 +20,7 @@ export function Avatar({ nome, cor, foto }) {
 
 export const Selo = ({ cor = '', children }) => <span className={`selo ${cor}`}>{children}</span>;
 
-export const Carregando = () => <div className="carregando" role="status"><span className="so-leitor">Carregando</span><i /><i /><i /></div>;
+export { Carregando } from './Esqueleto.jsx';
 
 // Telefone e tablet em pé usam telas próprias; o mesmo limite está em estilo.css.
 const telaPequena = window.matchMedia('(max-width: 899px)');
@@ -88,16 +88,51 @@ export function Topo({ titulo, sub, voltar, children }) {
   );
 }
 
+// Confere enquanto a pessoa escreve. O erro espera uma pausa curta, para não piscar, e some assim que fica certo.
+function useNaHora({ validar, arrumar, value, onChange }) {
+  const [erro, setErro] = useState('');
+  const mexeu = useRef(false);
+  const espera = useRef();
+  useEffect(() => () => clearTimeout(espera.current), []);
+  // O valor mudou por fora (sugestão aceita, formulário limpo): o recado acompanha.
+  useEffect(() => { if (erro && value !== undefined) setErro(validar?.(value, false) ?? ''); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!validar && !arrumar) return { onChange };
+  const depois = (ms, x) => { clearTimeout(espera.current); espera.current = setTimeout(() => setErro(x), ms); };
+  return {
+    erro,
+    onChange: (ev) => {
+      const v = ev.target.value;
+      mexeu.current = true;
+      onChange?.(ev);
+      // Com o recado na tela, qualquer letra já confere tudo; sem ele, só o que mais letras não consertam.
+      const x = validar?.(v, !erro) ?? '';
+      if (!x) { clearTimeout(espera.current); setErro(''); } else if (erro) setErro(x); else depois(500, x);
+    },
+    onBlur: (ev) => {
+      const v = arrumar ? arrumar(ev.target.value) : ev.target.value;
+      if (v !== ev.target.value) onChange?.({ target: { value: v } });
+      // Espera o clique terminar: o recado empurra a tela, e o botão fugiria do dedo.
+      if (validar && (v || mexeu.current)) depois(200, validar(v, false));
+    },
+  };
+}
+
 // Senha não recebe value: com ele, o React escreve o que foi digitado no HTML da página, e o F12 mostra.
 // type="time" abre o menu de horas do site (Hora.jsx), e não o do navegador.
-export function Campo({ rotulo, dica, erro, filho, children, ...resto }) {
+// validar, arrumar e sugerir vêm de lib/campos.js.
+export function Campo({ rotulo, dica, erro: erroDaTela, filho, children, validar, arrumar, sugerir, ...resto }) {
   const Filho = filho ?? (resto.type === 'time' ? CampoHora : 'input');
   const id = useId();
   const [mostrar, setMostrar] = useState(false);
-  const extra = erro || dica ? `${id}-d` : undefined;
+  const [fora, setFora] = useState(true); // o cursor não está no campo
+  const { erro: naHora, ...ouvir } = useNaHora({ validar, arrumar, value: resto.value, onChange: resto.onChange });
+  const erro = erroDaTela || naHora;
+  const sugestao = sugerir && fora ? sugerir(resto.value) : null;
+  const extra = erro || dica || sugestao ? `${id}-d` : undefined;
   const senha = resto.type === 'password';
   if (senha) delete resto.value;
-  const entrada = <Filho id={id} aria-invalid={erro ? true : undefined} aria-describedby={extra} {...resto} {...(senha && mostrar ? { type: 'text', autoCapitalize: 'none', spellCheck: false } : {})}>{children}</Filho>;
+  if (sugerir) Object.assign(ouvir, { onFocus: () => setFora(false), onBlur: ((sair) => (ev) => { sair?.(ev); setFora(true); })(ouvir.onBlur) });
+  const entrada = <Filho id={id} aria-invalid={erro ? true : undefined} aria-describedby={extra} {...resto} {...ouvir} {...(senha && mostrar ? { type: 'text', autoCapitalize: 'none', spellCheck: false } : {})}>{children}</Filho>;
   return (
     <div className="campo">
       <label htmlFor={id}>{rotulo}</label>
@@ -107,7 +142,12 @@ export function Campo({ rotulo, dica, erro, filho, children, ...resto }) {
           <button type="button" aria-label="Mostrar senha" aria-pressed={mostrar} onClick={() => setMostrar(!mostrar)}>{mostrar ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}</button>
         </div>
       ) : entrada}
-      {(erro || dica) && <p id={extra} className={erro ? 'erro' : 'suave menor'}>{erro || dica}</p>}
+      {(erro || dica || sugestao) && (
+        <div id={extra} aria-live="polite">
+          {(erro || (dica && !sugestao)) && <p className={erro ? 'erro' : 'suave menor'}>{erro || dica}</p>}
+          {sugestao && <p className="menor">Você quis dizer <button type="button" className="link sugestao" onClick={() => resto.onChange({ target: { value: sugestao } })}>{sugestao}</button>?</p>}
+        </div>
+      )}
     </div>
   );
 }

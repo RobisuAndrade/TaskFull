@@ -5,7 +5,7 @@ import { Minus, Plus } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { anotacoes, CORES_LOUSA, fundo, LARGURA, TAMANHOS } from '../lib/lousa.js';
 import { diaLongo } from '../lib/datas.js';
-import { Carregando, NaoAchei, Topo } from '../ui/Pecas.jsx';
+import { NaoAchei, Topo } from '../ui/Pecas.jsx';
 import { Traco } from './Quadro.jsx';
 import { useLousasDoAluno, useNo } from './dados.js';
 import './lousa.css';
@@ -76,7 +76,7 @@ function Aberta({ lousa, varias }) {
     <>
       <Topo titulo={diaLongo(lousa.criadaEm)} sub={[lousa.titulo, varias && lousa.turma.nome].filter(Boolean).join(' · ') || 'Lousa da aula'} voltar="/aluno/materiais" />
       {erro && <p className="erro" role="alert">Não consegui abrir os desenhos e imagens desta lousa.</p>}
-      {desenhos === undefined && !erro ? <p className="suave" role="status">Carregando…</p> : <Folha textos={lousa.textos} desenhos={desenhos} idioma={e.ajustes.idioma} />}
+      {desenhos === undefined && !erro ? <div role="status"><p className="suave menor" style={{ marginBottom: 10 }}>Buscando os textos e desenhos da aula…</p><i className="osso" style={{ height: 'min(56vw, 480px)', borderRadius: 14 }} aria-hidden="true" /></div> : <Folha textos={lousa.textos} desenhos={desenhos} idioma={e.ajustes.idioma} />}
     </>
   );
 }
@@ -85,6 +85,6 @@ export function LousaDoAluno({ turmas }) {
   const { turmaId, lousaId } = useParams();
   const { lousas, carregando } = useLousasDoAluno(turmas);
   const lousa = lousas.find((l) => l.id === lousaId && l.turma.id === turmaId);
-  if (!lousa) return carregando ? <Carregando /> : <NaoAchei para="/aluno/materiais" />;
+  if (!lousa) return carregando ? <div role="status"><span className="so-leitor">Abrindo a lousa</span><i className="osso" style={{ height: 'min(56vw, 480px)', borderRadius: 14 }} aria-hidden="true" /></div> : <NaoAchei para="/aluno/materiais" />;
   return <Aberta key={lousa.id} lousa={lousa} varias={turmas.length > 1} />;
 }

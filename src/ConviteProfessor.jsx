@@ -5,6 +5,8 @@ import { useDados } from './lib/contexto.jsx';
 import { FormConta, Moldura, pegarEntrando } from './EntradaReal.jsx';
 import { Campo, Carregando, useEnvio } from './ui/Pecas.jsx';
 
+const PASSOS = [{ nome: 'Abrindo o convite', pronto: true }, { nome: 'Conferindo se ele ainda vale', pronto: false }];
+
 // Link que o administrador manda: quem cria a conta por aqui já entra como professor.
 export function ConviteProfessor() {
   const { fase, usuario, conta, avisar } = useDados();
@@ -38,7 +40,7 @@ export function ConviteProfessor() {
 
   if (fase === 'professor') return <Navigate to="/professor" replace />;
   if (erroLer) return <Moldura faixa={<h1>Não consegui abrir o convite</h1>}><p>Confira a internet e recarregue a página.</p></Moldura>;
-  if (vale === undefined) return <Carregando />;
+  if (vale === undefined) return <Carregando passos={PASSOS} />;
   if (!vale) return <Moldura faixa={<h1>Este convite não vale mais</h1>}><p>Ele já foi usado, venceu ou foi cancelado. Peça um link novo para quem cuida do site.</p><Link className="link" to="/entrar">Já tenho conta</Link></Moldura>;
 
   const faixa = <><h1>Crie sua conta de professor</h1><p style={{ marginTop: 12 }}>Você foi convidado para dar aulas aqui.</p></>;
@@ -60,7 +62,7 @@ export function ConviteProfessor() {
       <Moldura faixa={faixa}>
         <form className="form" noValidate onSubmit={mandar}>
           <Campo rotulo="Seu nome" autoComplete="name" maxLength={40} value={nome} placeholder={usuario.displayName ?? ''} erro={erro} onChange={(ev) => { setNome(ev.target.value); setErro(''); }} />
-          <button className="btn forte cheio" disabled={enviando}>{enviando ? 'Aguarde' : 'Entrar como professor'}</button>
+          <button className="btn forte cheio" disabled={enviando}>{enviando ? 'Liberando a sua conta…' : 'Entrar como professor'}</button>
           <p className="suave menor">Você está usando {usuario.email}. <button type="button" className="link" onClick={conta.sair}>Trocar de conta</button></p>
         </form>
       </Moldura>

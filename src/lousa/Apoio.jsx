@@ -109,7 +109,7 @@ export function FormGuia({ guia, aoFim, aoCancelar }) {
     const dados = { nome: f.nome.trim(), texto: f.texto.trim() };
     if (!dados.nome || !dados.texto) return avisar('Preencha o título e o texto da frase.');
     const id = guia?.id ?? novoIdLousa();
-    enviar(async () => { if (await acoes.gravarNo({ [`guias/${uid}/${id}`]: dados }) !== false) { avisar('Frase salva.'); aoFim(id); } });
+    enviar(async () => { if (await acoes.gravarNo({ [`guias/${uid}/${id}`]: dados }, true) !== false) { avisar('Frase salva.'); aoFim(id); } });
   };
   return (
     <form className="form" onSubmit={salvar}>
@@ -137,7 +137,7 @@ function MinhaGuia({ guia, colocar, aoExcluir }) {
       <Parte texto={guia.texto} colocar={colocar} />
       <div className="fichas">
         <button type="button" className="btn claro" onClick={() => setEditando(true)}>Editar</button>
-        <Confirmar rotulo="Excluir" pergunta={`Excluir a frase “${guia.nome}”? Não dá para desfazer.`} sim="Excluir frase" aoConfirmar={async () => { if (await acoes.gravarNo({ [`guias/${uid}/${guia.id}`]: null }) !== false) aoExcluir(); }} />
+        <Confirmar rotulo="Excluir" pergunta={`Excluir a frase “${guia.nome}”? Não dá para desfazer.`} sim="Excluir frase" aoConfirmar={async () => { if (await acoes.gravarNo({ [`guias/${uid}/${guia.id}`]: null }, true) !== false) aoExcluir(); }} />
       </div>
     </>
   );
