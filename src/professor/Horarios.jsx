@@ -134,7 +134,7 @@ const NOVA_EXPERIMENTAL = '+experimental';
 const NOVO_ALUNO = '+aluno';
 
 function FormConfirmar({ pedido, aoFechar, aoConfirmar }) {
-  const { e, acoes, avisar } = useDados();
+  const { e, acoes, avisar, google } = useDados();
   const [enviando, enviar] = useEnvio();
   const [quem, setQuem] = useState(() => quemPediu(e, pedido) ?? NOVA_EXPERIMENTAL);
   const [f, setF] = useState({ meet: '', ...SEM_REPETIR });
@@ -167,7 +167,7 @@ function FormConfirmar({ pedido, aoFechar, aoConfirmar }) {
         <optgroup label="Pessoa nova"><option value={NOVA_EXPERIMENTAL}>{pedido.nome}: aula experimental</option><option value={NOVO_ALUNO}>{pedido.nome}: já é aluno</option></optgroup>
         <OpcoesTurma turmas={e.turmas} />
       </Campo>
-      <Campo rotulo="Link do Meet (opcional)" inputMode="url" arrumar={arrumarMeet} validar={conferirMeet} value={f.meet} erro={erros.meet} onChange={(ev) => poe({ meet: ev.target.value })} />
+      <Campo rotulo="Link do Meet (opcional)" inputMode="url" arrumar={arrumarMeet} validar={conferirMeet} value={f.meet} erro={erros.meet} dica={google?.conectada ? 'Deixe vazio: o Google cria o link sozinho.' : undefined} onChange={(ev) => poe({ meet: ev.target.value })} />
       <Repetir f={f} poe={poe} plano={plano} erro={erros.repetir} />
       <div className="fichas"><button className="btn forte" disabled={enviando}>{enviando ? 'Marcando a aula…' : 'Confirmar aula'}</button><button type="button" className="btn claro" onClick={aoFechar}>Cancelar</button></div>
     </form>

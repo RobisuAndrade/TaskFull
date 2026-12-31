@@ -22,6 +22,7 @@ import { EnviarPredefinida, Predefinidas } from './professor/Predefinidas.jsx';
 import { Acompanhar } from './professor/Acompanhar.jsx';
 import { Experimentais } from './professor/Experimentais.jsx';
 import { Financeiro } from './professor/Financeiro.jsx';
+import { VoltaDoGoogle } from './professor/Google.jsx';
 import { Ajustes } from './professor/Ajustes.jsx';
 import { PainelAdmin, ProfessorAdmin, ProfessoresAdmin } from './admin/Admin.jsx';
 import { ContasAdmin } from './admin/Contas.jsx';
@@ -82,6 +83,7 @@ export function App() {
           <Route path="acompanhar/:id" element={<Acompanhar />} />
           <Route path="financeiro" element={<Financeiro />} />
           <Route path="ajustes" element={<Ajustes />} />
+          {!demo && <Route path="google" element={<VoltaDoGoogle />} />}
           <Route path="*" element={<NaoAchei para="/professor" />} />
         </Route>
         <Route path="/professor/lousa/:turmaId/:lousaId?" element={<Lousa />} />

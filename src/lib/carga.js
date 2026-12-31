@@ -2,7 +2,7 @@
 const GRUPOS = [
   ['Conferindo a sua conta', ['admins', 'liberados', 'usuarios', 'pedidos', 'perfis', 'acessos', 'bloqueados']],
   ['Buscando turmas e alunos', ['professorTurmas', 'turmas', 'alunos', 'contatos', 'ultimosAcessos', 'financeiro', 'convitesProfessor']],
-  ['Montando a agenda', ['aulas', 'convitesAula', 'diasFora', 'professorHorarios', 'horarios', 'pedidosHorario']],
+  ['Montando a agenda', ['aulas', 'convitesAula', 'diasFora', 'professorHorarios', 'horarios', 'pedidosHorario', 'google']],
 ];
 const RESTO = 'Trazendo atividades e correções';
 

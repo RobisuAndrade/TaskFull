@@ -33,7 +33,7 @@ export function DecidirExperimental({ ficha, aoDecidir }) {
 }
 
 function NovaExperimental({ inicio, aoFechar }) {
-  const { e, acoes, avisar } = useDados();
+  const { e, acoes, avisar, google } = useDados();
   const [enviando, enviar] = useEnvio();
   const [erros, setErros] = useState({});
   const [f, setF] = useState({ nome: '', telefone: '', data: paraCampoData(inicio ?? somaDias(Date.now(), 1)), horario: inicio ? hora(inicio) : '19:00', minutos: '60', meet: '' });
@@ -73,7 +73,7 @@ function NovaExperimental({ inicio, aoFechar }) {
         <Campo rotulo="Horário" type="time" value={f.horario} erro={erros.horario} onChange={muda('horario')} />
         <Campo rotulo="Duração" filho="select" value={f.minutos} onChange={muda('minutos')}>{[30, 45, 60, 90, 120].map((m) => <option key={m} value={m}>{m} minutos</option>)}</Campo>
       </div>
-      <Campo rotulo="Link do Meet (opcional)" inputMode="url" arrumar={arrumarMeet} validar={conferirMeet} value={f.meet} erro={erros.meet} dica="Se colocar, ele já vai na mensagem do convite." onChange={muda('meet')} />
+      <Campo rotulo="Link do Meet (opcional)" inputMode="url" arrumar={arrumarMeet} validar={conferirMeet} value={f.meet} erro={erros.meet} dica={google?.conectada ? 'Deixe vazio: o Google cria o link em alguns segundos, e ele vai na mensagem do convite.' : 'Se colocar, ele já vai na mensagem do convite.'} onChange={muda('meet')} />
       {(ocupado || fora) && <p className="recado">{ocupado ? `Você já tem aula nesse horário, com ${e.turmas.find((t) => t.id === ocupado.turmaId)?.nome}.` : 'Você marcou que não vai dar aula nesse horário.'} Se salvar, a aula experimental fica marcada mesmo assim.</p>}
       <div className="fichas"><button className="btn forte" disabled={enviando}>{enviando ? 'Marcando a aula…' : 'Marcar aula experimental'}</button><button type="button" className="btn" onClick={aoFechar}>Cancelar</button></div>
     </form>

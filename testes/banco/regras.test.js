@@ -546,3 +546,14 @@ test('horários livres: sem login vê e pede uma vaga, uma pessoa por vaga, e s�
   await prof.mudar({ [`horarios/${c}`]: null, [`pedidosHorario/${c}`]: null, [`professorHorarios/prof/${c}`]: null });
   assert.equal(await fora.ler(`horarios/${c}`), null);
 });
+
+test('conta Google: só o próprio professor lê e grava a autorização', async () => {
+  const dados = { cofre: 'abc.DEF_-', email: 'p@x.com', agendaId: 'x@group.calendar.google.com', aulas: { a1: { s: 'abc', fim: 1, meet: '' } } };
+  await prof.por('google/prof', dados);
+  assert.deepEqual(await prof.ler('google/prof'), dados);
+  for (const quem of [outro, ana, chefe, fora]) { await nega(quem.ler('google/prof')); await nega(quem.por('google/prof/cofre', 'x')); }
+  await nega(ana.por('google/ana', { cofre: 'x' }));
+  await nega(prof.por('google/prof/aulas/a1', { s: 'abc', fim: 1, meet: 'https://mau.com' }));
+  await nega(prof.por('google/prof/outro', 'x'));
+  await prof.por('google/prof/cofre', null);
+});
