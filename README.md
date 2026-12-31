@@ -39,6 +39,12 @@ Abra http://localhost:5173. Para ver professor e aluno ao mesmo tempo, abra duas
 - `src/lib/exemplo.js`: dados de exemplo
 - `src/estilo.css`: cores e visual
 
+## Campos, espera e gravação
+
+- `src/lib/campos.js` arruma o que a pessoa digita (telefone, e-mail, nome, link) e diz o que está errado. No `Campo`, use `arrumar`, `validar` e `sugerir`: o erro aparece na hora.
+- `src/ui/Esqueleto.jsx` desenha a tela enquanto os dados não chegam. Tela nova com formato diferente precisa entrar em `Miolo`.
+- `gravarJa` (em `dadosFirebase.jsx`) responde na hora e salva depois; se o banco recusar, a tela volta e aparece "Tentar de novo". `gravar` espera o banco: use para links, entregas, acesso e senha.
+
 ## Voltar e próxima aula
 
 Voltar (navegador, telefone ou seta do site) leva à última etapa. Em telas novas:
@@ -192,3 +198,10 @@ Ficam no próprio Realtime Database, que funciona no plano grátis. O Cloud Stor
 O plano grátis tem 1 GB guardado e 10 GB baixados por mês, somando tudo. Um documento ocupa no banco um terço a mais do que no computador. Para arquivos maiores, cole um link do Google Drive.
 
 Nunca colocar senha, conta de serviço ou arquivo `.env.local` neste repositório.
+
+### Segurança
+
+- **Banco:** quem manda são as regras de `database.rules.json`, não as telas. Mudou as regras: rode `npm run test:banco` e publique nos dois projetos do Firebase. `testes/banco/seguranca.test.js` tenta os ataques direto no banco.
+- **Página:** `vercel.json` liga a CSP, que só deixa rodar código do próprio site. Serviço novo de fora precisa entrar nela, senão o navegador bloqueia.
+- **Chave do Firebase:** aparece no navegador, e é assim mesmo. Ela só diz qual é o projeto. O que protege são as regras do banco e a restrição da chave aos endereços do site.
+- **Nomes** não levam `<` nem `>`, e **arquivos** são conferidos pelo conteúdo, não só pelo final do nome.

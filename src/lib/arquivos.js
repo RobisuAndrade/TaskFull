@@ -50,6 +50,26 @@ export function recusaArquivo({ name, size }) {
   return null;
 }
 
+// O final do nome pode mentir: um programa salvo como "aula.pdf" continua sendo programa. Aqui quem manda é o começo do conteúdo.
+const comeca = (b, ...n) => n.every((x, i) => b[i] === x);
+const ZIP = (b) => comeca(b, 0x50, 0x4b);
+const ANTIGO = (b) => comeca(b, 0xd0, 0xcf, 0x11, 0xe0) || comeca(b, 0x7b, 0x5c, 0x72, 0x74, 0x66) || ZIP(b); // o Word salva .doc destes três jeitos
+const JPG = (b) => comeca(b, 0xff, 0xd8, 0xff);
+const PNG = (b) => comeca(b, 0x89, 0x50, 0x4e, 0x47);
+const IMAGEM = (b) => JPG(b) || PNG(b); // foto JPG com nome .png é comum, e abre igual
+const CONTEUDO = {
+  docx: ZIP, xlsx: ZIP, pptx: ZIP, odt: ZIP, doc: ANTIGO, xls: ANTIGO, ppt: ANTIGO, jpg: IMAGEM, jpeg: IMAGEM, png: IMAGEM,
+  rtf: (b) => comeca(b, 0x7b, 0x5c, 0x72, 0x74, 0x66),
+  pdf: (b) => String.fromCharCode(...b).includes('%PDF-'), // o formato aceita alguma coisa antes, dentro dos primeiros 1024
+  mp3: (b) => comeca(b, 0x49, 0x44, 0x33) || b.some((x, i) => x === 0xff && (b[i + 1] & 0xe0) === 0xe0),
+  txt: (b) => !comeca(b, 0x4d, 0x5a) && !comeca(b, 0x7f, 0x45, 0x4c, 0x46),
+};
+export const conteudoConfere = (nome, bytes) => Boolean(CONTEUDO[final(nome)]?.(bytes));
+export async function recusaConteudo(arquivo) {
+  const bytes = new Uint8Array(await arquivo.slice(0, 1024).arrayBuffer());
+  return conteudoConfere(arquivo.name, bytes) ? null : `“${arquivo.name}” não é um arquivo ${final(arquivo.name).toUpperCase()} de verdade. Abra no programa dele, salve de novo e envie.`;
+}
+
 // "Usar de novo" aproveita o mesmo arquivo em outra turma. Só pode apagar o que nenhuma outra publicação usa.
 export const semUso = (ids, publicacoes) => {
   const usados = new Set(publicacoes.flatMap((p) => Object.values(p?.anexos ?? {}).map((a) => a.id)));

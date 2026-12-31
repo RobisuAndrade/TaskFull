@@ -3,10 +3,10 @@
 // então só vale reclamar do que mais letras não vão consertar.
 import { FINAL_USUARIO } from './admin.js';
 import { emailValido, lerTelefone, mostrarTelefone } from './folgas.js';
-import { linkMeet, linkSeguro } from './links.js';
+import { linkMeet, linkSeguro, semTags } from './links.js';
 
 const limpar = (t) => String(t ?? '').normalize('NFKC').replace(/[\u200b-\u200f\u2060\ufeff]/g, '').trim();
-export const arrumarNome = (t) => limpar(t).replace(/\s+/g, ' ');
+export const arrumarNome = (t) => limpar(semTags(limpar(t)).replace(/\s+/g, ' '));
 
 const CONHECIDOS = /^(gmail|hotmail|outlook|yahoo|icloud|live)$/;
 // comoEsta: não mexe no que vem depois do @.

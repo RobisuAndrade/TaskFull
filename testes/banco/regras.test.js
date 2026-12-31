@@ -182,14 +182,14 @@ test('visto, lembrete e aula', async () => {
   await nega(prof.por('publicacoes/t1/x', pub({ link: 'javascript:alert(1)' })));
 });
 
-const jpg = (n = 100) => `data:image/jpeg;base64,${'A'.repeat(n)}`;
+const jpg = (n = 100) => `data:image/jpeg;base64,/9j/${'A'.repeat(n)}`;
 test('foto: cada um troca a sua; o professor vê a dos seus alunos e os alunos veem a do professor', async () => {
   await prof.por('fotos/prof', jpg());
   await ana.por('fotos/ana', jpg());
   await nega(ana.por('fotos/bia', jpg()));
   await nega(prof.por('fotos/ana', jpg()));
   await nega(como('solto').por('fotos/solto', jpg())); // conta sem turma nem liberação
-  await nega(ana.por('fotos/ana', 'data:image/svg+xml;base64,AAAA'));
+  await nega(ana.por('fotos/ana', 'data:image/svg+xml;base64,/9j/AAAA'));
   await nega(ana.por('fotos/ana', 'https://x.com/a.jpg'));
   await nega(ana.por('fotos/ana', jpg(80_000)));
   assert.ok(await prof.ler('fotos/ana'));
@@ -381,7 +381,7 @@ test('lousa e guias: só o professor da turma lê e grava', async () => {
   const d = 'lousasDesenhos/t1/l1';
   const texto = { x: 10, y: 20, texto: 'Hola', cor: 'azul', tam: 'm' };
   const risco = { tipo: 'caneta', cor: 'tinta', pontos: '1,2 3,4' };
-  const foto = { tipo: 'imagem', x: 0, y: 0, w: 10, h: 10, src: 'data:image/jpeg;base64,AAAA' };
+  const foto = { tipo: 'imagem', x: 0, y: 0, w: 10, h: 10, src: 'data:image/jpeg;base64,/9j/AAAA' };
   await prof.mudar({ [`${c}/criadaEm`]: 1, [`${c}/mudadaEm`]: 1, [`${c}/titulo`]: '', [`${c}/textos/a`]: texto, [`${d}/r`]: risco, [`${d}/f`]: foto });
   await prof.mudar({ [`${c}/mudadaEm`]: 2, [`${c}/textos/a`]: { ...texto, texto: 'Hola, Ana' } });
   assert.equal((await prof.ler('lousas/t1')).l1.textos.a.texto, 'Hola, Ana');

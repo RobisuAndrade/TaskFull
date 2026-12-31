@@ -17,6 +17,7 @@ import { acertosDeVagas, chaveVaga, inicioDaChave } from './horarios.js';
 import { criarEnvios } from './envios.js';
 import { guardarCasa, passosDaCarga } from './carga.js';
 import { baixar, emBase64 } from './imagem.js';
+import { limparNomes, semTags } from './links.js';
 import { acessoTrocado, AJUSTES_PADRAO, alunoIdDe, aulasDoConvite, caminhos, estaBloqueado, montarEstado, papelDe, turmaEncerrada, VAZIO } from './montar.js';
 
 const app = initializeApp(config);
@@ -43,6 +44,8 @@ const ERROS = {
 };
 export const explicarErro = (x) => ERROS[x?.code] ?? 'Não deu certo agora. Tente de novo em instantes.';
 
+// Toda gravação passa por aqui.
+const salvar = (mudancas) => update(ref(db), limparNomes(mudancas));
 const recusou = (x) => /permission/i.test(`${x.code} ${x.message}`);
 const REGRAS_ANTIGAS = 'O banco recusou. Publique as regras novas no Firebase e tente de novo.';
 const CASAS = { professor: '/professor', aluno: '/aluno', admin: '/admin' };
@@ -62,7 +65,7 @@ export default function ProvedorFirebase({ children }) {
   const [naFila, setNaFila] = useState({ salvando: 0, falhas: [] });
   // Um só por página: guarda o que ainda não teve resposta do banco.
   const [envios] = useState(() => criarEnvios({
-    mandar: (m) => update(ref(db), m),
+    mandar: salvar,
     recusouLogo: (x, seRecusar) => { console.error(x); avisar(seRecusar && recusou(x) ? seRecusar : NAO_SALVOU); },
     aoMudar: setNaFila,
   }));
@@ -143,7 +146,7 @@ export default function ProvedorFirebase({ children }) {
     if (abriu !== uid || papel !== 'professor' || raw[`perfis/${uid}`] !== null) return;
     const nome = (usuario.displayName || AJUSTES_PADRAO.nome).slice(0, 40);
     const { email: _, ...padrao } = AJUSTES_PADRAO;
-    update(ref(db), { [`perfis/${uid}`]: { ...padrao, nome, comoChamam: nome } }).catch(() => {});
+    salvar({ [`perfis/${uid}`]: { ...padrao, nome, comoChamam: nome } }).catch(() => {});
     setPerfilNovo(true);
   }, [abriu, uid, papel, raw, usuario]);
 
@@ -153,7 +156,7 @@ export default function ProvedorFirebase({ children }) {
     if (!completo || papel !== 'professor' || acertoRecusado.current === uid) return;
     const m = Object.fromEntries(acertosDeVagas(e).map((x) => [`horarios/${x.codigo}/vagas/${x.vaga}/ocupada`, x.ocupada || null]));
     // Se o banco recusar, não tenta de novo sem parar.
-    if (Object.keys(m).length) update(ref(db), m).catch((x) => { console.error(x); acertoRecusado.current = uid; });
+    if (Object.keys(m).length) salvar(m).catch((x) => { console.error(x); acertoRecusado.current = uid; });
   }, [completo, papel, uid, e]);
 
   // Anota quando o aluno entrou, para o professor. No máximo uma vez a cada 10 minutos.
@@ -164,7 +167,7 @@ export default function ProvedorFirebase({ children }) {
       if (document.visibilityState !== 'visible' || Date.now() - ultima < 600_000) return;
       ultima = Date.now();
       const { raw: r } = atual.current;
-      update(ref(db), { [`ultimosAcessos/${r[`usuarios/${uid}`].turmaId}/${alunoIdDe(r, uid)}`]: serverTimestamp() }).catch(() => { /* não atrapalha o aluno */ });
+      salvar({ [`ultimosAcessos/${r[`usuarios/${uid}`].turmaId}/${alunoIdDe(r, uid)}`]: serverTimestamp() }).catch(() => { /* não atrapalha o aluno */ });
     };
     anotar();
     document.addEventListener('visibilitychange', anotar);
@@ -173,7 +176,7 @@ export default function ProvedorFirebase({ children }) {
 
   // Grava tudo de uma vez. Devolve false (e avisa) se o banco recusar.
   const gravar = useCallback(async (mudancas, seRecusar) => {
-    try { await update(ref(db), mudancas); return true; }
+    try { await salvar(mudancas); return true; }
     catch (x) { console.error(x); avisar(seRecusar && recusou(x) ? seRecusar : NAO_SALVOU); return false; }
   }, [avisar]);
   // Responde em até um décimo de segundo e termina de salvar depois. Se o banco recusar, a tela volta sozinha e NaoSalvo avisa.
@@ -190,7 +193,7 @@ export default function ProvedorFirebase({ children }) {
       try {
         const guardadas = await Promise.all(ee.turmasExcluidas.map(async (t) => Object.values((await get(ref(db, `publicacoes/${t.id}`))).val() ?? {})));
         const livres = semUso(ids, [...[...ee.publicacoes, ...ee.guardados].filter((p) => p.id !== pubId), ...guardadas.flat()]);
-        if (livres.length) await update(ref(db), Object.fromEntries(livres.map((id) => [`arquivos/${eu}/${id}`, null])));
+        if (livres.length) await salvar(Object.fromEntries(livres.map((id) => [`arquivos/${eu}/${id}`, null])));
       } catch (x) { console.error(x); /* sobra um arquivo sem uso no banco; a tela não muda */ }
     };
     const pubDe = (id) => [...atual.current.e.publicacoes, ...atual.current.e.guardados].find((p) => p.id === id);
@@ -234,7 +237,7 @@ export default function ProvedorFirebase({ children }) {
       gerarConvite: async (para) => {
         const codigo = codigoLongo();
         try {
-          await update(ref(db), { [`convitesProfessor/${codigo}`]: { ...(para ? { para } : {}), criadoEm: serverTimestamp(), expiraEm: Date.now() + 7 * DIA } });
+          await salvar({ [`convitesProfessor/${codigo}`]: { ...(para ? { para } : {}), criadoEm: serverTimestamp(), expiraEm: Date.now() + 7 * DIA } });
           return true;
         } catch (x) {
           console.error(x);
@@ -416,7 +419,7 @@ export default function ProvedorFirebase({ children }) {
         return await gravarJa(m, REGRAS_ANTIGAS) && ids;
       },
       // Grava a cada pausa na digitação; se falhar, a resposta continua na tela e a entrega avisa.
-      guardarAndamento: (pubId, alunoId, respostas) => update(ref(db), { [`andamento/${pubDe(pubId).turmaId}/${alunoId}/${pubId}`]: { respostas, em: serverTimestamp() } }).catch((x) => console.error(x)),
+      guardarAndamento: (pubId, alunoId, respostas) => salvar({ [`andamento/${pubDe(pubId).turmaId}/${alunoId}/${pubId}`]: { respostas, em: serverTimestamp() } }).catch((x) => console.error(x)),
       salvarCorrecaoItens: (pubId, alunoId, { itens, comentario, nota, devolvidaEm, vista }) => {
         const fim = `${pubDe(pubId).turmaId}/${alunoId}/${pubId}`;
         const c = { itens, comentario, nota, entregaEm: entregaPor(`${pubId}_${alunoId}`)?.enviadaEm ?? 0 };
@@ -490,7 +493,7 @@ export default function ProvedorFirebase({ children }) {
         if (temConvite(a)) return true;
         const copia = aulaDoConvite(a);
         try {
-          await update(ref(db), { [`convitesAula/${a.turmaId}/${id}`]: copia });
+          await salvar({ [`convitesAula/${a.turmaId}/${id}`]: copia });
           setRaw((r) => ({ ...r, [`convitesAula/${a.turmaId}`]: { ...r[`convitesAula/${a.turmaId}`], [id]: copia } }));
           return true;
         } catch (x) {
@@ -504,11 +507,11 @@ export default function ProvedorFirebase({ children }) {
 
   // Estas devolvem o texto do erro, ou null se deu certo. As telas mostram embaixo do campo.
   const conta = useMemo(() => {
-    const pedir = (u, nome) => update(ref(db), { [`pedidos/${u.uid}`]: { nome: nome.slice(0, 40), email: u.email, em: serverTimestamp() } });
+    const pedir = (u, nome) => salvar({ [`pedidos/${u.uid}`]: { nome: nome.slice(0, 40), email: u.email, em: serverTimestamp() } });
     const ligar = (codigo, c, nome) => {
       const u = auth.currentUser;
       const usuario = usuarioDe(u);
-      return update(ref(db), {
+      return salvar({
         [`acessos/${c.alunoId}`]: u.uid,
         [`usuarios/${u.uid}`]: { alunoId: c.alunoId, turmaId: c.alunoId, professorId: c.professorId, codigo },
         [`alunos/${c.alunoId}/${c.alunoId}`]: { nome, ...(usuario ? { usuario } : { email: u.email }) },
@@ -519,13 +522,13 @@ export default function ProvedorFirebase({ children }) {
     // O cadastro pede e-mail. Quem entrou antes disso, sem e-mail, continua com o usuário que recebeu.
     // `logins` só diz se um usuário já existe, um por vez. Ninguém consegue pedir a lista. O banco não aceita ponto no nome.
     const noLogins = (usuario) => `logins/${usuario.replace('.', ',')}`;
-    const reservar = (u) => { if (usuarioDe(u).includes('.')) update(ref(db), { [noLogins(usuarioDe(u))]: true }).catch((x) => console.error(x)); };
+    const reservar = (u) => { if (usuarioDe(u).includes('.')) salvar({ [noLogins(usuarioDe(u))]: true }).catch((x) => console.error(x)); };
     const tentar = async (fn) => { try { await fn(); return null; } catch (x) { console.error(x); return explicarErro(x); } };
     return {
       entrar: (email, senha) => tentar(async () => reservar((await signInWithEmailAndPassword(auth, email, senha)).user)),
       criar: (nome, email, senha, professor) => tentar(async () => {
         const { user } = await createUserWithEmailAndPassword(auth, email, senha);
-        await updateProfile(user, { displayName: nome });
+        await updateProfile(user, { displayName: semTags(nome) });
         // Se o pedido falhar, a tela seguinte tem um botão para pedir de novo.
         if (professor) await pedir(user, nome).catch((x) => console.error(x));
       }),
@@ -535,7 +538,7 @@ export default function ProvedorFirebase({ children }) {
         const { user } = await createUserWithEmailAndPassword(auth, f.email, f.senha);
         setLigando(true);
         try {
-          await updateProfile(user, { displayName: nome });
+          await updateProfile(user, { displayName: semTags(nome) });
           await ligar(codigo, c, nome);
           // O e-mail pronto e gratuito do Firebase. Sem ele a conta funciona igual, então uma falha aqui não atrapalha.
           sendEmailVerification(user).then(() => avisar(`Mandamos um e-mail para ${f.email} sobre a sua conta nova. Olhe também no spam.`), (x) => console.error(x));
@@ -562,7 +565,7 @@ export default function ProvedorFirebase({ children }) {
       pedirHorario: async (codigo, vaga, dados) => {
         const id = codigoLongo();
         try {
-          await update(ref(db), { [`horarios/${codigo}/vagas/${vaga}/tomada`]: id, [`pedidosHorario/${codigo}/${vaga}`]: { ...dados, id, em: serverTimestamp() } });
+          await salvar({ [`horarios/${codigo}/vagas/${vaga}/tomada`]: id, [`pedidosHorario/${codigo}/${vaga}`]: { ...dados, id, em: serverTimestamp() } });
           return { id };
         } catch (x) { console.error(x); return { erro: recusou(x) ? 'Esse horário acabou de sair da lista. Escolha outro.' : explicarErro(x) }; }
       },
@@ -594,8 +597,8 @@ export default function ProvedorFirebase({ children }) {
       usarConviteProfessor: async (codigo, nome) => {
         const u = auth.currentUser;
         try {
-          if (u.displayName !== nome) await updateProfile(u, { displayName: nome });
-          await update(ref(db), {
+          if (u.displayName !== semTags(nome)) await updateProfile(u, { displayName: semTags(nome) });
+          await salvar({
             [`convitesProfessor/${codigo}/usadoPor`]: u.uid,
             [`convitesProfessor/${codigo}/usadoEm`]: serverTimestamp(),
             [`pedidos/${u.uid}`]: { nome: nome.slice(0, 40), email: u.email, em: serverTimestamp(), convite: codigo },
@@ -611,7 +614,7 @@ export default function ProvedorFirebase({ children }) {
       },
       entrarNaTurma: (codigo, convite, nome) => tentar(() => {
         const u = auth.currentUser;
-        return update(ref(db), {
+        return salvar({
           [`alunos/${convite.turmaId}/${u.uid}`]: { nome, email: u.email, codigo },
           [`usuarios/${u.uid}`]: { turmaId: convite.turmaId, professorId: convite.professorId },
         });
