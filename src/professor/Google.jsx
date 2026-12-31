@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDados } from '../lib/contexto.jsx';
 import { EXPLICAR } from '../lib/useGoogle.js';
 import { Carregando, Confirmar, Selo } from '../ui/Pecas.jsx';
@@ -18,7 +18,7 @@ export function CartaoGoogle() {
     <div className="cartao">
       {titulo()}
       <p className="suave" style={{ marginTop: 8 }}>Conecte sua conta e cada aula marcada aqui vai para o seu Google Agenda, já com o link do Meet. Se a aula mudar ou for cancelada, a agenda muda junto.</p>
-      <p className="suave menor" style={{ marginTop: 8 }}>O site cria uma agenda separada, chamada TaskFull, e não vê seus outros compromissos.</p>
+      <p className="suave menor" style={{ marginTop: 8 }}>O site cria uma agenda separada, chamada TaskFull, e não vê seus outros compromissos. <Link className="link" to="/privacidade">Política de Privacidade</Link></p>
       <button type="button" className="btn forte cheio" onClick={google.conectar} style={{ marginTop: 14 }}>Conectar conta Google</button>
     </div>
   );

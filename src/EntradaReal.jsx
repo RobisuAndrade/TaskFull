@@ -88,6 +88,7 @@ export function Porta({ novo = false }) {
         {novo ? <button type="button" className="link" onClick={() => concluir('/entrar')}>Já tenho conta</button> : <Link className="link" to="/criar-conta">Sou professor e quero criar conta</Link>}
       </p>
       <p className="suave menor" style={{ textAlign: 'center' }}>É aluno? Crie a conta pelo link que o professor mandou.</p>
+      <p className="menor" style={{ textAlign: 'center' }}><Link className="link" to="/privacidade">Política de Privacidade</Link></p>
     </Moldura>
   );
 }
