@@ -200,7 +200,7 @@ Para ligar, em cada projeto do Google Cloud (o mesmo do Firebase):
 
 1. Ative a Google Calendar API.
 2. Google Auth Platform: preencha o nome e o e-mail, público Externo. Em Data Access, inclua `.../auth/calendar.app.created`, `openid` e `.../auth/userinfo.email`.
-3. Enquanto estiver em Testing, cadastre em Audience os e-mails que vão testar. Nesse modo a autorização vence em 7 dias.
+3. No QA, cadastre em Audience os e-mails que vão testar; nesse modo a autorização vence em 7 dias. No PROD, preencha em Branding a página inicial e a política (`https://taskfull.com.br/privacidade`, em `src/Privacidade.jsx`) e use "Publish app": qualquer professor conecta sozinho.
 4. Clients, novo cliente "Web application", com os endereços de volta `https://SEU-SITE/professor/google` e, no QA, `http://localhost:5173/professor/google`.
 5. Ponha `VITE_GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `.env.local` ou na Vercel. A chave secreta nunca leva `VITE_` no nome.
 6. Publique as regras do banco.

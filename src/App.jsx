@@ -4,6 +4,7 @@ import { useDados } from './lib/contexto.jsx';
 import { useTrilha } from './lib/voltar.jsx';
 import { Convite, Entrar } from './Entrada.jsx';
 import { ConviteReal, Porta, SemTurma } from './EntradaReal.jsx';
+import { Privacidade } from './Privacidade.jsx';
 import { PaginaInicial } from './PaginaInicial.jsx';
 import { Casca } from './ui/Casca.jsx';
 import { Carregando, NaoAchei } from './ui/Pecas.jsx';
@@ -41,6 +42,7 @@ export function App() {
   useEffect(() => { document.documentElement.style.setProperty('--marca', CORES[e.ajustes.cor] ?? CORES.azul); }, [e.ajustes.cor]);
   useTrilha(fase !== 'carregando');
   const convite = pathname.startsWith('/entrar/') || pathname.startsWith('/convite/') || pathname.startsWith('/acesso/') || pathname.startsWith('/horarios/');
+  if (/^\/privacidade\/?$/.test(pathname)) return <Privacidade />; // aberta para todos, com ou sem conta
   if (fase === 'carregando') return <Carregando />;
   // No modo real, cada um só abre o seu lado.
   if (!demo && !convite) {

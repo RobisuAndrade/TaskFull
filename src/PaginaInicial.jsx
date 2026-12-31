@@ -3,7 +3,7 @@ import { BookOpen, CalendarDays, CircleDollarSign, FileText, PenLine, Presentati
 import { TextoCorrigido } from './ui/TextoCorrigido.jsx';
 
 const PROFESSOR = [
-  [CalendarDays, 'Agenda', 'Marque as aulas com o link do Meet e avise os alunos quando tiver folga ou imprevisto.'],
+  [CalendarDays, 'Agenda', 'Marque as aulas e conecte sua conta Google: elas vão para o Google Agenda com o link do Meet. Avise os alunos quando tiver folga.'],
   [FileText, 'Atividades', 'Crie frases para completar ou textos para responder e envie para uma turma ou um aluno só.'],
   [PenLine, 'Correção', 'Risque a palavra errada, escreva a certa, comente e dê a nota.'],
   [BookOpen, 'Materiais', 'Guarde links e arquivos da aula e escolha quem pode ver.'],
@@ -55,6 +55,7 @@ export function PaginaInicial() {
           <Link className="btn forte" to="/criar-conta">Criar conta de professor</Link>
         </section>
       </main>
+      <footer><div className="largura"><Link className="link" to="/privacidade">Política de Privacidade</Link></div></footer>
     </div>
   );
 }
