@@ -133,6 +133,7 @@ export function lerEventos(p) {
   const [titulos, detalhes, chamadas] = ['t', 'd', 'm'].map((k) => p.getAll(k));
   const eventos = (p.get('a') ?? '').split('*').map((linha) => {
     const [id, minuto, minutos, grupo] = linha.split('.');
+    if (!/^\d{1,3}$/.test(grupo ?? '')) return null;
     const ev = {
       id, titulo: texto(titulos[grupo], 120).replace(/\n/g, ' '), detalhes: texto(detalhes[grupo], 1000), meet: linkMeet(chamadas[grupo]) ?? '',
       inicio: numero(parseInt(minuto, 36) * 60_000, Date.UTC(2020, 0, 1), Date.UTC(2100, 0, 1)), minutos: numero(Number(minutos), 5, 600),

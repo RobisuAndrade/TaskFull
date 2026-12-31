@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { Download, FileText, Paperclip, X } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
-import { ACEITOS, MAX_ANEXOS, formatoNovo, leitorDe, nomeCurto, recusaArquivo, rotuloArquivo, siglaDe, tamanhoArquivo, tipoArquivo } from '../lib/arquivos.js';
+import { ACEITOS, MAX_ANEXOS, formatoNovo, leitorDe, nomeCurto, recusaArquivo, recusaConteudo, rotuloArquivo, siglaDe, tamanhoArquivo, tipoArquivo } from '../lib/arquivos.js';
 import { baixar } from '../lib/imagem.js';
 import { Leitor, lerUmaVez } from './Leitor.jsx';
 
@@ -41,16 +41,17 @@ export function EscolherAnexos({ anexos, aoMudar }) {
   const id = useId();
   const [recusas, setRecusas] = useState([]);
   const cheio = anexos.length >= MAX_ANEXOS;
-  const escolher = (ev) => {
+  const escolher = async (ev) => {
+    const escolhidos = [...ev.target.files]; // limpar o campo esvazia a lista dele
+    ev.target.value = '';
     const lista = [...anexos];
     const nao = [];
-    for (const x of ev.target.files) {
-      const motivo = recusaArquivo(x);
+    for (const x of escolhidos) {
+      const motivo = recusaArquivo(x) ?? await recusaConteudo(x).catch(() => `Não consegui ler “${x.name}”. Escolha o arquivo de novo.`);
       if (motivo) nao.push(motivo);
       else if (lista.length >= MAX_ANEXOS) nao.push(`“${x.name}” ficou de fora: cabem ${MAX_ANEXOS} arquivos por publicação.`);
       else lista.push({ chave: crypto.randomUUID?.() ?? `${Math.random()}`, nome: nomeCurto(x.name), tamanho: x.size, arquivo: x });
     }
-    ev.target.value = '';
     setRecusas(nao);
     if (lista.length > anexos.length) aoMudar(lista);
   };
