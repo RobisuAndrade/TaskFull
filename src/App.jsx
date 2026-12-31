@@ -7,6 +7,7 @@ import { ConviteReal, Porta, SemTurma } from './EntradaReal.jsx';
 import { PaginaInicial } from './PaginaInicial.jsx';
 import { Casca } from './ui/Casca.jsx';
 import { Carregando, NaoAchei } from './ui/Pecas.jsx';
+import { NaoSalvo } from './ui/Envios.jsx';
 import { Inicio } from './professor/Inicio.jsx';
 import { Turma, Turmas } from './professor/Turmas.jsx';
 import { Aluno, Alunos } from './professor/Alunos.jsx';
@@ -106,7 +107,7 @@ export function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <div role="status">{aviso && <div className={`aviso ${aviso.saindo ? 'saindo' : ''}`} key={aviso.id}>{aviso.texto}</div>}</div>
+      <div role="status" className="avisos"><NaoSalvo />{aviso && <div className={`aviso ${aviso.saindo ? 'saindo' : ''}`} key={aviso.id}>{aviso.texto}</div>}</div>
     </>
   );
 }

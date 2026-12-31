@@ -12,6 +12,7 @@ import { SeloDia } from '../ui/Dias.jsx';
 import { CopiarLink } from '../ui/CopiarLink.jsx';
 import { ListaLousas } from '../lousa/ListaLousas.jsx';
 import { CartaoTurma } from './Inicio.jsx';
+import { preciso } from '../lib/campos.js';
 import { AbasAlunos } from './Alunos.jsx';
 import { contatoDe } from './Contato.jsx';
 import { AcessoDaTurma } from './Acesso.jsx';
@@ -42,7 +43,7 @@ function AcoesTurma({ turma, aoExcluir }) {
   if (renomeando) {
     return (
       <form className="form" style={{ gap: 12 }} onSubmit={salvar}>
-        <Campo rotulo="Novo nome da turma" required autoFocus maxLength={60} value={nome} onChange={(ev) => setNome(ev.target.value)} />
+        <Campo rotulo="Novo nome da turma" required autoFocus maxLength={60} validar={preciso('Escreva o nome da turma.')} value={nome} onChange={(ev) => setNome(ev.target.value)} />
         <div className="fichas"><button className="btn forte" disabled={enviando}>Salvar</button><button type="button" className="btn claro" onClick={etapa.fechar}>Cancelar</button></div>
       </form>
     );
@@ -103,12 +104,12 @@ export function Turmas() {
       <AbasAlunos aba="turmas" />
       {aberta && (
         <form className="cartao form" style={{ marginBottom: 28 }} onSubmit={criar}>
-          <Campo rotulo="Nome da turma" required autoFocus maxLength={60} placeholder="Ex.: Espanhol A1, manhã" value={f.nome} onChange={muda('nome')} />
+          <Campo rotulo="Nome da turma" required autoFocus maxLength={60} validar={preciso('Escreva o nome da turma.')} placeholder="Ex.: Espanhol A1, manhã" value={f.nome} onChange={muda('nome')} />
           <div className="duplo">
             <Campo rotulo="Dia da aula" filho="select" value={f.dia} onChange={muda('dia')}>{DIAS_SEMANA.map((d, i) => <option key={d} value={i}>{d}</option>)}</Campo>
             <Campo rotulo="Horário" type="time" required value={f.horario} onChange={muda('horario')} />
           </div>
-          <div className="fichas"><button className="btn forte" disabled={enviando}>Criar turma</button><button type="button" className="btn" onClick={etapa.fechar}>Cancelar</button></div>
+          <div className="fichas"><button className="btn forte" disabled={enviando}>{enviando ? 'Criando a turma…' : 'Criar turma'}</button><button type="button" className="btn" onClick={etapa.fechar}>Cancelar</button></div>
         </form>
       )}
       {todas.length > 0 && <div className="procurar"><Campo rotulo="Procurar turma" type="search" placeholder="Nome da turma, dia ou aluno" value={busca} onChange={(ev) => setBusca(ev.target.value)} /></div>}

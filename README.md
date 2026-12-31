@@ -39,6 +39,12 @@ Abra http://localhost:5173. Para ver professor e aluno ao mesmo tempo, abra duas
 - `src/lib/exemplo.js`: dados de exemplo
 - `src/estilo.css`: cores e visual
 
+## Campos, espera e gravação
+
+- `src/lib/campos.js` arruma o que a pessoa digita (telefone, e-mail, nome, link) e diz o que está errado. No `Campo`, use `arrumar`, `validar` e `sugerir`: o erro aparece na hora.
+- `src/ui/Esqueleto.jsx` desenha a tela enquanto os dados não chegam. Tela nova com formato diferente precisa entrar em `Miolo`.
+- `gravarJa` (em `dadosFirebase.jsx`) responde na hora e salva depois; se o banco recusar, a tela volta e aparece "Tentar de novo". `gravar` espera o banco: use para links, entregas, acesso e senha.
+
 ## Voltar e próxima aula
 
 Voltar (navegador, telefone ou seta do site) leva à última etapa. Em telas novas:

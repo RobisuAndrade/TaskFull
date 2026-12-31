@@ -4,6 +4,7 @@ import { Check, MessageCircle, Pencil, X } from 'lucide-react';
 import { useDados } from '../lib/contexto.jsx';
 import { useEtapa } from '../lib/voltar.jsx';
 import { arquivados, experimentais, mensagemExperimental } from '../lib/experimental.js';
+import { arrumarMeet, arrumarNome, arrumarTelefone, conferirMeet, conferirTelefone, ERRO_MEET, preciso } from '../lib/campos.js';
 import { lerTelefone, linkWhats, mostrarTelefone, pegaAula } from '../lib/folgas.js';
 import { mudarPara, noMesmoHorario } from '../lib/grade.js';
 import { linkMeet } from '../lib/links.js';
@@ -12,7 +13,6 @@ import { Avatar, Campo, Selo, Topo, Vazio, useEnvio } from '../ui/Pecas.jsx';
 import { enderecoDoSite } from '../ui/CopiarLink.jsx';
 import { LinkDoAluno } from './Acesso.jsx';
 import { AbasAlunos } from './Alunos.jsx';
-import { ERRO_TELEFONE } from './Contato.jsx';
 import { useConfirmarMudanca } from './Mudanca.jsx';
 
 // Um toque só em cada um: os dois têm volta.
@@ -46,17 +46,17 @@ function NovaExperimental({ inicio, aoFechar }) {
     const x = {};
     const meet = linkMeet(f.meet);
     if (!f.nome.trim()) x.nome = 'Escreva o nome da pessoa.';
-    if (f.telefone.trim() && !lerTelefone(f.telefone)) x.telefone = ERRO_TELEFONE;
+    if (conferirTelefone(f.telefone)) x.telefone = conferirTelefone(f.telefone);
     if (!f.data) x.data = 'Escolha o dia.';
     if (!f.horario) x.horario = 'Escolha o horário.';
-    if (f.meet.trim() && !meet) x.meet = 'O link precisa ser do Meet, como https://meet.google.com/abc-defg-hij';
+    if (f.meet.trim() && !meet) x.meet = ERRO_MEET;
     setErros(x);
     if (Object.keys(x).length) return;
     enviar(async () => {
-      const id = await acoes.cadastrarAluno({ nome: f.nome.trim(), grupo: null, experimental: true });
+      const id = await acoes.cadastrarAluno({ nome: arrumarNome(f.nome), grupo: null, experimental: true });
       if (!id) return;
       if (f.telefone.trim()) await acoes.salvarContato(id, { telefone: lerTelefone(f.telefone), email: '' });
-      const ok = await acoes.salvarAulas([{ turmaId: id, inicio: aula.inicio, minutos: aula.minutos, assunto: '', meet: meet ?? '' }]);
+      const ok = await acoes.salvarAulas([{ turmaId: id, inicio: aula.inicio, minutos: aula.minutos, assunto: '', meet: meet ?? '' }], { confirmar: true });
       aoFechar();
       avisar(ok === false ? 'A pessoa entrou na lista, mas a aula não foi marcada. Abra o nome dela e marque de novo.' : 'Aula experimental marcada. Agora mande o convite.');
     });
@@ -65,17 +65,17 @@ function NovaExperimental({ inicio, aoFechar }) {
     <form className="cartao form" style={{ marginBottom: 28 }} noValidate onSubmit={salvar}>
       <h2>Nova aula experimental</h2>
       <div className="duplo">
-        <Campo rotulo="Nome da pessoa" autoFocus maxLength={60} value={f.nome} erro={erros.nome} onChange={muda('nome')} />
-        <Campo rotulo="WhatsApp (opcional)" type="tel" maxLength={24} dica="Com o DDD, para mandar o convite. Só você vê." value={f.telefone} erro={erros.telefone} onChange={muda('telefone')} />
+        <Campo rotulo="Nome da pessoa" autoFocus maxLength={60} arrumar={arrumarNome} validar={preciso('Escreva o nome da pessoa.')} value={f.nome} erro={erros.nome} onChange={muda('nome')} />
+        <Campo rotulo="WhatsApp (opcional)" type="tel" maxLength={60} arrumar={arrumarTelefone} validar={conferirTelefone} dica="Com o DDD, para mandar o convite. Só você vê." value={f.telefone} erro={erros.telefone} onChange={muda('telefone')} />
       </div>
       <div className="duplo">
         <Campo rotulo="Dia" type="date" value={f.data} erro={erros.data} onChange={muda('data')} />
         <Campo rotulo="Horário" type="time" value={f.horario} erro={erros.horario} onChange={muda('horario')} />
         <Campo rotulo="Duração" filho="select" value={f.minutos} onChange={muda('minutos')}>{[30, 45, 60, 90, 120].map((m) => <option key={m} value={m}>{m} minutos</option>)}</Campo>
       </div>
-      <Campo rotulo="Link do Meet (opcional)" inputMode="url" value={f.meet} erro={erros.meet} dica="Se colocar, ele já vai na mensagem do convite." onChange={muda('meet')} />
+      <Campo rotulo="Link do Meet (opcional)" inputMode="url" arrumar={arrumarMeet} validar={conferirMeet} value={f.meet} erro={erros.meet} dica="Se colocar, ele já vai na mensagem do convite." onChange={muda('meet')} />
       {(ocupado || fora) && <p className="recado">{ocupado ? `Você já tem aula nesse horário, com ${e.turmas.find((t) => t.id === ocupado.turmaId)?.nome}.` : 'Você marcou que não vai dar aula nesse horário.'} Se salvar, a aula experimental fica marcada mesmo assim.</p>}
-      <div className="fichas"><button className="btn forte" disabled={enviando}>Marcar aula experimental</button><button type="button" className="btn" onClick={aoFechar}>Cancelar</button></div>
+      <div className="fichas"><button className="btn forte" disabled={enviando}>{enviando ? 'Marcando a aula…' : 'Marcar aula experimental'}</button><button type="button" className="btn" onClick={aoFechar}>Cancelar</button></div>
     </form>
   );
 }

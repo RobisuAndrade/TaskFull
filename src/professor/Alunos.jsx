@@ -8,9 +8,9 @@ import { DIAS_SEMANA, horaCurta, paraCampoData, quando, somaDias } from '../lib/
 import { Avatar, Campo, Ficha, Guias, NaoAchei, Selo, Topo, Vazio, useEnvio, useTelefone } from '../ui/Pecas.jsx';
 import { SeloDia } from '../ui/Dias.jsx';
 import { ListaLousas } from '../lousa/ListaLousas.jsx';
-import { CartaoContato, ERRO_TELEFONE } from './Contato.jsx';
-import { FINAL_USUARIO } from '../lib/admin.js';
-import { emailValido, lerTelefone } from '../lib/folgas.js';
+import { CartaoContato } from './Contato.jsx';
+import { arrumarEmail, arrumarNome, arrumarTelefone, conferirEmail, conferirTelefone, preciso, sugerirEmail } from '../lib/campos.js';
+import { lerTelefone } from '../lib/folgas.js';
 import { AcessoDoAluno, LinkDoAluno, TurmaDoAluno } from './Acesso.jsx';
 import { DecidirExperimental } from './Experimentais.jsx';
 import { Aulas } from './Aulas.jsx';
@@ -40,19 +40,19 @@ function NovoAluno({ aoFechar }) {
     ev.preventDefault();
     const x = {};
     if (!f.nome.trim()) x.nome = 'Escreva o nome do aluno.';
-    if (f.telefone.trim() && !lerTelefone(f.telefone)) x.telefone = ERRO_TELEFONE;
-    const email = f.email.trim().toLowerCase();
-    if (email && (!emailValido(email) || email.endsWith(FINAL_USUARIO))) x.email = 'Confira o e-mail. Ele precisa ter @ e o final, como .com';
+    const email = arrumarEmail(f.email);
+    if (conferirTelefone(f.telefone)) x.telefone = conferirTelefone(f.telefone);
+    if (conferirEmail(email)) x.email = conferirEmail(email);
     if (f.marcar && !f.data) x.data = 'Escolha o dia.';
     if (f.marcar && !f.horario) x.horario = 'Escolha o horário.';
     if (f.marcar && plano.erro) x.repetir = plano.erro;
     setErros(x);
     if (Object.keys(x).length) return;
     enviar(async () => {
-      const id = await acoes.cadastrarAluno({ nome: f.nome.trim(), grupo: f.grupo || null, email });
+      const id = await acoes.cadastrarAluno({ nome: arrumarNome(f.nome), grupo: f.grupo || null, email });
       if (!id) return;
       if (f.telefone.trim() || email) await acoes.salvarContato(id, { telefone: lerTelefone(f.telefone) ?? '', email });
-      const marcou = !f.marcar || await acoes.salvarAulas(plano.inicios.map((inicio) => ({ turmaId: id, inicio, minutos: Number(f.minutos), assunto: '', meet: '' })));
+      const marcou = !f.marcar || await acoes.salvarAulas(plano.inicios.map((inicio) => ({ turmaId: id, inicio, minutos: Number(f.minutos), assunto: '', meet: '' })), { confirmar: true });
       avisar(marcou === false ? 'Aluno cadastrado, mas a aula não foi marcada. Marque de novo aqui.' : 'Aluno cadastrado. Agora copie o link e mande para ele.');
       navegar(`/professor/alunos/${id}/acesso`, { replace: true });
     });
@@ -60,10 +60,10 @@ function NovoAluno({ aoFechar }) {
   return (
     <form className="cartao form" style={{ marginBottom: 28 }} noValidate onSubmit={salvar}>
       <div className="duplo">
-        <Campo rotulo="Nome do aluno" autoFocus maxLength={60} value={f.nome} erro={erros.nome} dica="O aluno confere nome e sobrenome quando abrir o link." onChange={muda('nome')} />
+        <Campo rotulo="Nome do aluno" autoFocus maxLength={60} arrumar={arrumarNome} validar={preciso('Escreva o nome do aluno.')} value={f.nome} erro={erros.nome} dica="O aluno confere nome e sobrenome quando abrir o link." onChange={muda('nome')} />
         <Campo rotulo="Turma (opcional)" filho="select" dica="Dá para escolher depois." value={f.grupo} onChange={muda('grupo')}><option value="">Sem turma por enquanto</option>{gruposDe(e).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</Campo>
-        <Campo rotulo="WhatsApp (opcional)" type="tel" maxLength={24} dica="Com o DDD, para avisar quando não tiver aula. Só você vê." value={f.telefone} erro={erros.telefone} onChange={muda('telefone')} />
-        <Campo rotulo="E-mail (opcional)" type="email" maxLength={120} dica="Já aparece no cadastro do aluno. Se ele informar outro, vale o dele." value={f.email} erro={erros.email} onChange={muda('email')} />
+        <Campo rotulo="WhatsApp (opcional)" type="tel" maxLength={60} arrumar={arrumarTelefone} validar={conferirTelefone} dica="Com o DDD, para avisar quando não tiver aula. Só você vê." value={f.telefone} erro={erros.telefone} onChange={muda('telefone')} />
+        <Campo rotulo="E-mail (opcional)" type="email" maxLength={120} arrumar={arrumarEmail} validar={conferirEmail} sugerir={sugerirEmail} dica="Já aparece no cadastro do aluno. Se ele informar outro, vale o dele." value={f.email} erro={erros.email} onChange={muda('email')} />
       </div>
       <label className="marcar"><input type="checkbox" checked={f.marcar} onChange={(ev) => poe({ marcar: ev.target.checked })} />Já marcar a aula só com este aluno</label>
       {f.marcar && (
@@ -76,7 +76,7 @@ function NovoAluno({ aoFechar }) {
           <Repetir f={f} poe={poe} plano={plano} erro={erros.repetir} />
         </>
       )}
-      <div className="fichas"><button className="btn forte" disabled={enviando}>Cadastrar e gerar link</button><button type="button" className="btn" onClick={aoFechar}>Cancelar</button></div>
+      <div className="fichas"><button className="btn forte" disabled={enviando}>{enviando ? 'Cadastrando o aluno…' : 'Cadastrar e gerar link'}</button><button type="button" className="btn" onClick={aoFechar}>Cancelar</button></div>
     </form>
   );
 }

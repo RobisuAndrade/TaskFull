@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from './lib/contexto.jsx';
 import { useEtapa, useVoltar } from './lib/voltar.jsx';
 import { emailDoLogin, FINAL_USUARIO } from './lib/admin.js';
+import { arrumarEmail, arrumarLogin, arrumarNome, conferirEmail, conferirSenhaNova, ERRO_EMAIL, preciso, sugerirEmail, sugerirLogin } from './lib/campos.js';
 import { vaiTer } from './lib/consultas.js';
 import { linkMeet } from './lib/links.js';
 import { BotaoChamada, Campo, Carregando, useEnvio } from './ui/Pecas.jsx';
@@ -14,11 +15,13 @@ export const Moldura = ({ espaco = 'TaskFull', inicio, faixa, children }) => (
 );
 
 export const ehEmail = (t) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
+const conferirLogin = (t, digitando) => (digitando || !t.trim() || ehEmail(emailDoLogin(arrumarLogin(t))) ? '' : t.includes('@') ? ERRO_EMAIL : 'Confira o e-mail ou o usuário.');
 const conferir = (f, novo) => {
   const x = {};
   if (novo && !f.nome.trim()) x.nome = 'Escreva seu nome.';
-  if (!ehEmail(novo ? f.email.trim() : emailDoLogin(f.email))) x.email = novo ? 'Confira o e-mail. Ele precisa ter @ e o final, como .com' : 'Confira o e-mail ou o usuário.';
-  else if (novo && f.email.trim().toLowerCase().endsWith(FINAL_USUARIO)) x.email = 'Use um e-mail de verdade.';
+  if (!f.email.trim()) x.email = novo ? 'Escreva seu e-mail.' : 'Escreva seu e-mail ou usuário.';
+  else if (novo) { const erro = conferirEmail(f.email); if (erro) x.email = erro; }
+  else if (conferirLogin(f.email)) x.email = conferirLogin(f.email);
   if (novo ? f.senha.length < 8 : !f.senha) x.senha = novo ? 'Use pelo menos 8 letras ou números.' : 'Escreva sua senha.';
   return x;
 };
@@ -44,15 +47,16 @@ export function FormConta({ novo, botao, codigo }) {
     setErros(x);
     if (Object.keys(x).length) return;
     enviar(async () => {
-      const email = f.email.trim();
-      entrando = novo && codigo ? { codigo, nome: f.nome.trim() } : null;
-      const erro = novo ? await conta.criar(f.nome.trim(), email, f.senha, !codigo) : await conta.entrar(emailDoLogin(email), f.senha);
+      const email = novo ? arrumarEmail(f.email) : arrumarLogin(f.email);
+      const nome = arrumarNome(f.nome);
+      entrando = novo && codigo ? { codigo, nome } : null;
+      const erro = novo ? await conta.criar(nome, email, f.senha, !codigo) : await conta.entrar(emailDoLogin(email), f.senha);
       if (erro) entrando = null;
       if (erro) setErros({ geral: erro });
     });
   };
   const esqueci = () => {
-    const email = f.email.trim();
+    const email = arrumarLogin(f.email);
     if (emailDoLogin(email).endsWith(FINAL_USUARIO)) return setErros({ email: 'Quem entra com usuário pede uma senha nova para o professor.' });
     if (!ehEmail(email)) return setErros({ email: 'Escreva seu e-mail aqui e toque de novo em “Esqueci a senha”.' });
     enviar(async () => {
@@ -63,12 +67,12 @@ export function FormConta({ novo, botao, codigo }) {
   };
   return (
     <form className="form" noValidate onSubmit={mandar}>
-      {novo && <Campo rotulo="Seu nome" autoComplete="name" maxLength={40} value={f.nome} erro={erros.nome} onChange={muda('nome')} />}
-      <Campo rotulo={novo ? 'E-mail' : 'E-mail ou usuário'} type={novo ? 'email' : 'text'} inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete={novo ? 'email' : 'username'} maxLength={120} value={f.email} erro={erros.email} onChange={muda('email')} />
+      {novo && <Campo rotulo="Seu nome" autoComplete="name" maxLength={40} arrumar={arrumarNome} validar={preciso('Escreva seu nome.')} value={f.nome} erro={erros.nome} onChange={muda('nome')} />}
+      <Campo rotulo={novo ? 'E-mail' : 'E-mail ou usuário'} type={novo ? 'email' : 'text'} inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete={novo ? 'email' : 'username'} maxLength={120} arrumar={novo ? arrumarEmail : arrumarLogin} validar={novo ? conferirEmail : conferirLogin} sugerir={novo ? sugerirEmail : sugerirLogin} value={f.email} erro={erros.email} onChange={muda('email')} />
       {/* Sem value: com ele, o React escreve a senha digitada no HTML da página, e o F12 mostra. */}
-      <Campo rotulo={novo ? 'Crie uma senha' : 'Senha'} type="password" autoComplete={novo ? 'new-password' : 'current-password'} erro={erros.senha} dica={novo ? 'Pelo menos 8 letras ou números.' : undefined} onChange={muda('senha')} />
+      <Campo rotulo={novo ? 'Crie uma senha' : 'Senha'} type="password" autoComplete={novo ? 'new-password' : 'current-password'} validar={novo ? conferirSenhaNova : undefined} erro={erros.senha} dica={novo ? 'Pelo menos 8 letras ou números.' : undefined} onChange={muda('senha')} />
       {erros.geral && <p className="erro" role="alert">{erros.geral}</p>}
-      <button className="btn forte cheio" disabled={enviando}>{enviando ? 'Aguarde' : botao}</button>
+      <button className="btn forte cheio" disabled={enviando}>{enviando ? (novo ? 'Criando sua conta…' : 'Conferindo seus dados…') : botao}</button>
       {!novo && <button type="button" className="link" style={{ justifySelf: 'center' }} disabled={enviando} onClick={esqueci}>Esqueci a senha</button>}
     </form>
   );
@@ -130,7 +134,7 @@ export function SemTurma() {
           {pediu ? <p>Seu pedido já chegou para quem cuida do site. Quando liberarem, esta página muda sozinha.</p> : (
             <>
               <p style={{ marginBottom: 10 }}>Falta liberar a sua conta.</p>
-              <button type="button" className="btn forte cheio" disabled={enviando} onClick={pedir}>{enviando ? 'Aguarde' : 'Pedir liberação'}</button>
+              <button type="button" className="btn forte cheio" disabled={enviando} onClick={pedir}>{enviando ? 'Mandando o pedido…' : 'Pedir liberação'}</button>
               {erro && <p className="erro" role="alert" style={{ marginTop: 8 }}>{erro}</p>}
             </>
           )}
@@ -140,6 +144,8 @@ export function SemTurma() {
     </Moldura>
   );
 }
+
+const PASSOS_CONVITE = [{ nome: 'Abrindo o convite', pronto: true }, { nome: 'Buscando a turma e o horário', pronto: false }];
 
 export function ConviteReal() {
   const { e, fase, falha, usuario, conta, avisar, bloqueado } = useDados();
@@ -186,7 +192,7 @@ export function ConviteReal() {
   }, [fase, convite, codigo]);
 
   if (erroLer) return <Moldura faixa={<h1>Não consegui abrir o convite</h1>}><p>Confira a internet e recarregue a página.</p></Moldura>;
-  if (convite === undefined) return <Carregando />;
+  if (convite === undefined) return <Carregando passos={PASSOS_CONVITE} />;
   if (!convite) return <Moldura faixa={<h1>Este convite não vale mais</h1>}><p>Peça um link novo para quem dá a aula.</p><Link className="link" to="/entrar">Já tenho conta</Link></Moldura>;
 
   const faixa = <FaixaConvite convite={convite} aula={aula} />;
@@ -221,7 +227,7 @@ export function ConviteReal() {
       <Moldura espaco={convite.espaco} faixa={faixa}>
         <form className="form" noValidate onSubmit={(ev) => { ev.preventDefault(); const n = (nome || usuario.displayName || '').trim(); if (!n) return setErro('Escreva seu nome.'); enviar(async () => setErro((await juntar(n)) ?? '')); }}>
           <Campo rotulo="Seu nome" autoComplete="name" maxLength={40} value={nome} placeholder={usuario.displayName ?? ''} erro={erro} onChange={(ev) => { setNome(ev.target.value); setErro(''); }} />
-          <button className="btn forte cheio" disabled={enviando}>Entrar na turma</button>
+          <button className="btn forte cheio" disabled={enviando}>{enviando ? 'Entrando na turma…' : 'Entrar na turma'}</button>
           <p className="suave menor">Você está usando {usuario.email}. <button type="button" className="link" onClick={conta.sair}>Trocar de conta</button></p>
         </form>
       </Moldura>
